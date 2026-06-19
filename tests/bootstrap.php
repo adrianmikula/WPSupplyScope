@@ -34,5 +34,6 @@ require_once WPIDS_SHARED_DIR . 'http.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/rollback.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/health-check.php';
+require_once WPIDS_PLUGIN_DIR . 'includes/zip-backup.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/patcher.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';

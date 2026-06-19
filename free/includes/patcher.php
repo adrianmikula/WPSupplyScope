@@ -7,6 +7,7 @@ class WPIDS_Patcher {
     private $cve_client;
     private $rollback;
     private $health_check;
+    private $zip_backup;
     private $log;
 
     public function __construct() {
@@ -14,10 +15,13 @@ class WPIDS_Patcher {
         $this->cve_client   = new WPIDS_CVE_Client();
         $this->rollback     = new WPIDS_Rollback();
         $this->health_check = new WPIDS_Health_Check();
+        $this->zip_backup   = new WPIDS_ZipBackup();
     }
 
     public function run() {
         $this->load_log();
+
+        $this->zip_backup->create_backup();
 
         $packages = $this->manifest->get_packages();
         if ( empty( $packages ) ) {
@@ -35,6 +39,21 @@ class WPIDS_Patcher {
         foreach ( $patches as $patch ) {
             $result = $this->apply_single_patch( $patch );
             $this->log[] = $result;
+
+            if ( $result['status'] === 'zip_restored' ) {
+                $this->zip_backup->restore_backup();
+                $this->log[] = array(
+                    'patch_id'  => 'system',
+                    'cve_id'    => '',
+                    'library'   => '',
+                    'plugin'    => '',
+                    'timestamp' => time(),
+                    'status'    => 'aborted',
+                    'error'     => 'Individual rollback failed — full plugins directory restored from ZIP backup, patching aborted',
+                );
+                $this->save_log();
+                return;
+            }
 
             do_action(
                 'wpids_patch_applied',
@@ -102,12 +121,22 @@ class WPIDS_Patcher {
         if ( $status !== 'failed' ) {
             $health = $this->health_check->run();
             if ( ! $health['passed'] ) {
+                $all_restored = true;
                 foreach ( $files as $file ) {
-                    $path = isset( $file['path'] ) ? $file['path'] : '';
-                    $this->rollback->restore( $plugin_slug, $path, $patch_id );
+                    $path     = isset( $file['path'] ) ? $file['path'] : '';
+                    $restored = $this->rollback->restore( $plugin_slug, $path, $patch_id );
+                    if ( ! $restored ) {
+                        $all_restored = false;
+                    }
                 }
-                $status = 'rolled_back';
-                $error  = 'Health check failed after patching';
+
+                if ( $all_restored ) {
+                    $status = 'rolled_back';
+                    $error  = 'Health check failed after patching';
+                } else {
+                    $status = 'zip_restored';
+                    $error  = 'Individual rollback failed — full ZIP restore triggered';
+                }
             }
         }
 
