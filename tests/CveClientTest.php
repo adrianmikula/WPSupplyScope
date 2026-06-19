@@ -1,0 +1,151 @@
+<?php
+
+use Brain\Monkey;
+use Brain\Monkey\Functions;
+
+class CveClientTest extends PHPUnit\Framework\TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Monkey\setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        Monkey\tearDown();
+        parent::tearDown();
+    }
+
+    public function test_fetch_patches_returns_empty_array_for_empty_packages()
+    {
+        Functions\when('get_bloginfo')->justReturn('6.7');
+
+        $client = new WPIDS_CVE_Client();
+        $result = $client->fetch_patches([]);
+
+        $this->assertIsArray($result);
+        $this->assertCount(0, $result);
+    }
+
+    public function test_fetch_patches_returns_patches_on_success()
+    {
+        $expected_patches = [
+            [
+                'patch_id' => 'guzzle-CVE-2024-0001',
+                'cve_id'   => 'CVE-2024-0001',
+                'library'  => 'guzzlehttp/guzzle',
+                'files'    => [
+                    [
+                        'path'    => 'vendor/guzzlehttp/guzzle/src/Client.php',
+                        'type'    => 'replace',
+                        'content' => base64_encode('patched file content'),
+                    ],
+                ],
+            ],
+        ];
+
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'body'     => json_encode(['patches' => $expected_patches]),
+        ]);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $packages = [
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ];
+        $result = $client->fetch_patches($packages);
+
+        $this->assertIsArray($result);
+        $this->assertCount(1, $result);
+        $this->assertEquals('guzzle-CVE-2024-0001', $result[0]['patch_id']);
+    }
+
+    public function test_fetch_patches_returns_error_on_wp_error()
+    {
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->justReturn(new WP_Error('http_error', 'Connection failed'));
+        Functions\when('is_wp_error')->alias(function ($v) {
+            return $v instanceof WP_Error;
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $packages = [
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ];
+        $result = $client->fetch_patches($packages);
+
+        $this->assertInstanceOf(WP_Error::class, $result);
+    }
+
+    public function test_fetch_patches_returns_empty_array_when_no_patches_key()
+    {
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'body'     => json_encode(['not_patches' => []]),
+        ]);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $packages = [
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ];
+        $result = $client->fetch_patches($packages);
+
+        $this->assertIsArray($result);
+        $this->assertCount(0, $result);
+    }
+
+    public function test_request_body_contains_expected_fields()
+    {
+        $captured_body = null;
+
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->alias(function ($url, $args) use (&$captured_body) {
+            $captured_body = json_decode($args['body'], true);
+            return [
+                'response' => ['code' => 200],
+                'body'     => json_encode(['patches' => []]),
+            ];
+        });
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $packages = [
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ];
+        $client->fetch_patches($packages);
+
+        $this->assertNotNull($captured_body);
+        $this->assertEquals('6.7', $captured_body['wp_version']);
+        $this->assertEquals(PHP_VERSION, $captured_body['php_version']);
+        $this->assertCount(1, $captured_body['packages']);
+        $this->assertEquals('guzzlehttp/guzzle', $captured_body['packages'][0]['name']);
+        $this->assertArrayNotHasKey('site_url', $captured_body);
+        $this->assertArrayNotHasKey('admin_email', $captured_body);
+    }
+}

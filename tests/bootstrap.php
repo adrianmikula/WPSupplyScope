@@ -1,16 +1,38 @@
 <?php
-/**
- * PHPUnit bootstrap for WP Insecure Dependency Scanner tests.
- */
+require_once __DIR__ . '/../vendor/autoload.php';
 
+define( 'ABSPATH', true );
+define( 'WP_PLUGIN_DIR', __DIR__ . '/_fixtures/plugins' );
+define( 'WP_CONTENT_DIR', __DIR__ . '/_fixtures' );
+define( 'DAY_IN_SECONDS', 86400 );
 define( 'WPIDS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
 define( 'WPIDS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
 define( 'WPIDS_VERSION', '1.0.0' );
+define( 'WP_DEBUG', true );
+
+class WP_Error
+{
+    private $code;
+    private $message;
+
+    public function __construct( $code, $message = '', $data = [] ) {
+        $this->code    = $code;
+        $this->message = $message;
+    }
+
+    public function get_error_code() {
+        return $this->code;
+    }
+
+    public function get_error_message() {
+        return $this->message;
+    }
+}
 
 require_once WPIDS_SHARED_DIR . 'file-hash.php';
-require_once WPIDS_SHARED_DIR . 'wp-compat.php';
 require_once WPIDS_SHARED_DIR . 'http.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/rollback.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/health-check.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/patcher.php';
+require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
