@@ -28,6 +28,28 @@ class CveClientTest extends PHPUnit\Framework\TestCase
         $this->assertCount(0, $result);
     }
 
+    private function mock_http_call( $body_data, $signature = 'test-sig' ) {
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'headers'  => ['x-signature-ed25519' => $signature],
+            'body'     => json_encode($body_data),
+        ]);
+        Functions\when('is_wp_error')->alias(function ($v) {
+            return $v instanceof WP_Error;
+        });
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([
+            'x-signature-ed25519' => $signature,
+        ]);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+    }
+
     public function test_fetch_patches_returns_patches_on_success()
     {
         $expected_patches = [
@@ -45,19 +67,8 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        Functions\when('get_bloginfo')->justReturn('6.7');
-        Functions\when('wp_remote_post')->justReturn([
-            'response' => ['code' => 200],
-            'body'     => json_encode(['patches' => $expected_patches]),
-        ]);
-        Functions\when('is_wp_error')->justReturn(false);
-        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
-        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
-            return $r['body'];
-        });
-        Functions\when('wp_json_encode')->alias(function ($data) {
-            return json_encode($data);
-        });
+        $this->mock_http_call(['patches' => $expected_patches]);
+        Functions\when('wpids_verify_response')->justReturn(true);
 
         $client = new WPIDS_CVE_Client();
         $packages = [
@@ -87,21 +98,24 @@ class CveClientTest extends PHPUnit\Framework\TestCase
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
+    public function test_fetch_patches_returns_error_on_bad_signature()
+    {
+        $this->mock_http_call(['patches' => []], '');
+        Functions\when('wpids_verify_response')->justReturn(new WP_Error('bad_sig', 'Signature verification failed'));
+
+        $client = new WPIDS_CVE_Client();
+        $packages = [
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ];
+        $result = $client->fetch_patches($packages);
+
+        $this->assertInstanceOf(WP_Error::class, $result);
+    }
+
     public function test_fetch_patches_returns_empty_array_when_no_patches_key()
     {
-        Functions\when('get_bloginfo')->justReturn('6.7');
-        Functions\when('wp_remote_post')->justReturn([
-            'response' => ['code' => 200],
-            'body'     => json_encode(['not_patches' => []]),
-        ]);
-        Functions\when('is_wp_error')->justReturn(false);
-        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
-        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
-            return $r['body'];
-        });
-        Functions\when('wp_json_encode')->alias(function ($data) {
-            return json_encode($data);
-        });
+        $this->mock_http_call(['not_patches' => []]);
+        Functions\when('wpids_verify_response')->justReturn(true);
 
         $client = new WPIDS_CVE_Client();
         $packages = [
@@ -122,17 +136,22 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             $captured_body = json_decode($args['body'], true);
             return [
                 'response' => ['code' => 200],
+                'headers'  => ['x-signature-ed25519' => 'test-sig'],
                 'body'     => json_encode(['patches' => []]),
             ];
         });
         Functions\when('is_wp_error')->justReturn(false);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([
+            'x-signature-ed25519' => 'test-sig',
+        ]);
         Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
             return $r['body'];
         });
         Functions\when('wp_json_encode')->alias(function ($data) {
             return json_encode($data);
         });
+        Functions\when('wpids_verify_response')->justReturn(true);
 
         $client = new WPIDS_CVE_Client();
         $packages = [

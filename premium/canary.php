@@ -22,10 +22,11 @@ class WPIDS_Canary {
     }
 
     private function get_canary_group( $patch_id ) {
-        $api_url = defined( 'WPIDS_PREMIUM_API_URL' )
-            ? WPIDS_PREMIUM_API_URL . '/canary/' . $patch_id
-            : 'https://api.example.com/v1/canary/' . $patch_id;
+        if ( ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
+            return array();
+        }
 
+        $api_url = WPIDS_PREMIUM_API_URL . '/canary/' . $patch_id;
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {

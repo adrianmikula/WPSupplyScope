@@ -46,12 +46,33 @@ class WPIDS_ZipBackup {
             return false;
         }
 
+        for ( $i = 0; $i < $zip->numEntries; $i++ ) {
+            $name = $zip->getNameIndex( $i );
+            if ( $this->is_traversal_path( $name ) ) {
+                $zip->close();
+                return false;
+            }
+        }
+
         $zip->extractTo( WP_PLUGIN_DIR );
         $zip->close();
 
         delete_option( 'wpids_plugins_backup' );
 
         return true;
+    }
+
+    private function is_traversal_path( $entry_name ) {
+        $parts = explode( '/', $entry_name );
+        foreach ( $parts as $part ) {
+            if ( $part === '..' ) {
+                return true;
+            }
+        }
+        if ( strpos( $entry_name, '/' ) === 0 ) {
+            return true;
+        }
+        return false;
     }
 
     private function add_dir( $zip, $dir, $relative ) {

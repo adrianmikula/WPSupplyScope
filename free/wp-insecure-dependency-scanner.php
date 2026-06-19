@@ -26,6 +26,7 @@ if ( file_exists( WPIDS_PLUGIN_DIR . 'shared/file-hash.php' ) ) {
 require_once WPIDS_SHARED_DIR . 'file-hash.php';
 require_once WPIDS_SHARED_DIR . 'wp-compat.php';
 require_once WPIDS_SHARED_DIR . 'http.php';
+require_once WPIDS_SHARED_DIR . 'signature-verification.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/rollback.php';

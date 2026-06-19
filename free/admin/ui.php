@@ -40,7 +40,31 @@ class WPIDS_Admin {
         );
     }
 
+    private function render_api_config_notice() {
+        $missing = array();
+
+        if ( ! defined( 'WPIDS_CVE_API_URL' ) ) {
+            $missing[] = 'WPIDS_CVE_API_URL';
+        }
+
+        if ( defined( 'WPIDS_PREMIUM_VERSION' ) && ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
+            $missing[] = 'WPIDS_PREMIUM_API_URL';
+        }
+
+        if ( empty( $missing ) ) {
+            return;
+        }
+
+        $message = sprintf(
+            __( 'WP Insecure Dependency Scanner: %s must be defined in wp-config.php for the plugin to function.', 'wp-insecure-dependency-scanner' ),
+            implode( ' and ', $missing )
+        );
+        printf( '<div class="notice notice-error"><p><strong>%s</strong></p></div>', esc_html( $message ) );
+    }
+
     public function render_page() {
+        $this->render_api_config_notice();
+
         $log = get_option( 'wpids_patch_log', array() );
         if ( ! is_array( $log ) ) {
             $log = array();

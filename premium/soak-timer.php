@@ -15,10 +15,11 @@ class WPIDS_Soak_Timer {
     }
 
     private function get_patch_age( $patch_id ) {
-        $api_url = defined( 'WPIDS_PREMIUM_API_URL' )
-            ? WPIDS_PREMIUM_API_URL . '/patch-age/' . $patch_id
-            : 'https://api.example.com/v1/patch-age/' . $patch_id;
+        if ( ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
+            return PHP_INT_MAX;
+        }
 
+        $api_url = WPIDS_PREMIUM_API_URL . '/patch-age/' . $patch_id;
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {

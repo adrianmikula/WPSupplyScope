@@ -273,16 +273,21 @@ class PatcherTest extends PHPUnit\Framework\TestCase
 
         Functions\when('wp_remote_post')->justReturn([
             'response' => ['code' => 200],
+            'headers'  => ['x-signature-ed25519' => 'test-sig'],
             'body'     => $expected_body,
         ]);
         Functions\when('is_wp_error')->justReturn(false);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([
+            'x-signature-ed25519' => 'test-sig',
+        ]);
         Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
             return $r['body'];
         });
         Functions\when('wp_json_encode')->alias(function ($data) {
             return json_encode($data);
         });
+        Functions\when('wpids_verify_response')->justReturn(true);
         Functions\when('wp_remote_get')->justReturn([
             'response' => ['code' => 200],
         ]);

@@ -1,42 +1,57 @@
-# Releasing
+# Release Process
 
 ## Prerequisites
 
-- PHP 7.4+ with `zip` extension
-- Bash
-- `.env` file with premium API credentials (premium builds only)
+- PHP 8.1+ with Sodium extension (php-sodium)
+- Composer installed
+- Build tools: `zip`, `bash`
 
-## Build
+## Steps
+
+### 1. Run tests
+
+```bash
+composer test
+```
+
+### 2. Generate a new signing key pair (one-time, or on key rotation)
+
+```bash
+php -r '
+$keypair = sodium_crypto_sign_keypair();
+echo "Public key (base64): " . base64_encode(sodium_crypto_sign_publickey($keypair)) . PHP_EOL;
+echo "Secret key (base64): " . base64_encode(sodium_crypto_sign_secretkey($keypair)) . PHP_EOL;
+'
+```
+
+Update `shared/signature-verification.php` with the new public key. **Store the secret key securely** — it is used by the patch API server to sign responses.
+
+### 3. Run preflight checks
+
+```bash
+./scripts/build.sh
+./scripts/preflight-check.sh
+```
+
+### 4. Build release ZIPs
 
 ```bash
 ./scripts/build.sh
 ```
 
 Outputs:
-- `build/wp-insecure-dependency-scanner.zip` — free version (WordPress.org-ready)
+- `build/wp-insecure-dependency-scanner.zip` — free version
 - `build/wp-insecure-dependency-scanner-premium.zip` — premium version
 
-## Preflight Check
+### 5. Deploy
 
-Before submitting the free ZIP to WordPress.org:
+- Submit the free ZIP to WordPress.org plugin directory
+- Distribute the premium ZIP to paying customers
 
-```bash
-./scripts/preflight-check.sh
-```
+### Rollback
 
-This runs grep-based checks for tiering language, premium concept identifiers, suspicious filters, and other WP.org review blockers. Zero output = ready.
-
-## Manual Checks
-
-1. Unzip the free ZIP and confirm no `premium/` directory exists
-2. Search all PHP files for the word "premium" — zero matches expected
-3. Run Plugin Check (official WP.org checker) on a clean install
-4. Verify `readme.txt` describes only free-version behaviour
-5. Confirm `uninstall.php` only deletes free-version options
-
-## WordPress.org Submission
-
-1. Create a clean WordPress install
-2. Install and activate the free ZIP
-3. Run Plugin Check
-4. Upload via WordPress.org plugin submission form
+If a release causes issues:
+1. Revert the commit
+2. Rebuild and re-deploy
+3. The plugin's auto-rollback mechanism will restore pre-patch files on affected sites
+4. For API key compromise: rotate the signing key pair and update `WPIDS_SIGNATURE_PUBLIC_KEY` in a new plugin release

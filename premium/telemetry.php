@@ -6,14 +6,18 @@ class WPIDS_Telemetry {
     private $api_url;
 
     public function __construct() {
-        $this->api_url = defined( 'WPIDS_PREMIUM_API_URL' )
-            ? WPIDS_PREMIUM_API_URL
-            : 'https://api.example.com/v1/telemetry';
+        $this->api_url = defined( 'WPIDS_PREMIUM_API_URL' ) ? WPIDS_PREMIUM_API_URL : null;
 
-        add_action( 'wpids_patch_applied', array( $this, 'report_outcome' ), 10, 3 );
+        if ( $this->api_url !== null ) {
+            add_action( 'wpids_patch_applied', array( $this, 'report_outcome' ), 10, 3 );
+        }
     }
 
     public function report_outcome( $patch_id, $plugin_slug, $result ) {
+        if ( $this->api_url === null ) {
+            return;
+        }
+
         if ( ! get_option( 'wpids_telemetry_enabled', 1 ) ) {
             return;
         }

@@ -8,6 +8,7 @@ define( 'DAY_IN_SECONDS', 86400 );
 define( 'WPIDS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
 define( 'WPIDS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
 define( 'WPIDS_VERSION', '1.0.0' );
+define( 'WPIDS_CVE_API_URL', 'https://api.test/v1/patch-manifest' );
 define( 'WP_DEBUG', true );
 
 class WP_Error
