@@ -1,0 +1,391 @@
+
+<style>
+  .section-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 10px 12px 4px;
+    background: var(--color-background-secondary);
+    border-top: 0.5px solid var(--color-border-tertiary);
+  }
+  .cmp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; }
+  .cmp-table th {
+    padding: 10px 12px;
+    font-weight: 500;
+    font-size: 13px;
+    text-align: left;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    color: var(--color-text-secondary);
+    background: var(--color-background-secondary);
+  }
+  .cmp-table th.yours {
+    background: #E6F1FB;
+    color: #0C447C;
+  }
+  .col-feature { width: 30%; }
+  .col-wf      { width: 23%; }
+  .col-ps      { width: 23%; }
+  .col-yours   { width: 24%; }
+  .cmp-table td {
+    padding: 9px 12px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    color: var(--color-text-primary);
+    vertical-align: top;
+    line-height: 1.45;
+  }
+  .cmp-table tr:last-child td { border-bottom: none; }
+  .cmp-table td.feature-name {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    font-weight: 400;
+  }
+  .cmp-table td.yours-cell {
+    background: rgba(55, 138, 221, 0.05);
+  }
+
+  .yes  { color: #0F6E56; font-weight: 500; }
+  .no   { color: #993C1D; }
+  .part { color: #854F0B; }
+  .new  { color: #185FA5; font-weight: 500; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+    line-height: 1.6;
+    vertical-align: middle;
+  }
+  .badge-blue  { background: #B5D4F4; color: #042C53; }
+  .badge-amber { background: #FAC775; color: #412402; }
+  .badge-green { background: #C0DD97; color: #173404; }
+
+  .tbl-wrap {
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    margin-bottom: 2rem;
+  }
+  .tbl-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    padding: 14px 16px 12px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tbl-subtitle {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-secondary);
+    margin-left: 4px;
+  }
+  .legend {
+    display: flex;
+    gap: 16px;
+    padding: 10px 14px;
+    background: var(--color-background-secondary);
+    border-top: 0.5px solid var(--color-border-tertiary);
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .legend span { color: var(--color-text-secondary); }
+  .legend b { font-weight: 500; }
+</style>
+
+<h2 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Feature comparison: your plugin vs Wordfence and Patchstack, free and premium tiers</h2>
+
+<div style="padding: 1rem 0 0.5rem;">
+
+<div class="tbl-wrap">
+  <div class="tbl-title">
+    <i class="ti ti-shield" aria-hidden="true" style="font-size:18px; color: var(--color-text-secondary);"></i>
+    Free tier comparison
+    <span class="tbl-subtitle">— wordpress.org plugin directory versions</span>
+  </div>
+  <table class="cmp-table">
+    <thead>
+      <tr>
+        <th class="col-feature">Feature</th>
+        <th class="col-wf">Wordfence free</th>
+        <th class="col-ps">Patchstack free</th>
+        <th class="col-yours yours">Your plugin (free)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="4" class="section-label">Firewall &amp; traffic blocking</td></tr>
+      <tr>
+        <td class="feature-name">Web application firewall (WAF)</td>
+        <td><span class="yes">✓</span> Rule updates delayed 30 days</td>
+        <td><span class="no">✗</span> Paid only</td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+      <tr>
+        <td class="feature-name">IP blocklist</td>
+        <td><span class="yes">✓</span> Community network</td>
+        <td><span class="no">✗</span> Paid only</td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Brute force / login protection</td>
+        <td><span class="yes">✓</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Vulnerability detection</td></tr>
+      <tr>
+        <td class="feature-name">Plugin-level CVE scanning</td>
+        <td><span class="yes">✓</span> Version matching</td>
+        <td><span class="yes">✓</span> Up to 48hr early alert</td>
+        <td class="yours-cell"><span class="yes new">✓</span> On install + hourly</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Bundled Composer dep scanning</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+      <tr>
+        <td class="feature-name">Malware / file integrity scan</td>
+        <td><span class="yes">✓</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Patch deployment</td></tr>
+      <tr>
+        <td class="feature-name">Virtual patching (WAF rules)</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span> Paid only</td>
+        <td class="yours-cell"><span class="no">✗</span> Not this layer</td>
+      </tr>
+      <tr>
+        <td class="feature-name">File-level dep patching</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Hourly, automatic</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Automatic plugin update on CVE</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="part">~</span> Manual trigger</td>
+        <td class="yours-cell"><span class="part">~</span> Dep patch only, not full plugin</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Rollback &amp; recovery</td></tr>
+      <tr>
+        <td class="feature-name">Automatic rollback on patch failure</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Hash-verified, instant</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Manual rollback via admin UI</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Reporting &amp; monitoring</td></tr>
+      <tr>
+        <td class="feature-name">Admin patch log</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="part">~</span> Vuln alerts only</td>
+        <td class="yours-cell"><span class="yes">✓</span> CVE ID, library, status</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Email alerts on new CVEs</td>
+        <td><span class="yes">✓</span></td>
+        <td><span class="yes">✓</span></td>
+        <td class="yours-cell"><span class="yes">✓</span></td>
+      </tr>
+      <tr>
+        <td class="feature-name">Multi-site dashboard</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="part">~</span> Up to 3 sites</td>
+        <td class="yours-cell"><span class="no">✗</span> Premium only</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Complementary use</td></tr>
+      <tr>
+        <td class="feature-name">Installs alongside Wordfence</td>
+        <td>—</td>
+        <td><span class="yes">✓</span></td>
+        <td class="yours-cell"><span class="yes">✓</span> No conflict by design</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Installs alongside Patchstack</td>
+        <td><span class="yes">✓</span></td>
+        <td>—</td>
+        <td class="yours-cell"><span class="yes">✓</span> No conflict by design</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="legend">
+    <span><b class="yes">✓</b> Included</span>
+    <span><b class="no">✗</b> Not included</span>
+    <span><b class="part">~</b> Partial</span>
+    <span><span class="badge badge-blue">unique</span> No equivalent in any competing free tier</span>
+  </div>
+</div>
+
+
+<div class="tbl-wrap">
+  <div class="tbl-title">
+    <i class="ti ti-shield-check" aria-hidden="true" style="font-size:18px; color: var(--color-text-secondary);"></i>
+    Premium tier comparison
+    <span class="tbl-subtitle">— Wordfence $149/yr · Patchstack from $5/site/mo · your plugin (TBD)</span>
+  </div>
+  <table class="cmp-table">
+    <thead>
+      <tr>
+        <th class="col-feature">Feature</th>
+        <th class="col-wf">Wordfence premium</th>
+        <th class="col-ps">Patchstack paid</th>
+        <th class="col-yours yours">Your plugin (premium)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td colspan="4" class="section-label">Firewall &amp; traffic blocking</td></tr>
+      <tr>
+        <td class="feature-name">WAF — real-time rule updates</td>
+        <td><span class="yes">✓</span> Immediate on release</td>
+        <td><span class="yes">✓</span> Virtual patches</td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope — pair with either</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Real-time IP reputation blocklist</td>
+        <td><span class="yes">✓</span></td>
+        <td><span class="yes">✓</span> Community blocklist</td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Country / geo blocking</td>
+        <td><span class="yes">✓</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="no">✗</span> Out of scope</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Patch deployment</td></tr>
+      <tr>
+        <td class="feature-name">Virtual patching (WAF-level)</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="yes">✓</span> PHP runtime rules</td>
+        <td class="yours-cell"><span class="no">✗</span> Different layer</td>
+      </tr>
+      <tr>
+        <td class="feature-name">File-level dep patching</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Removes vuln code entirely</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Post-breach lateral move prevention</td>
+        <td><span class="part">~</span> WAF only, inbound</td>
+        <td><span class="part">~</span> WAF only, inbound</td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Removes internal pivot points</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Zero-day resilience (no rule needed)</td>
+        <td><span class="no">✗</span> Rule required</td>
+        <td><span class="no">✗</span> Rule required</td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Dep patched regardless of exploit</td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Patch intelligence</td></tr>
+      <tr>
+        <td class="feature-name">Cloud stability DB (patch failure rates)</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Crowdsourced from free-tier deploys</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Stability-gated auto-patch</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Skip patches above failure threshold</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Soak period (wait N installs / N hours)</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+      <tr>
+        <td class="feature-name">Environment-matched stability (PHP/WP ver)</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Rollback &amp; scheduling</td></tr>
+      <tr>
+        <td class="feature-name">Automatic + manual rollback</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes">✓</span> As per free tier</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Business-hours patch window</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+      <tr>
+        <td class="feature-name">Canary site — fleet staged rollout</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span></td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Fleet &amp; MSP management</td></tr>
+      <tr>
+        <td class="feature-name">Multi-site dashboard</td>
+        <td><span class="part">~</span> Wordfence Central</td>
+        <td><span class="yes">✓</span> Up to 25 sites (dev plan)</td>
+        <td class="yours-cell"><span class="yes">✓</span></td>
+      </tr>
+      <tr>
+        <td class="feature-name">Per-site patch outcome telemetry</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="no">✗</span></td>
+        <td class="yours-cell"><span class="yes new">✓ <span class="badge badge-blue">unique</span></span> Feeds stability DB</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Compliance-ready PDF report</td>
+        <td><span class="no">✗</span></td>
+        <td><span class="yes">✓</span> Developer+ plans</td>
+        <td class="yours-cell"><span class="yes">✓</span></td>
+      </tr>
+
+      <tr><td colspan="4" class="section-label">Positioning</td></tr>
+      <tr>
+        <td class="feature-name">Replaces existing security plugin</td>
+        <td>—</td>
+        <td><span class="no">✗</span> Designed to sit alongside</td>
+        <td class="yours-cell"><span class="no">✗</span> Additive, not replacement</td>
+      </tr>
+      <tr>
+        <td class="feature-name">Fills gap in Wordfence / Patchstack</td>
+        <td>—</td>
+        <td><span class="part">~</span> Partially</td>
+        <td class="yours-cell"><span class="yes new">✓</span> Bundled dep layer neither covers</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="legend">
+    <span><b class="yes">✓</b> Included</span>
+    <span><b class="no">✗</b> Not included</span>
+    <span><b class="part">~</b> Partial</span>
+    <span><span class="badge badge-blue">unique</span> No equivalent in any competing paid tier</span>
+  </div>
+</div>
+
+</div>

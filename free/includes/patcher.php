@@ -1,0 +1,148 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class WPIDS_Patcher {
+
+    private $manifest;
+    private $cve_client;
+    private $rollback;
+    private $health_check;
+    private $log;
+
+    public function __construct() {
+        $this->manifest     = new WPIDS_Manifest();
+        $this->cve_client   = new WPIDS_CVE_Client();
+        $this->rollback     = new WPIDS_Rollback();
+        $this->health_check = new WPIDS_Health_Check();
+    }
+
+    public function run() {
+        $this->load_log();
+
+        $packages = $this->manifest->get_packages();
+        if ( empty( $packages ) ) {
+            $this->save_log();
+            return;
+        }
+
+        $patches = $this->cve_client->fetch_patches( $packages );
+        if ( is_wp_error( $patches ) ) {
+            $this->log_error( 'api_error', $patches->get_error_message() );
+            $this->save_log();
+            return;
+        }
+
+        foreach ( $patches as $patch ) {
+            $result = $this->apply_single_patch( $patch );
+            $this->log[] = $result;
+
+            do_action(
+                'wpids_patch_applied',
+                $result['patch_id'],
+                dirname( $result['plugin'] ),
+                $result
+            );
+        }
+
+        $this->rollback->purge_expired();
+        $this->save_log();
+    }
+
+    public function apply_single_patch( $patch ) {
+        $patch_id  = isset( $patch['patch_id'] ) ? $patch['patch_id'] : '';
+        $cve_id    = isset( $patch['cve_id'] ) ? $patch['cve_id'] : '';
+        $library   = isset( $patch['library'] ) ? $patch['library'] : '';
+        $plugin    = isset( $patch['plugin'] ) ? $patch['plugin'] : '';
+        $files     = isset( $patch['files'] ) ? $patch['files'] : array();
+        $plugin_slug = dirname( $plugin );
+
+        $status = 'applied';
+        $error  = '';
+
+        foreach ( $files as $file ) {
+            $path    = isset( $file['path'] ) ? $file['path'] : '';
+            $content = isset( $file['content'] ) ? $file['content'] : '';
+
+            if ( empty( $path ) || empty( $content ) ) {
+                continue;
+            }
+
+            $target_path = WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path;
+            $decoded = base64_decode( $content, true );
+            if ( $decoded === false ) {
+                $status = 'failed';
+                $error  = sprintf( 'Failed to decode patch content for %s', $path );
+                break;
+            }
+
+            $existing_content = file_exists( $target_path )
+                ? file_get_contents( $target_path )
+                : '';
+
+            $this->rollback->store_pre_patch(
+                $plugin_slug,
+                $path,
+                $patch_id,
+                $existing_content
+            );
+
+            $dir = dirname( $target_path );
+            if ( ! is_dir( $dir ) ) {
+                wp_mkdir_p( $dir );
+            }
+
+            $result = file_put_contents( $target_path, $decoded );
+            if ( $result === false ) {
+                $status = 'failed';
+                $error  = sprintf( 'Failed to write patch file %s', $path );
+                break;
+            }
+        }
+
+        if ( $status !== 'failed' ) {
+            $health = $this->health_check->run();
+            if ( ! $health['passed'] ) {
+                foreach ( $files as $file ) {
+                    $path = isset( $file['path'] ) ? $file['path'] : '';
+                    $this->rollback->restore( $plugin_slug, $path, $patch_id );
+                }
+                $status = 'rolled_back';
+                $error  = 'Health check failed after patching';
+            }
+        }
+
+        return array(
+            'patch_id'  => $patch_id,
+            'cve_id'    => $cve_id,
+            'library'   => $library,
+            'plugin'    => $plugin,
+            'timestamp' => time(),
+            'status'    => $status,
+            'error'     => $error,
+        );
+    }
+
+    private function load_log() {
+        $this->log = get_option( 'wpids_patch_log', array() );
+        if ( ! is_array( $this->log ) ) {
+            $this->log = array();
+        }
+    }
+
+    private function save_log() {
+        update_option( 'wpids_last_run', time() );
+        update_option( 'wpids_patch_log', $this->log );
+    }
+
+    private function log_error( $type, $message ) {
+        $this->log[] = array(
+            'patch_id'  => 'error',
+            'cve_id'    => '',
+            'library'   => '',
+            'plugin'    => '',
+            'timestamp' => time(),
+            'status'    => 'error',
+            'error'     => $type . ': ' . $message,
+        );
+    }
+}

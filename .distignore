@@ -1,0 +1,11 @@
+premium/
+tests/
+docs/
+sql/
+.env*
+vendor/
+composer.json
+composer.lock
+*.sh
+.gitignore
+.distignore

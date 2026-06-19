@@ -1,0 +1,167 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) exit;
+
+class WPIDS_Admin {
+
+    public function __construct() {
+        add_action( 'admin_menu', array( $this, 'add_menu_page' ) );
+        add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+        add_action( 'admin_post_wpids_rollback', array( $this, 'handle_rollback' ) );
+    }
+
+    public function enqueue_assets( $hook ) {
+        if ( $hook !== 'tools_page_wp-insecure-dependency-scanner' ) {
+            return;
+        }
+
+        wp_enqueue_style(
+            'wpids-admin',
+            plugins_url( 'admin/css/admin.css', WPIDS_PLUGIN_FILE ),
+            array(),
+            WPIDS_VERSION
+        );
+
+        wp_enqueue_script(
+            'wpids-admin',
+            plugins_url( 'admin/js/admin.js', WPIDS_PLUGIN_FILE ),
+            array( 'jquery' ),
+            WPIDS_VERSION,
+            true
+        );
+    }
+
+    public function add_menu_page() {
+        add_management_page(
+            __( 'Dependency Scanner', 'wp-insecure-dependency-scanner' ),
+            __( 'Dep Scanner', 'wp-insecure-dependency-scanner' ),
+            'manage_options',
+            'wp-insecure-dependency-scanner',
+            array( $this, 'render_page' )
+        );
+    }
+
+    public function render_page() {
+        $log = get_option( 'wpids_patch_log', array() );
+        if ( ! is_array( $log ) ) {
+            $log = array();
+        }
+
+        $last_run = get_option( 'wpids_last_run', 0 );
+        ?>
+        <div class="wrap">
+            <h1><?php esc_html_e( 'WP Insecure Dependency Scanner', 'wp-insecure-dependency-scanner' ); ?></h1>
+            <p>
+                <?php esc_html_e( 'Last scan:', 'wp-insecure-dependency-scanner' ); ?>
+                <?php
+                if ( $last_run ) {
+                    echo esc_html( wp_date( 'Y-m-d H:i:s', $last_run ) );
+                } else {
+                    esc_html_e( 'Never', 'wp-insecure-dependency-scanner' );
+                }
+                ?>
+            </p>
+
+            <table class="wp-list-table widefat fixed striped">
+                <thead>
+                    <tr>
+                        <th><?php esc_html_e( 'CVE', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Library', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Plugin', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Date', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Status', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Actions', 'wp-insecure-dependency-scanner' ); ?></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if ( empty( $log ) ) : ?>
+                        <tr>
+                            <td colspan="6">
+                                <?php esc_html_e( 'No patches have been applied yet.', 'wp-insecure-dependency-scanner' ); ?>
+                            </td>
+                        </tr>
+                    <?php else : ?>
+                        <?php foreach ( array_reverse( $log ) as $entry ) : ?>
+                            <tr>
+                                <td><?php echo esc_html( $entry['cve_id'] ); ?></td>
+                                <td><?php echo esc_html( $entry['library'] ); ?></td>
+                                <td><?php echo esc_html( $entry['plugin'] ); ?></td>
+                                <td>
+                                    <?php
+                                    echo isset( $entry['timestamp'] )
+                                        ? esc_html( wp_date( 'Y-m-d H:i:s', $entry['timestamp'] ) )
+                                        : '—';
+                                    ?>
+                                </td>
+                                <td>
+                                    <?php
+                                    $status = isset( $entry['status'] ) ? $entry['status'] : 'unknown';
+                                    echo esc_html( $status );
+                                    if ( ! empty( $entry['error'] ) ) {
+                                        echo '<br><small>' . esc_html( $entry['error'] ) . '</small>';
+                                    }
+                                    ?>
+                                </td>
+                                <td>
+                                    <?php if ( $status === 'applied' && ! empty( $entry['patch_id'] ) ) : ?>
+                                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                                            <input type="hidden" name="action" value="wpids_rollback">
+                                            <input type="hidden" name="patch_id" value="<?php echo esc_attr( $entry['patch_id'] ); ?>">
+                                            <input type="hidden" name="plugin" value="<?php echo esc_attr( $entry['plugin'] ); ?>">
+                                            <?php wp_nonce_field( 'wpids_rollback_' . $entry['patch_id'] ); ?>
+                                            <button type="submit" class="button button-small">
+                                                <?php esc_html_e( 'Rollback', 'wp-insecure-dependency-scanner' ); ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php
+    }
+
+    public function handle_rollback() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Unauthorized', 'wp-insecure-dependency-scanner' ) );
+        }
+
+        $patch_id = isset( $_POST['patch_id'] ) ? sanitize_text_field( $_POST['patch_id'] ) : '';
+        $plugin   = isset( $_POST['plugin'] ) ? sanitize_text_field( $_POST['plugin'] ) : '';
+
+        if ( empty( $patch_id ) || empty( $plugin ) ) {
+            wp_die( esc_html__( 'Missing parameters', 'wp-insecure-dependency-scanner' ) );
+        }
+
+        check_admin_referer( 'wpids_rollback_' . $patch_id );
+
+        $rollback    = new WPIDS_Rollback();
+        $store       = $rollback->get_rollback_data( $patch_id );
+        $plugin_slug = dirname( $plugin );
+
+        foreach ( $store as $key => $data ) {
+            $parts = explode( ':', $key );
+            if ( count( $parts ) >= 2 ) {
+                $rollback->restore( $parts[0], $parts[1], $patch_id );
+            }
+        }
+
+        $log = get_option( 'wpids_patch_log', array() );
+        if ( is_array( $log ) ) {
+            foreach ( $log as &$entry ) {
+                if ( isset( $entry['patch_id'] ) && $entry['patch_id'] === $patch_id ) {
+                    $entry['status'] = 'manually_rolled_back';
+                    break;
+                }
+            }
+            update_option( 'wpids_patch_log', $log );
+        }
+
+        wp_redirect(
+            admin_url( 'tools.php?page=wp-insecure-dependency-scanner' )
+        );
+        exit;
+    }
+}

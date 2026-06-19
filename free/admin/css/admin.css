@@ -1,0 +1,9 @@
+.tools_page_wp-insecure-dependency-scanner .wp-list-table .button-small {
+    margin: 0;
+}
+
+.tools_page_wp-insecure-dependency-scanner small {
+    color: #777;
+    display: block;
+    margin-top: 2px;
+}
