@@ -7,21 +7,21 @@ Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
 
-Scans WordPress plugins for vulnerable Composer dependencies and applies file-level security patches automatically.
+Scans WordPress plugins for vulnerable Composer dependencies and lets you apply file-level security patches on demand.
 
 == Description ==
 
-WP Insecure Dependency Scanner automatically detects vulnerable Composer packages bundled within your WordPress plugins and applies targeted file-level security patches — no manual intervention required.
+WP Insecure Dependency Scanner detects vulnerable Composer packages bundled within your WordPress plugins and lets you apply targeted file-level security patches with one click.
 
 By combining a continuously updated CVE intelligence feed with surgical file patching, this plugin closes the gap between vulnerability disclosure and patch availability for bundled dependencies.
 
 = How It Works =
 
-1. **Discovery** — Every hour, the plugin scans all active WordPress plugins for bundled Composer dependencies.
-2. **Intelligence** — Package names and versions are sent to our cloud CVE API, which matches them against the latest vulnerability data and returns targeted patches.
-3. **Patching** — Each patch is applied directly to the vulnerable file within the plugin's vendor directory. Before patching, the original file is backed up.
+1. **Discovery** — Every hour, the plugin scans all active WordPress plugins for bundled Composer dependencies and checks them against our cloud CVE API.
+2. **Review** — Detected vulnerabilities are listed in the admin screen with "Apply" buttons for each available patch.
+3. **Apply** — Click "Apply" to patch a vulnerable file. The original file is backed up before patching.
 4. **Health Check** — After patching, the plugin verifies your site returns a healthy HTTP response and checks for PHP errors.
-5. **Rollback** — If a patch causes issues, the original file is restored automatically. You can also manually rollback any patch from the admin screen.
+5. **Rollback** — If a patch causes issues, you can rollback any patch with one click from the admin screen.
 
 = Why File-Level Patching? =
 
@@ -40,7 +40,7 @@ Privacy Policy:   https://example.com/privacy
 
 1. Upload the `wp-insecure-dependency-scanner` folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
-3. The plugin begins scanning automatically on the hourly WordPress cron schedule.
+3. The plugin begins scanning hourly for vulnerable dependencies. Review and apply available patches from Tools > Dep Scanner.
 
 == Frequently Asked Questions ==
 
@@ -50,7 +50,7 @@ No. The plugin only patches files within other plugins' `vendor/` directories.
 
 = Will patches be lost when a plugin is updated? =
 
-Yes. Plugin updates may overwrite patched vendor files. The plugin re-scans and re-applies patches on its hourly schedule.
+Yes. Plugin updates may overwrite patched vendor files. After an update, re-apply the patch from the admin screen.
 
 = Is this safe? =
 
@@ -64,12 +64,13 @@ Yes. Before applying any patch, the original file content is backed up. A post-p
 
 = 1.0.0 =
 * Initial release.
-* Automatic hourly scanning of active plugins for bundled Composer dependencies.
+* Hourly scanning of active plugins for bundled Composer dependencies.
 * Cloud-based CVE intelligence and patch delivery.
-* Automatic file-level patching with pre-patch backup.
+* Manual patch application with "Apply" button in admin screen.
+* Pre-patch backup of original files.
 * Post-patch health check (HTTP + PHP error log).
 * Automatic rollback on patch failure.
-* Manual rollback via admin screen.
+* One-click manual rollback via admin screen.
 * 30-day rollback data retention with automatic cleanup.
 
 == Upgrade ==

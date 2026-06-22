@@ -65,12 +65,24 @@ class WPIDS_Admin {
     public function render_page() {
         $this->render_api_config_notice();
 
+        $available = get_option( 'wpids_available_patches', array() );
+        if ( ! is_array( $available ) ) {
+            $available = array();
+        }
+
         $log = get_option( 'wpids_patch_log', array() );
         if ( ! is_array( $log ) ) {
             $log = array();
         }
 
         $last_run = get_option( 'wpids_last_run', 0 );
+
+        $applied_patch_ids = array();
+        foreach ( $log as $entry ) {
+            if ( isset( $entry['patch_id'], $entry['status'] ) && $entry['status'] === 'applied' ) {
+                $applied_patch_ids[ $entry['patch_id'] ] = true;
+            }
+        }
         ?>
         <div class="wrap">
             <h1><?php esc_html_e( 'WP Insecure Dependency Scanner', 'wp-insecure-dependency-scanner' ); ?></h1>
@@ -84,6 +96,64 @@ class WPIDS_Admin {
                 }
                 ?>
             </p>
+
+            <?php if ( ! empty( $available ) ) : ?>
+                <h2><?php esc_html_e( 'Available Patches', 'wp-insecure-dependency-scanner' ); ?></h2>
+                <p><?php esc_html_e( 'Review and apply security patches for vulnerable libraries discovered in your plugins.', 'wp-insecure-dependency-scanner' ); ?></p>
+
+                <table class="wp-list-table widefat fixed striped">
+                    <thead>
+                        <tr>
+                            <th><?php esc_html_e( 'CVE', 'wp-insecure-dependency-scanner' ); ?></th>
+                            <th><?php esc_html_e( 'Library', 'wp-insecure-dependency-scanner' ); ?></th>
+                            <th><?php esc_html_e( 'Plugin', 'wp-insecure-dependency-scanner' ); ?></th>
+                            <th><?php esc_html_e( 'Severity', 'wp-insecure-dependency-scanner' ); ?></th>
+                            <th><?php esc_html_e( 'Actions', 'wp-insecure-dependency-scanner' ); ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ( $available as $patch ) : ?>
+                            <?php
+                            $patch_id = isset( $patch['patch_id'] ) ? $patch['patch_id'] : '';
+                            $already  = isset( $applied_patch_ids[ $patch_id ] );
+                            ?>
+                            <tr>
+                                <td><?php echo esc_html( isset( $patch['cve_id'] ) ? $patch['cve_id'] : '' ); ?></td>
+                                <td><?php echo esc_html( isset( $patch['library'] ) ? $patch['library'] : '' ); ?></td>
+                                <td><?php echo esc_html( isset( $patch['plugin'] ) ? $patch['plugin'] : '' ); ?></td>
+                                <td>
+                                    <?php
+                                    $severity = isset( $patch['severity'] ) ? $patch['severity'] : '';
+                                    if ( $severity ) {
+                                        echo esc_html( ucfirst( $severity ) );
+                                    } else {
+                                        echo '—';
+                                    }
+                                    ?>
+                                </td>
+                                <td>
+                                    <?php if ( $already ) : ?>
+                                        <span class="description"><?php esc_html_e( 'Already applied', 'wp-insecure-dependency-scanner' ); ?></span>
+                                    <?php else : ?>
+                                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                                            <input type="hidden" name="action" value="wpids_apply">
+                                            <input type="hidden" name="patch_id" value="<?php echo esc_attr( $patch_id ); ?>">
+                                            <?php wp_nonce_field( 'wpids_apply_' . $patch_id ); ?>
+                                            <button type="submit" class="button button-primary button-small wpids-apply">
+                                                <?php esc_html_e( 'Apply', 'wp-insecure-dependency-scanner' ); ?>
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+
+                <br>
+            <?php endif; ?>
+
+            <h2><?php esc_html_e( 'Patch Log', 'wp-insecure-dependency-scanner' ); ?></h2>
 
             <table class="wp-list-table widefat fixed striped">
                 <thead>
@@ -106,9 +176,9 @@ class WPIDS_Admin {
                     <?php else : ?>
                         <?php foreach ( array_reverse( $log ) as $entry ) : ?>
                             <tr>
-                                <td><?php echo esc_html( $entry['cve_id'] ); ?></td>
-                                <td><?php echo esc_html( $entry['library'] ); ?></td>
-                                <td><?php echo esc_html( $entry['plugin'] ); ?></td>
+                                <td><?php echo esc_html( isset( $entry['cve_id'] ) ? $entry['cve_id'] : '' ); ?></td>
+                                <td><?php echo esc_html( isset( $entry['library'] ) ? $entry['library'] : '' ); ?></td>
+                                <td><?php echo esc_html( isset( $entry['plugin'] ) ? $entry['plugin'] : '' ); ?></td>
                                 <td>
                                     <?php
                                     echo isset( $entry['timestamp'] )

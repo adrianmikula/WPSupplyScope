@@ -151,6 +151,52 @@ class WPIDS_Patcher {
         );
     }
 
+    public function apply_stored_patch( $patch_id ) {
+        $available = get_option( 'wpids_available_patches', array() );
+        if ( empty( $available ) ) {
+            return array(
+                'patch_id'  => $patch_id,
+                'cve_id'    => '',
+                'library'   => '',
+                'plugin'    => '',
+                'timestamp' => time(),
+                'status'    => 'failed',
+                'error'     => 'No available patches found. Run discovery first.',
+            );
+        }
+
+        $patch = null;
+        foreach ( $available as $p ) {
+            if ( isset( $p['patch_id'] ) && $p['patch_id'] === $patch_id ) {
+                $patch = $p;
+                break;
+            }
+        }
+
+        if ( $patch === null ) {
+            return array(
+                'patch_id'  => $patch_id,
+                'cve_id'    => '',
+                'library'   => '',
+                'plugin'    => '',
+                'timestamp' => time(),
+                'status'    => 'failed',
+                'error'     => sprintf( 'Patch %s not found in available patches', $patch_id ),
+            );
+        }
+
+        $this->zip_backup->create_backup();
+        $result = $this->apply_single_patch( $patch );
+
+        if ( $result['status'] === 'zip_restored' ) {
+            $this->zip_backup->restore_backup();
+        }
+
+        $this->rollback->purge_expired();
+
+        return $result;
+    }
+
     private function load_log() {
         $this->log = get_option( 'wpids_patch_log', array() );
         if ( ! is_array( $this->log ) ) {

@@ -9,6 +9,7 @@ define( 'WPIDS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
 define( 'WPIDS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
 define( 'WPIDS_VERSION', '1.0.0' );
 define( 'WPIDS_CVE_API_URL', 'https://api.test/v1/patch-manifest' );
+define( 'WPIDS_PLUGIN_FILE', dirname( __DIR__ ) . '/free/wp-insecure-dependency-scanner.php' );
 define( 'WP_DEBUG', true );
 
 class WP_Error

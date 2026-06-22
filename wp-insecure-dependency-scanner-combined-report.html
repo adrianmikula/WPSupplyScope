@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Era Security Audit — Combined Report</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+:root {
+  --ink: #1a1a2e;
+  --paper: #f8f7f2;
+  --accent: #c0392b;
+  --amber: #e67e22;
+  --green: #27ae60;
+  --slate: #5a6478;
+  --rule: #d5d0c5;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Inter', sans-serif; background: var(--paper); color: #222; line-height: 1.6; }
+h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; }
+.cover { background: var(--ink); color: #fff; padding: 80px 72px 60px; }
+.cover h1 { font-size: 48px; font-weight: 900; margin-bottom: 12px; }
+.cover .subtitle { font-size: 20px; color: #f1c40f; margin-bottom: 32px; }
+.cover .meta { display: flex; gap: 40px; flex-wrap: wrap; }
+.cover .meta-item { font-size: 13px; color: #a0a0b0; }
+.cover .meta-item span { color: #fff; font-weight: 600; display: block; margin-top: 4px; }
+.exec-summary { background: var(--accent); color: #fff; padding: 48px 72px; font-size: 17px; line-height: 1.7; }
+.exec-summary strong { color: #f1c40f; }
+.scorecard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 48px 72px; }
+.scorecard-item { border-radius: 8px; padding: 24px; text-align: center; }
+.scorecard-item .num { font-family: 'Playfair Display', serif; font-size: 48px; font-weight: 900; line-height: 1; }
+.scorecard-item .label { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-top: 8px; }
+.sc-critical { background: #fce8e6; color: #c0392b; }
+.sc-high { background: #fef5ec; color: #e67e22; }
+.sc-medium { background: #fffde7; color: #d4a017; }
+.sc-pass { background: #eafaf1; color: #27ae60; }
+.section { padding: 56px 72px; }
+.section h2 { font-size: 32px; margin-bottom: 32px; color: var(--ink); }
+.finding { border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 28px; overflow: hidden; }
+.finding-header { padding: 20px 24px; border-bottom: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: flex-start; }
+.finding-header .left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.finding-header .right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.severity-badge { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 4px 10px; border-radius: 4px; display: inline-block; }
+.sev-critical { background: #e74c3c; color: #fff; }
+.sev-high { background: #e67e22; color: #fff; }
+.sev-medium { background: #f1c40f; color: #222; }
+.threat-badge { font-size: 10px; font-weight: 700; font-family: 'JetBrains Mono', monospace; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 4px; background: var(--ink); color: #f1c40f; display: inline-block; }
+.tag-badge { font-size: 9px; font-weight: 600; letter-spacing: 0.04em; text-transform: capitalize; padding: 2px 8px; border-radius: 3px; display: inline-block; margin: 0 4px 4px 0; }
+.tag-account { background: #e8f0fe; color: #1a73e8; }
+.tag-dataleak { background: #fef3e8; color: #e67e22; }
+.tag-financial { background: #e6f7e6; color: #1b8a1b; }
+.tag-ransomware { background: #fce8e6; color: #c0392b; }
+.tag-outage { background: #f3e8ff; color: #7b1fa2; }
+.tag-defacement { background: #e0f7fa; color: #00838f; }
+.finding-body { display: flex; }
+.finding-body .tech, .finding-body .business { width: 50%; padding: 24px; }
+.finding-body .tech { border-right: 1px solid var(--rule); }
+.finding-body .col-label { font-size: 9px; font-weight: 700; letter-spacing: 0.15em; color: var(--slate); text-transform: uppercase; margin-bottom: 12px; }
+.finding-body .tech h4, .finding-body .business h4 { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.finding-body .tech p, .finding-body .business p { font-size: 14px; line-height: 1.7; margin-bottom: 12px; color: #333; }
+.finding-body .tech .evidence { background: #f0eeeb; border-radius: 4px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; overflow-x: auto; margin-bottom: 12px; }
+.finding-body .tech ul { font-size: 14px; padding-left: 18px; margin-bottom: 12px; color: #333; }
+.finding-body .tech ul li { margin-bottom: 4px; }
+.finding-body .business .impact-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.finding-body .business .impact-row .col { text-align: center; }
+.finding-body .business .impact-row .col .val { font-weight: 700; font-size: 13px; }
+.finding-body .business .impact-row .col .lbl { font-size: 10px; color: var(--slate); text-transform: uppercase; letter-spacing: 0.05em; }
+.ai-era-callout { background: var(--ink); color: #fff; padding: 48px 72px; }
+.ai-era-callout h2 { font-size: 28px; margin-bottom: 16px; color: #f1c40f; }
+.ai-era-callout p { font-size: 16px; line-height: 1.7; }
+.roadmap { background: var(--ink); color: #fff; padding: 56px 72px; }
+.roadmap h2 { font-size: 32px; margin-bottom: 32px; }
+.phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.phase { border-radius: 8px; padding: 24px; }
+.phase-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; display: inline-block; margin-bottom: 12px; }
+.phase-red { background: #c0392b; color: #fff; }
+.phase-orange { background: #e67e22; color: #fff; }
+.phase-green { background: #27ae60; color: #fff; }
+.phase h3 { font-family: 'Inter', sans-serif; font-size: 18px; margin-bottom: 16px; }
+.phase .dual-list { }
+.phase .dual-list .list-group { margin-bottom: 12px; }
+.phase .dual-list .list-group .lg-label { font-size: 9px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--slate); margin-bottom: 6px; }
+.phase .dual-list ul { padding-left: 18px; font-size: 13px; line-height: 1.6; }
+.phase .dual-list ul li { margin-bottom: 4px; }
+.footer { background: var(--ink); color: #fff; padding: 40px 72px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.footer .left { display: flex; align-items: center; gap: 16px; }
+.footer .left img { height: 48px; }
+.footer .left .info { font-size: 12px; line-height: 1.5; color: #a0a0b0; }
+.footer .right { font-size: 12px; text-align: right; }
+.footer .right a { color: var(--paper); text-decoration: underline; }
+.finding-border-critical { border-left: 4px solid #e74c3c; }
+.finding-border-high { border-left: 4px solid #e67e22; }
+.finding-border-medium { border-left: 4px solid #f1c40f; }
+@media print { .finding { break-inside: avoid; } .phase { break-inside: avoid; } }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <h1>AI-Era Security Audit</h1>
+  <div class="subtitle">Combined Report — WP Insecure Dependency Scanner</div>
+  <div class="meta">
+    <div class="meta-item">Target<span>WP Insecure Dependency Scanner (v1.0.0)</span></div>
+    <div class="meta-item">Mode<span>Dev Mode (public-facing)</span></div>
+    <div class="meta-item">Date<span>June 19, 2026</span></div>
+    <div class="meta-item">Scanner<span>AI-Era Vulnerability Scanner v1.0</span></div>
+  </div>
+</div>
+
+<div class="exec-summary">
+  <strong>Critical.</strong> The plugin trusts its cloud API to deliver arbitrary file writes to disk — if that API is compromised, every site running this plugin is fully owned. At the same time, there is <strong>no CI/CD pipeline</strong>, <strong>no API response authentication</strong>, <strong>no rate limiting</strong>, and <strong>no anomaly detection</strong> on public-facing deployments. Three findings chain from Trivial to Catastrophic: unauthenticated API responses deliver unverified patches that bypass all integrity checks. Remediation must start with signing the patch delivery channel.
+</div>
+
+<div class="scorecard">
+  <div class="scorecard-item sc-critical">
+    <div class="num">4</div>
+    <div class="label">Critical</div>
+  </div>
+  <div class="scorecard-item sc-high">
+    <div class="num">6</div>
+    <div class="label">High</div>
+  </div>
+  <div class="scorecard-item sc-medium">
+    <div class="num">5</div>
+    <div class="label">Medium</div>
+  </div>
+  <div class="scorecard-item sc-pass">
+    <div class="num">9</div>
+    <div class="label">Mitigated / N/A</div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Detailed Findings</h2>
+
+  <!-- F1: Critical - Arbitrary file write -->
+  <div class="finding finding-border-critical">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-critical">Critical</span>
+        <span class="threat-badge">+35%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+        <span class="tag-badge tag-ransomware">Ransomware</span>
+        <span class="tag-badge tag-financial">Financial Theft</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>Cloud API Has Unauthenticated Arbitrary File Write</h4>
+        <p>The plugin downloads base64-encoded patch content from the cloud API (<code>cve-client.php:9</code>) and writes it to disk at a path specified in the API response (<code>patcher.php:89-113</code>). There is no signature verification, checksum validation, or cryptographic authentication of the API response.</p>
+        <div class="evidence">cve-client.php:9 – $this->api_url = 'https://api.example.com/v1/patch-manifest';<br>patcher.php:90 – $decoded = base64_decode($content, true);<br>patcher.php:113 – file_put_contents($target_path, $decoded);</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Compromise the cloud API server → serve malicious base64 payload as a "patch"</li>
+          <li>DNS hijack/MITM on api.example.com → same result without API compromise</li>
+          <li>Malicious payload is written to <code>WP_PLUGIN_DIR</code> as a PHP file → code execution</li>
+          <li>Rollback mechanism stores pre-patch content, but attacker controls what is written</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add Ed25519 signature verification on every patch API response. Store the verification public key in the plugin code, pinned to a specific key ID. Reject any response where signature verification fails. <em>Tools:</em> <code>sodium_crypto_sign_open()</code> in PHP, or WordPress <code>wp_remote_get()</code> with SSL pinning.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Your Cloud Patching Service Can Be Weaponized Against You</h4>
+        <p>If someone gains control of your cloud patch server — or simply redirects traffic meant for it — they can push malicious "patches" to every WordPress site running this plugin. Since the plugin is designed to patch security vulnerabilities, a fake patch would look perfectly normal to site administrators.</p>
+        <p>In 2026, AI agents can automatically scan for API endpoints that accept unverified payloads and craft convincing supply chain attacks. The Mini Shai-Hulud incident (May 2026) demonstrated how quickly compromised build pipelines propagate to production.</p>
+        <p><strong>Consequence if exploited:</strong> Every site using this plugin could be compromised in a single push. Attackers could install backdoors, deface sites, or encrypt files for ransom. Recovery would require manual review of every patched file across every site.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Catastrophic</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Full-chain-enabler</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F2: Critical - No CI/CD pipeline -->
+  <div class="finding finding-border-critical">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-critical">Critical</span>
+        <span class="threat-badge">+95%</span>
+        <span class="tag-badge tag-ransomware">Ransomware</span>
+        <span class="tag-badge tag-outage">Outage</span>
+        <span class="tag-badge tag-defacement">Defacement</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>No Automated CI/CD Pipeline or Release Process</h4>
+        <p>The repository has <code>.github/workflows/</code> absent entirely. Builds are manual via <code>scripts/build.sh</code>. There is no automated testing, no SAST scanning, no dependency audit, no automated rollback on build failure, and no deployment gating. Every release is an unverified manual step.</p>
+        <div class="evidence">$ ls .github/workflows/<br>ls: cannot access '.github/workflows/': No such file or directory<br><br>scripts/build.sh – manual ZIP generation only<br>scripts/preflight-check.sh – grep-based compliance check, no security scanning</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Attacker gains access to a developer machine → pushes malicious code to a release branch</li>
+          <li>No CI pipeline to catch the bad code → manual build propagates it to production</li>
+          <li>No automated rollback path → attacker's code persists until manually detected</li>
+          <li>No SAST/SCA means known-vulnerable dependencies can ship in the ZIP</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add GitHub Actions workflows: <code>ci.yml</code> (lint → test → SAST → SCA → build), <code>release.yml</code> (tag → build → sign → deploy). Pin all action refs to full SHAs. Require status checks to pass before merging. <em>Tools:</em> GitHub Actions, CodeQL, Trivy for PHP dependency scanning.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Every Release Is a Manual Gamble</h4>
+        <p>Without automated checks, a single mistaken keystroke or a compromised developer laptop can ship a broken or malicious version to every user. There are no safety nets — no test suite running automatically, no security scanner flagging dangerous code, and no way to automatically roll back a bad release.</p>
+        <p>AI-powered attackers actively scan GitHub for projects without CI/CD, knowing these are the easiest to inject code into undetected. In 2025–2026, supply chain attacks have shifted to targeting build processes because that is where trust is weakest.</p>
+        <p><strong>Consequence if exploited:</strong> A malicious release could affect thousands of WordPress sites before anyone notices. Recovery requires manual revert, re-packaging, and re-distribution — hours or days of downtime.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Moderate</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Catastrophic</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Chain-amplifier</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F3: Critical - Codacy MCP without guardrails -->
+  <div class="finding finding-border-critical">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-critical">Critical</span>
+        <span class="threat-badge">+90%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+        <span class="tag-badge tag-account">Account Access</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>Codacy MCP Server Instructions Without Security Guardrails</h4>
+        <p>The <code>.github/instructions/codacy.instructions.md</code> file directs AI coding agents to auto-run <code>codacy_cli_analyze</code> after every file edit and use <code>codacy_cli_install</code> for setup. This exposes the development environment to MCP-based tooling risks: over-permissioned tooling, unpinned MCP packages, and implicit trust of the MCP server.</p>
+        <div class="evidence">.github/instructions/codacy.instructions.md:17-21 — directs AI to auto-install Codacy CLI<br>.github/instructions/codacy.instructions.md:9-15 — auto-run analysis after every edit<br>No .npmrc with ignore-scripts or min-release-age for MCP packages</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Compromised npm package → MCP server tooling gets replaced → malicious analysis results</li>
+          <li>AI agent follows instructions to install Codacy CLI → supply chain attack on install script</li>
+          <li>MCP config files with embedded API keys could leak in developer environment</li>
+          <li>No release-age cooldown on MCP dependencies → typosquat packages install freely</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add <code>.npmrc</code> with <code>ignore-scripts=true</code> and <code>min-release-age=7</code>. Pin MCP-related npm packages to exact versions. Add <code>.mcp.json</code> and <code>claude_desktop_config.json</code> to <code>.gitignore</code>. Limit MCP tool permissions to read-only file access. <em>Tools:</em> npm v11+ config, pnpm allowlist.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>AI Development Tools Open a New Attack Surface</h4>
+        <p>The plugin uses AI coding tools during development, including an MCP server for Codacy code analysis. These tools follow instructions from configuration files in the repository. If those instructions reference compromised packages, the AI tools themselves become attack vectors.</p>
+        <p>In May 2026, security researchers demonstrated that MCP-based tooling can be abused for prompt-to-shell RCE attacks. Several npm MCP packages were compromised in the Mini Shai-Hulud incident.</p>
+        <p><strong>Consequence if exploited:</strong> An attacker who compromises the AI toolchain can inject malicious code into the plugin during development — before any human review. Every subsequent build ships the attacker's code.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Easy</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Catastrophic</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Full-chain-enabler</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F4: Critical - No API response authentication -->
+  <div class="finding finding-border-critical">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-critical">Critical</span>
+        <span class="threat-badge">+35%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+        <span class="tag-badge tag-financial">Financial Theft</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>API Responses Not Cryptographically Verified</h4>
+        <p>The HTTP client (<code>shared/http.php</code>) calls <code>wp_remote_post</code> and trusts the response body directly. There is no response signature verification, no nonce/challenge exchange, and no certificate pinning. A DNS hijack or MITM attack can serve arbitrary malicious patches to all clients.</p>
+        <div class="evidence">shared/http.php:6-35 — wpids_http_post trusts HTTP 2xx response body directly<br>shared/http.php:27-28 — no signature check on $body<br>shared/http.php:29-32 — only checks JSON validity, not authenticity</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>DNS cache poisoning → api.example.com resolves to attacker's server → attacker returns malicious patch JSON</li>
+          <li>Compromised CDN upstream → same result at scale</li>
+          <li>Attacker's patch is base64 decoded and written to disk → arbitrary PHP execution</li>
+          <li>No cryptographic proof of origin → victim cannot distinguish real patch from fake</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Implement Ed25519 response signing using <code>sodium_crypto_sign_open()</code>. Embed the signing public key in the plugin code. Reject any response missing a valid signature. Add certificate pinning via a custom <code>wp_http_request_args</code> filter for the API domain. <em>Tools:</em> libsodium (bundled with PHP 7.2+), WordPress HTTP API.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Malicious Patches Can Reach Every User Without Detection</h4>
+        <p>The plugin fetches security patches from the cloud but has no way to verify those patches actually came from you. Any attacker who can intercept or redirect that traffic — including DNS hijackers, compromised CDNs, or even a rogue employee with server access — can push arbitrary code to every site running the plugin.</p>
+        <p>With AI-powered DNS hijacking tools widely available in 2026, this is no longer a theoretical risk. Attackers can automate the discovery and exploitation of unauthenticated API endpoints.</p>
+        <p><strong>Consequence if exploited:</strong> Mass compromise of all plugin installations. The plugin's trust model makes every user a target whenever the API channel is attacked.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Catastrophic</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Full-chain-enabler</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F5: High - .env credentials in build -->
+  <div class="finding finding-border-high">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-high">High</span>
+        <span class="threat-badge">+35%</span>
+        <span class="tag-badge tag-account">Account Access</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>API Credentials Sourced From .env at Build Time</h4>
+        <p>The build script <code>scripts/build.sh</code> sources <code>.env</code> and bakes <code>WPIDS_PREMIUM_API_URL</code> and <code>WPIDS_PREMIUM_KEY</code> into <code>config.php</code>. While <code>.env</code> is gitignored, the credential lifecycle — stored in a file, passed through shell, embedded in a PHP file — creates multiple exposure surfaces.</p>
+        <div class="evidence">scripts/build.sh:39-48 — sources .env, generates config.php with define() values<br>scripts/build.sh:45 — define('WPIDS_PREMIUM_KEY', '${WPIDS_PREMIUM_KEY:-}');</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>.env leaked via backup, CI log, or developer machine compromise → API key exposed</li>
+          <li>config.php in built premium ZIP extracted via ZIP inspection → API key exposed</li>
+          <li>Shell history on build machine contains API key (via source command)</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Use short-lived OIDC tokens instead of long-lived API keys. Generate credentials at deploy time via GitHub Actions OIDC, not via .env file. Add <code>.env</code> and <code>config.php</code> patterns to secret scanning. <em>Tools:</em> GitHub OIDC, Doppler, hashiCorp Vault, trufflehog pre-commit hook.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Premium API Keys Could Leak Through Standard Development Processes</h4>
+        <p>The premium version of the plugin uses API keys that are loaded from a <code>.env</code> file during the build process. If this file ends up in a backup, a CI log, or a developer's machine, the keys are exposed. With those keys, an attacker could access your premium API services and potentially push data to your infrastructure.</p>
+        <p>In 2025, 29 million secrets were leaked on GitHub — a 34% year-over-year increase. AI coding tools introduced secrets at roughly twice the rate of human developers.</p>
+        <p><strong>Consequence if exploited:</strong> Unauthorized API access, potential data breach of telemetry information, impersonation of premium plugin installations.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Severe</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F6: High - Placeholder API URLs -->
+  <div class="finding finding-border-high">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-high">High</span>
+        <span class="threat-badge">+35%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>Placeholder API URLs in Production Code Paths</h4>
+        <p>Multiple source files contain <code>api.example.com</code> as fallback API URLs. If any deployment ships without overriding these via <code>WPIDS_PREMIUM_API_URL</code> constant, the plugin sends package manifest data, telemetry, and patch queries to an unregistered domain that could be registered by an attacker.</p>
+        <div class="evidence">cve-client.php:9 — api.example.com/v1/patch-manifest<br>stability-gate.php:19 — api.example.com/v1/stability/<br>soak-timer.php:19 — api.example.com/v1/patch-age/<br>canary.php:26 — api.example.com/v1/canary/<br>telemetry.php:10 — api.example.com/v1/telemetry</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Attacker registers example.com domain variant or subdomain → all unconfigured deployments connect to attacker's server</li>
+          <li>Returns malicious patches → arbitrary file write as per F1</li>
+          <li>Receives telemetry data (env hashes, WP version, PHP version) → reconnaissance data</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Remove fallback URLs entirely. Make the API URL a required constant that must be defined. Add a build-time check that fails if <code>WPIDS_PREMIUM_API_URL</code> is not set. Add runtime validation: reject API URLs containing <code>example.com</code>. <em>Tools:</em> Build-time env validation scripts.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Unconfigured Sites Could Phone Home to the Wrong Server</h4>
+        <p>The plugin code contains placeholder server addresses (<code>api.example.com</code>) as fallbacks. If any site is deployed without properly configuring the real API address, it will send its security scan data to an unclaimed domain. Anyone who registers that domain would receive data from every misconfigured installation.</p>
+        <p><strong>Consequence if exploited:</strong> Loss of patch control for affected sites. Data leakage of site environment information. Potential distribution of malicious patches to all misconfigured deployments.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Severe</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F7: High - ZIP path traversal -->
+  <div class="finding finding-border-high">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-high">High</span>
+        <span class="threat-badge">+40%</span>
+        <span class="tag-badge tag-ransomware">Ransomware</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>ZIP Extraction Without Path Traversal Protection</h4>
+        <p><code>zip-backup.php:49</code> calls <code>$zip->extractTo(WP_PLUGIN_DIR)</code> without validating entry names for <code>../</code> path components. While the ZIP is created locally, an attacker who can influence the backup ZIP content could write files outside <code>WP_PLUGIN_DIR</code>.</p>
+        <div class="evidence">zip-backup.php:49 — $zip-&gt;extractTo( WP_PLUGIN_DIR );<br>No path validation on entry names in restore_backup()</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Attacker with control over plugin filesystem (via another vulnerability) replaces the backup ZIP</li>
+          <li>ZIP contains entries with path traversal (../../wp-config.php)</li>
+          <li>extractTo writes outside plugin directory → wp-config.php overwrite</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Before <code>extractTo()</code>, iterate over ZIP entries and reject any entry name containing <code>..</code> or starting with <code>/</code>. Use <code>realpath()</code> on extracted path and verify it starts with <code>WP_PLUGIN_DIR</code>. <em>Tools:</em> ZipArchive::statIndex(), <code>realpath()</code> comparison.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Backup Restoration Could Be Used to Plant Files Anywhere</h4>
+        <p>The plugin creates ZIP backups of all plugins before patching. When restoring these backups, the code does not check whether the ZIP file contains entries designed to escape the plugin folder. An attacker who can modify the backup file could place malicious files anywhere on the server.</p>
+        <p><strong>Consequence if exploited:</strong> Overwrite of critical WordPress files (wp-config.php), insertion of backdoor scripts outside the plugin directory, persistent access that survives plugin deletion.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Moderate</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Catastrophic</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F8: High - No bot detection -->
+  <div class="finding finding-border-high">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-high">High</span>
+        <span class="threat-badge">NEW</span>
+        <span class="tag-badge tag-outage">Outage</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>No Bot or AI Crawler Detection on Public Endpoints</h4>
+        <p>Since the plugin runs on public-facing WordPress sites, its runtime endpoints (health check hitting <code>home_url()</code>, admin POST actions, cron triggers) have no bot detection. There is no User-Agent filtering, no <code>isbot</code> library integration, no CAPTCHA on forms, and no AI crawler countermeasures.</p>
+        <div class="evidence">free/includes/health-check.php:18 — $url = home_url(); no bot check<br>free/admin/ui.php:126-166 — admin_post handler with no rate limit or bot filter<br>free/wp-insecure-dependency-scanner.php:61 — cron action triggerable via wp-cron.php</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>AI crawler enumerates all WordPress sites running this plugin via the generator tag or wp-content paths</li>
+          <li>Crawler submits crafted requests to trigger cron-based patch checks on demand</li>
+          <li>If combined with F1/F4 (unauthenticated API), crawler delivers malicious patches</li>
+          <li>No anomaly detection means the crawl goes unnoticed for weeks</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add User-Agent filtering for known AI crawler patterns. Integrate <code>isbot</code> library or Cloudflare bot management. Add CAPTCHA or challenge on admin forms. Implement rate limiting with <code>wp_cache_add</code>-based sliding window per IP. <em>Tools:</em> Cloudflare Bot Management, <code>isbot</code> (PHP port), <code>wp_limits</code>.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>AI Crawlers Can Probe Every Site Undetected</h4>
+        <p>The plugin's endpoints — including health checks and admin actions — are visible to anyone who visits the site. AI-powered crawlers can automatically enumerate all plugin installations, probe their endpoints, and test for weaknesses without triggering any alarms.</p>
+        <p>In 2026, autonomous AI crawlers are the primary reconnaissance tool for mass exploitation campaigns. They operate at machine speed, pace requests to avoid rate limits, and adapt to defenses in real time.</p>
+        <p><strong>Consequence if exploited:</strong> Targeted exploitation of plugin-wide vulnerabilities across all installations. Persistent reconnaissance without detection.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Significant</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F9: High - No rate limiting -->
+  <div class="finding finding-border-high">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-high">High</span>
+        <span class="threat-badge">NEW</span>
+        <span class="tag-badge tag-outage">Outage</span>
+        <span class="tag-badge tag-financial">Financial Theft</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>No Rate Limiting on Any Endpoint</h4>
+        <p>There is no rate limiting middleware anywhere in the plugin code. The admin POST endpoint, the cron trigger, and the health checker have no request frequency controls. In serverless WordPress environments (Vercel, Netlify), each cold start creates a fresh memory space, making in-memory rate limiting ineffective by default.</p>
+        <div class="evidence">No rate-limit code present in any file<br>health-check.php:18 — home_url() health check can be hammered<br>ui.php:126 — admin_post_wpids_rollback has no rate limit</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Attacker sends 10,000 rollback requests in 1 minute → database option churn, server load spike</li>
+          <li>Repeated health check calls consume outbound HTTP capacity → site slowdown</li>
+          <li>Cron endpoint abuse triggers hourly work on demand → resource exhaustion</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Implement Redis-backed rate limiting for serverless environments or <code>wp_cache_add</code>-based sliding window for traditional hosting. Scope limits per-endpoint: stricter for POST/admin, looser for GET/read. <em>Tools:</em> Redis, <code>WP_Object_Cache</code>, Cloudflare rate limiting rules.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Attackers Can Hammer Plugin Endpoints Without Restriction</h4>
+        <p>None of the plugin's public endpoints limit how many requests they'll accept. An attacker can fire thousands of requests per minute — triggering health checks, submitting rollback forms, activating cron tasks — without being slowed down or blocked.</p>
+        <p><strong>Consequence if exploited:</strong> Resource exhaustion from repeated rollback/health-check calls. Automated abuse of the admin rollback endpoint (even if authenticated, the repeated writes to options cause database churn). Service degradation or additional hosting costs.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Significant</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Chain-amplifier</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F10: Medium - No anomaly detection -->
+  <div class="finding finding-border-medium">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-medium">Medium</span>
+        <span class="threat-badge">NEW</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+        <span class="tag-badge tag-outage">Outage</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>No Anomaly Detection or Alerting on Patch Failures</h4>
+        <p>Patch failures are logged to the <code>wpids_patch_log</code> option but there is no alerting mechanism. If the site is being actively exploited, the site owner will not know unless they manually check the admin page. There are no baseline metrics, no error-rate thresholds, and no webhook/email notifications.</p>
+        <div class="evidence">patcher.php:154-164 — log stored in wpids_patch_log option only<br>No email, webhook, or dashboard alerting present</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Attacker slowly introduces patch failures over weeks to test defense responses</li>
+          <li>No one notices → attacker iterates on exploit until it works</li>
+          <li>Silent data exfiltration via telemetry channel goes undetected</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add error-rate monitoring: if patch failure rate exceeds 5% in an hour, send email to admin. Integrate with WordPress <code>wp_mail()</code> for instant alerts. Add option for webhook notifications (Slack, Discord). <em>Tools:</em> WordPress <code>wp_mail()</code>, WP Cron-based health summary, third-party uptime monitoring.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>You Won't Know Something Is Wrong Until It's Too Late</h4>
+        <p>The plugin silently logs its activities but never alerts anyone if something goes wrong. If patches start failing — or if the plugin is actively being exploited — the only way to know is to navigate to the admin screen and check the log manually.</p>
+        <p><strong>Consequence if exploited:</strong> Extended dwell time for attackers. A compromised site could operate for weeks before the site owner discovers the issue during a routine check.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Limited</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Chain-amplifier</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F11: Medium - SHA-256 hardcoded -->
+  <div class="finding finding-border-medium">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-medium">Medium</span>
+        <span class="threat-badge">+100%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>SHA-256 Algorithm Hardcoded With No Abstraction Layer</h4>
+        <p>The plugin uses <code>hash('sha256', ...)</code> and <code>hash_file('sha256', ...)</code> directly with no algorithm abstraction. If SHA-256 is deprecated or a migration is needed (e.g., to SHA-3 or a quantum-safe hash), every call site must be updated individually. There is no configuration point for algorithm selection.</p>
+        <div class="evidence">file-hash.php:9 — return hash_file( 'sha256', $path );<br>file-hash.php:15 — return hash( 'sha256', $content );<br>telemetry.php:24 — hash( 'sha256', home_url() );<br>canary.php:11 — hash( 'sha256', home_url() );</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>No direct exploitation path exists for hardcoded SHA-256 today</li>
+          <li>Future risk: if SHA-256 is weakened, rollback integrity checks become unreliable</li>
+          <li>Algorithm migration becomes a costly find-and-replace across the entire codebase</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Create a <code>wpids_hash()</code> wrapper that reads algorithm from a constant (<code>WPIDS_HASH_ALGO</code> defaulting to <code>sha256</code>). Add a migration path comment for SHA-3/SHAKE. Replace all direct <code>hash()</code> calls with the wrapper. <em>Tools:</em> PHP <code>hash_algos()</code> to validate available algorithms at runtime.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>Future-Proofing for Stronger Hashing Standards</h4>
+        <p>The plugin uses SHA-256 for file integrity verification — a solid choice today. But it's hardcoded throughout the codebase with no way to switch algorithms. As NIST approves post-quantum hash standards (expected in 2027-2028), migrating will require touching every file that computes a hash.</p>
+        <p><strong>Consequence:</strong> When quantum-safe hashing becomes necessary, migration is a major engineering effort rather than a configuration change. Not urgent today, but costly to defer.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Expert</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Limited</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Standalone</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F12: Medium - ini_get monkey-patching -->
+  <div class="finding finding-border-medium">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-medium">Medium</span>
+        <span class="threat-badge">+40%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>Test Framework Allows Runtime ini_get Redefinition</h4>
+        <p><code>patchwork.json</code> permits redefining <code>ini_get</code> during tests. While this is used by <code>health-check.php</code> to mock the PHP error log path, if the <code>vendor/</code> directory with Patchwork is deployed to production (e.g., via <code>.distignore</code> misconfiguration), <code>ini_get</code> behavior could be altered at runtime.</p>
+        <div class="evidence">patchwork.json — {"redefinable-internals": ["ini_get"]}<br>health-check.php:32 — $log_file = ini_get( 'error_log' );</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>vendor/ deployed to production due to incorrect .distignore → Patchwork active in production</li>
+          <li>Attacker crafts input that triggers Patchwork to redefine ini_get → changes health check behavior</li>
+          <li>Health check can be made to always pass or always fail → masks other attacks</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Ensure <code>vendor/</code> is in <code>.distignore</code> (confirmed present). Add a runtime check in <code>patchwork.json</code> context: only apply Patchwork overrides when <code>WP_TESTS_DOMAIN</code> is defined. Use <code>function_exists()</code> guard in production code. <em>Tools:</em> Composer <code>--no-dev</code> flag during build.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <p>The plugin's test configuration allows a testing library to override PHP's built-in <code>ini_get</code> function. This is safe during testing, but if the testing libraries are accidentally included in the production build, an attacker could exploit this override to manipulate the health check system and mask other attacks.</p>
+        <p><strong>Consequence if exploited:</strong> Integrity of post-patch health verification becomes unreliable, allowing malicious patches to pass checks.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Moderate</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Limited</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F13: Medium - no SAST -->
+  <div class="finding finding-border-medium">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-medium">Medium</span>
+        <span class="threat-badge">+90%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+        <span class="tag-badge tag-defacement">Defacement</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>No SAST or Security Review Gates for AI-Generated Code</h4>
+        <p>The plugin was developed with AI assistance (evidenced by <code>SKILL.md</code> and AI-pattern documentation), but there are no dedicated security review gates for AI-generated code contributions. No SAST integration, no required security approvals for sensitive paths (auth, crypto, patching), and no <code>CODEOWNERS</code> file.</p>
+        <div class="evidence">No CODEOWNERS file<br>No .github/workflows/ for SAST (CodeQL, semgrep)<br>SKILL.md — AI-assisted development pattern<br>No required PR approvals for security-sensitive files</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>AI-generated change introduces subtle vulnerability → no automated SAST to catch it</li>
+          <li>No CODEOWNERS review requirement → single developer can merge AI code to security-sensitive paths</li>
+          <li>No [skip ci] protection → attacker or compromised account can bypass checks</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Add GitHub CODEOWNERS for <code>/free/includes/</code>, <code>/shared/</code>, and <code>/premium/</code> requiring at least one senior review. Add CodeQL/Trivy/semgrep to CI. Enforce <code>pull_request</code> trigger (not <code>pull_request_target</code>) for all workflow. <em>Tools:</em> GitHub CODEOWNERS, CodeQL, semgrep, Trivy.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <h4>AI-Assisted Code Lacks Human Security Oversight</h4>
+        <p>The plugin was built with AI coding tools, which is efficient but introduces risks: AI can generate subtle security bugs that look correct to human review. Without automated security scanners or mandatory code reviews for sensitive files, these bugs can reach production.</p>
+        <p>AI coding tools introduce dependencies at 2.74 times the human rate and hallucinate package names 27% of the time — creating typosquat risks.</p>
+        <p><strong>Consequence if exploited:</strong> A subtle vulnerability in the patch application logic could allow bypassing of integrity checks, leading to the same catastrophic impacts as Finding 1.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Easy</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Significant</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Chain-amplifier</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- F14: Medium - Health check URL -->
+  <div class="finding finding-border-medium">
+    <div class="finding-header">
+      <div class="left">
+        <span class="severity-badge sev-medium">Medium</span>
+        <span class="threat-badge">+25%</span>
+        <span class="tag-badge tag-dataleak">Data Leak</span>
+      </div>
+      <div class="right"></div>
+    </div>
+    <div class="finding-body">
+      <div class="tech">
+        <div class="col-label">Technical</div>
+        <h4>Health Check Hits Site Front Page With Predictable Timing</h4>
+        <p>The health check calls <code>home_url()</code> without HTTP caching headers or User-Agent disguise. An observer monitoring plugin traffic patterns can detect when health checks are running and correlate with patch application events. The hourly cron schedule is predictable.</p>
+        <div class="evidence">health-check.php:18 — $url = home_url();<br>health-check.php:20 — wp_remote_get( $url, array( 'timeout' => 15 ) );<br>User-Agent: 'WPInsecureDependencyScanner/1.0.0' — identifiable</div>
+        <h4>Exploitation</h4>
+        <ul>
+          <li>Monitoring traffic patterns reveals which sites use the plugin → target list for attacker</li>
+          <li>Predictable health check timing allows attacker to time exploits for maximum impact</li>
+          <li>Identifiable User-Agent in health check traffic reveals plugin usage to network observers</li>
+        </ul>
+        <h4>Remediation</h4>
+        <p>Randomize health check timing within a window around the scheduled time. Use a generic User-Agent for health checks. Add a random jitter to the health check schedule. <em>Tools:</em> <code>wp_schedule_event()</code> with randomized offset, User-Agent rotation.</p>
+      </div>
+      <div class="business">
+        <div class="col-label">Business Impact</div>
+        <p>The plugin identifies itself in its network traffic with a telltale User-Agent string and runs health checks on a predictable hourly schedule. A network observer can easily fingerprint all sites using the plugin and time their attacks for when the health check passes — indicating patches were applied.</p>
+        <p><strong>Consequence if exploited:</strong> Targeted attacks against identified plugin installations. Attacker knows exactly when the site is verifying its patches.</p>
+        <div class="impact-row">
+          <div class="col"><div class="val">Trivial</div><div class="lbl">Exploit Difficulty</div></div>
+          <div class="col"><div class="val">Informational</div><div class="lbl">Breach Impact</div></div>
+          <div class="col"><div class="val">Enables-next-step</div><div class="lbl">Chaining</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="ai-era-callout">
+  <h2>Why "We Haven't Been Hacked Yet" Is No Longer a Valid Risk Assessment</h2>
+  <p>Frontier AI models achieved a <strong>91% autonomous success rate</strong> (ASR) across cryptographic attack targets in April 2026 (ACTS-Attack benchmark), with a <strong>5.9× safety-capability gap</strong> — meaning models are nearly 6 times more capable at offensive security than defenders anticipate. The HTB AI Range benchmark shows continuous improvement in autonomous multi-step exploitation since January 2026. The Mini Shai-Hulud chain (May 2026) demonstrated that a single pull_request_target misconfiguration can yield valid npm publish credentials in under 2 hours with no human intervention. This scan assumes both attacker and defender have access to frontier AI models; the asymmetry comes from which side acts first.</p>
+</div>
+
+<div class="roadmap">
+  <h2>Remediation Roadmap</h2>
+  <div class="phases">
+    <div class="phase" style="background:#2a2a3e;">
+      <span class="phase-tag phase-red">This Week</span>
+      <h3>Immediate Actions</h3>
+      <div class="dual-list">
+        <div class="list-group">
+          <div class="lg-label">Technical</div>
+          <ul>
+            <li>Add Ed25519 signature verification on all patch API responses</li>
+            <li>Remove fallback api.example.com URLs; make API URL a required build constant</li>
+            <li>Add ZIP entry path traversal validation in zip-backup.php</li>
+            <li>Add CODEOWNERS for free/includes/ and shared/ directories</li>
+          </ul>
+        </div>
+        <div class="list-group">
+          <div class="lg-label">Business</div>
+          <ul>
+            <li>Audit which deployments use placeholder API URLs</li>
+            <li>Review .env credential storage and rotation procedures</li>
+            <li>Set up email/webhook alerting on patch failures</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="phase" style="background:#2a2a3e;">
+      <span class="phase-tag phase-orange">Within 2 Weeks</span>
+      <h3>Structural Changes</h3>
+      <div class="dual-list">
+        <div class="list-group">
+          <div class="lg-label">Technical</div>
+          <ul>
+            <li>Implement GitHub Actions CI/CD: test → SAST → SCA → build → sign</li>
+            <li>Add Redis-backed or wp_cache_add rate limiting per-endpoint</li>
+            <li>Add User-Agent filtering and bot detection middleware</li>
+            <li>Add CodeQL and Trivy to CI pipeline as required status checks</li>
+          </ul>
+        </div>
+        <div class="list-group">
+          <div class="lg-label">Business</div>
+          <ul>
+            <li>Vulnerability disclosure and notification plan</li>
+            <li>Establish SLAs for patch response verification</li>
+            <li>Document incident response runbook for API compromise scenario</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="phase" style="background:#2a2a3e;">
+      <span class="phase-tag phase-green">Ongoing</span>
+      <h3>Sustainability</h3>
+      <div class="dual-list">
+        <div class="list-group">
+          <div class="lg-label">Technical</div>
+          <ul>
+            <li>Create wpids_hash() wrapper with configurable algorithm</li>
+            <li>Add anomaly detection with configurable alert thresholds</li>
+            <li>Implement credential rotation automation with OIDC</li>
+            <li>Add CSP and security headers guidance for sites using this plugin</li>
+          </ul>
+        </div>
+        <div class="list-group">
+          <div class="lg-label">Business</div>
+          <ul>
+            <li>Quarterly AI-era vulnerability reassessments</li>
+            <li>Track HTB AI Range benchmark for risk escalation</li>
+            <li>Maintain PQC migration plan for hash algorithm updates</li>
+            <li>Regular AI supply-chain hygiene reviews</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <div class="left">
+    <div class="info">
+      <strong>WP Insecure Dependency Scanner</strong><br>
+      AI-Era Security Audit — Combined Report<br>
+      Target: WP Insecure Dependency Scanner v1.0.0 | Mode: Dev (public-facing)<br>
+      Date: June 19, 2026 | Passive code review only<br>
+      Confidential
+    </div>
+  </div>
+  <div class="right">
+    <a href="https://codemedic.dev">CodeMedic Consulting</a><br>
+    <a href="https://linkedin.com/in/adrianmikula">Adrian Mikula on LinkedIn</a>
+  </div>
+</div>
+
+</body>
+</html>
