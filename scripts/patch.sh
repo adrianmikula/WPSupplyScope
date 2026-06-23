@@ -78,11 +78,36 @@ draft_patch_interactive() {
     echo ""
     echo "--- Generate Draft Patch ---"
     
-    # Get draft patches
-    mapfile -t drafts < <(php "$SCRIPT_DIR/patch-list-drafts.php" 2>/dev/null | tail -n +3 | head -n -1 | awk '{print $1}')
+    local poll_output
+    poll_output=$(php "$SCRIPT_DIR/cve-poll.php" 2>/dev/null) || true
     
-    if [ ${#drafts[@]} -eq 0 ]; then
-        echo "No draft patches available."
+    local cve_entries=()
+    local current_package=""
+    local current_severity=""
+    local current_plugin_count=""
+    
+    while IFS= read -r line; do
+        if [[ $line =~ ^Package:\ (.+) ]]; then
+            current_package="${BASH_REMATCH[1]}"
+        elif [[ $line =~ ^\ \ Max\ severity:\ (.+) ]]; then
+            current_severity="${BASH_REMATCH[1]}"
+        elif [[ $line =~ ^\ \ Affected\ plugins:\ (.+) ]]; then
+            local plugins_str="${BASH_REMATCH[1]}"
+            IFS=',' read -ra plugins_arr <<< "$plugins_str"
+            current_plugin_count=${#plugins_arr[@]}
+        elif [[ $line =~ ^\ \ CVE\ list:\ (.+) ]]; then
+            local cve_list="${BASH_REMATCH[1]}"
+            IFS=',' read -ra cves <<< "$cve_list"
+            for cve in "${cves[@]}"; do
+                cve="${cve#"${cve%%[![:space:]]*}"}"
+                cve="${cve%"${cve##*[![:space:]]}"}"
+                cve_entries+=("$cve|$current_severity|$current_plugin_count|$current_package")
+            done
+        fi
+    done <<< "$poll_output"
+    
+    if [ ${#cve_entries[@]} -eq 0 ]; then
+        echo "No CVEs found from polling."
         echo ""
         echo -n "Enter a CVE ID to create a draft (or 'b' to go back): "
         read -r cve_input
@@ -104,19 +129,25 @@ draft_patch_interactive() {
         fi
         
         echo ""
-        php "$SCRIPT_DIR/cve-create-draft.php" --cve "$cve_input" --library "$lib_input"
+        php "$SCRIPT_DIR/cve-create-draft.php" "--cve=$cve_input" "--library=$lib_input"
         echo ""
         echo "Press any key to continue..."
         read -r
         return
     fi
     
-    echo "Available draft CVEs:"
-    for i in "${!drafts[@]}"; do
-        echo "  $((i+1))) ${drafts[$i]}"
+    echo "Available CVEs:"
+    for i in "${!cve_entries[@]}"; do
+        local entry="${cve_entries[$i]}"
+        local cve="${entry%%|*}"
+        local rest="${entry#*|}"
+        local severity="${rest%%|*}"
+        local rest2="${rest#*|}"
+        local plugin_count="${rest2%%|*}"
+        echo "  $((i+1))) $cve [severity=$severity] [$plugin_count plugin(s) affected]"
     done
     echo ""
-    echo -n "Enter number to generate patch for (or 'b' to go back, or 'n' for new CVE): "
+    echo -n "Enter number to generate draft patch (or 'b' to go back, or 'n' for manual entry): "
     read -r selection
     
     if [ "$selection" = "b" ] || [ -z "$selection" ]; then
@@ -130,10 +161,10 @@ draft_patch_interactive() {
         echo -n "Enter library name: "
         read -r lib_input
         if [ -n "$cve_input" ] && [ -n "$lib_input" ]; then
-            php "$SCRIPT_DIR/cve-create-draft.php" --cve "$cve_input" --library "$lib_input"
+            php "$SCRIPT_DIR/cve-create-draft.php" "--cve=$cve_input" "--library=$lib_input"
             echo ""
             echo "Now generating patch for $cve_input..."
-            php "$SCRIPT_DIR/patch-draft.php" --cve "$cve_input"
+            php "$SCRIPT_DIR/patch-draft.php" "--cve=$cve_input"
         else
             echo "CVE and library are required."
         fi
@@ -144,11 +175,26 @@ draft_patch_interactive() {
     fi
     
     idx=$((selection - 1))
-    if [ "$idx" -ge 0 ] && [ "$idx" -lt "${#drafts[@]}" ]; then
-        cve="${drafts[$idx]}"
+    if [ "$idx" -ge 0 ] && [ "$idx" -lt "${#cve_entries[@]}" ]; then
+        local entry="${cve_entries[$idx]}"
+        IFS='|' read -r cve severity plugin_count pkg <<< "$entry"
+        
+        if [ -z "$cve" ] || [ -z "$pkg" ]; then
+            echo "Error: Invalid CVE entry at index $idx"
+            echo "Entry: '$entry'"
+            echo "CVE: '$cve', Package: '$pkg'"
+            echo ""
+            echo "Press any key to continue..."
+            read -r
+            return
+        fi
+        
         echo ""
-        echo "Generating draft patch for $cve..."
-        php "$SCRIPT_DIR/patch-draft.php" --cve "$cve"
+        echo "Creating draft for $cve ($pkg)..."
+        php "$SCRIPT_DIR/cve-create-draft.php" "--cve=$cve" "--library=$pkg"
+        echo ""
+        echo "Now generating patch for $cve..."
+        php "$SCRIPT_DIR/patch-draft.php" "--cve=$cve"
     else
         echo "Invalid selection."
     fi
@@ -188,7 +234,7 @@ review_draft() {
     if [ "$idx" -ge 0 ] && [ "$idx" -lt "${#drafts[@]}" ]; then
         cve="${drafts[$idx]}"
         echo ""
-        php "$SCRIPT_DIR/patch-review.php" --cve "$cve"
+        php "$SCRIPT_DIR/patch-review.php" "--cve=$cve"
     else
         echo "Invalid selection."
     fi
@@ -229,7 +275,7 @@ publish_draft() {
         cve="${drafts[$idx]}"
         echo ""
         echo "Publishing $cve..."
-        php "$SCRIPT_DIR/patch-publish.php" --cve "$cve"
+        php "$SCRIPT_DIR/patch-publish.php" "--cve=$cve"
     else
         echo "Invalid selection."
     fi

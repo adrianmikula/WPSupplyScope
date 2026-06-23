@@ -44,40 +44,65 @@
     ],
     "Elementor": [
         "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
         "symfony/polyfill-mbstring",
         "symfony/polyfill-ctype",
+        "symfony/polyfill-php80",
         "psr/log",
         "psr/container",
-        "ralouphie/getallheaders"
+        "psr/http-message",
+        "psr/http-client",
+        "ralouphie/getallheaders",
+        "symfony/console",
+        "symfony/process",
+        "monolog/monolog"
     ],
     "Wordfence": [
         "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
         "psr/log",
         "psr/container",
         "symfony/polyfill-mbstring",
-        "ralouphie/getallheaders"
+        "symfony/polyfill-ctype",
+        "ralouphie/getallheaders",
+        "monolog/monolog"
     ],
     "Yoast SEO": [
         "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "symfony/polyfill-php80",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "ralouphie/getallheaders",
+        "symfony/console",
+        "symfony/process",
+        "monolog/monolog"
+    ],
+    "All in One SEO": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
         "symfony/polyfill-mbstring",
         "symfony/polyfill-ctype",
         "psr/log",
         "psr/container",
-        "ralouphie/getallheaders"
-    ],
-    "All in One SEO": [
-        "guzzlehttp/guzzle",
-        "symfony/polyfill-mbstring",
-        "psr/log",
-        "psr/container",
+        "psr/http-message",
         "ralouphie/getallheaders"
     ],
     "WPForms": [
         "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
         "psr/log",
         "psr/container",
-        "symfony/polyfill-mbstring",
-        "ralouphie/getallheaders"
+        "psr/http-message",
+        "psr/http-client",
+        "ralouphie/getallheaders",
+        "symfony/mailer",
+        "symfony/mime"
     ],
     "Jetpack": [
         "guzzlehttp/guzzle",
@@ -103,17 +128,131 @@
         "ramsey/uuid",
         "doctrine/inflector",
         "league/flysystem",
-        "symfony/filesystem",
-        "symfony/mime",
-        "symfony/process",
-        "symfony/var-dumper",
-        "nikic/php-parser",
         "automattic/woocommerce-block-editor",
         "automattic/woocommerce-spec-schema",
         "automattic/rest-api",
         "automattic/jetpack-connection",
         "automattic/jetpack-config",
         "automattic/jetpack-autoloader",
-        "automattic/jetpack-constants"
+        "automattic/jetpack-constants",
+        "symfony/filesystem",
+        "symfony/mime",
+        "symfony/process",
+        "symfony/var-dumper",
+        "nikic/php-parser"
+    ],
+    "Contact Form 7": [
+        "guzzlehttp/guzzle",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "ralouphie/getallheaders"
+    ],
+    "Classic Editor": [
+        "psr/log",
+        "psr/container",
+        "symfony/polyfill-mbstring",
+        "ralouphie/getallheaders"
+    ],
+    "Akismet": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "symfony/polyfill-mbstring",
+        "ralouphie/getallheaders"
+    ],
+    "WP Super Cache": [
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-php80",
+        "psr/log",
+        "psr/simple-cache",
+        "psr/cache",
+        "ralouphie/getallheaders"
+    ],
+    "LiteSpeed Cache": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "psr/simple-cache",
+        "ralouphie/getallheaders",
+        "monolog/monolog",
+        "league/flysystem"
+    ],
+    "Really Simple SSL": [
+        "guzzlehttp/guzzle",
+        "symfony/polyfill-mbstring",
+        "psr/log",
+        "psr/container",
+        "ralouphie/getallheaders"
+    ],
+    "UpdraftPlus": [
+        "guzzlehttp/guzzle",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "ralouphie/getallheaders",
+        "league/flysystem",
+        "league/mime-type-detection"
+    ],
+    "MailPoet": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "psr/http-client",
+        "ralouphie/getallheaders",
+        "symfony/mailer",
+        "symfony/mime",
+        "nesbot/carbon",
+        "egulias/email-validator"
+    ],
+    "WP Rocket": [
+        "guzzlehttp/guzzle",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "psr/simple-cache",
+        "psr/cache",
+        "ralouphie/getallheaders",
+        "monolog/monolog"
+    ],
+    "BBPress": [
+        "guzzlehttp/guzzle",
+        "psr/log",
+        "psr/container",
+        "symfony/polyfill-mbstring",
+        "ralouphie/getallheaders"
+    ],
+    "BuddyPress": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "psr/log",
+        "psr/container",
+        "symfony/polyfill-mbstring",
+        "ralouphie/getallheaders",
+        "monolog/monolog"
+    ],
+    "Gravity Forms": [
+        "guzzlehttp/guzzle",
+        "guzzlehttp/psr7",
+        "symfony/polyfill-mbstring",
+        "symfony/polyfill-ctype",
+        "psr/log",
+        "psr/container",
+        "psr/http-message",
+        "ralouphie/getallheaders"
     ]
 }

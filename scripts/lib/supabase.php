@@ -1,5 +1,28 @@
 <?php
 
+function check_supabase_env(): void
+{
+    $url = getenv('SUPABASE_URL');
+    $key = getenv('SUPABASE_SERVICE_ROLE_KEY');
+
+    if (!$url || !$key) {
+        fwrite(STDERR, "Supabase not configured: SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env\n");
+        exit(1);
+    }
+
+    if (str_contains($url, 'your-project') || str_contains($key, 'your-') || str_contains($key, 'placeholder') || str_contains($key, 'replace-me')) {
+        fwrite(STDERR, "Supabase credentials appear to be placeholders. Please update SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env with real values.\n");
+        exit(1);
+    }
+
+    if (!preg_match('#^https://[A-Za-z0-9_-]+\.supabase\.co/?$#', $url)) {
+        fwrite(STDERR, "SUPABASE_URL looks wrong: '$url'. It should be the REST API URL, e.g. https://[project-ref].supabase.co (not the dashboard URL).\n");
+        exit(1);
+    }
+}
+
+check_supabase_env();
+
 function http_request(string $method, string $url, array $headers = [], $body = null): array
 {
     $options = [
@@ -21,9 +44,21 @@ function http_request(string $method, string $url, array $headers = [], $body = 
     preg_match('#HTTP/\d+\.\d+\s+(\d+)#', $statusLine, $matches);
     $code = (int)($matches[1] ?? 0);
 
+    $body = $response !== false ? json_decode($response, true) : null;
+
+    if ($code === 0) {
+        $err = error_get_last();
+        $raw = $err['message'] ?? 'Unknown error during HTTP request';
+        return [
+            'code' => 0,
+            'body' => null,
+            'raw' => $raw,
+        ];
+    }
+
     return [
         'code' => $code,
-        'body' => $response !== false ? json_decode($response, true) : null,
+        'body' => $body,
         'raw' => $response ?? '',
     ];
 }
