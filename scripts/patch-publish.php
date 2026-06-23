@@ -10,7 +10,7 @@ if (!$cveId) {
     exit(1);
 }
 
-$result = sb_query('patches', 'cve_id=eq.' . urlencode($cveId) . '&select=*');
+$result = sb_query('security_patches', 'cve_id=eq.' . urlencode($cveId) . '&select=*');
 if ($result['code'] !== 200 || empty($result['body'])) {
     fwrite(STDERR, "Draft not found for CVE: $cveId\n");
     exit(1);
@@ -22,7 +22,7 @@ if ($patch['status'] !== 'draft') {
     exit(1);
 }
 
-$updateResult = sb_update('patches', 'cve_id', $cveId, [
+$updateResult = sb_update('security_patches', 'cve_id', $cveId, [
     'status' => 'published',
 ]);
 

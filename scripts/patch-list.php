@@ -2,9 +2,9 @@
 require_once __DIR__ . '/lib/env.php';
 require_once __DIR__ . '/lib/supabase.php';
 
-$result = sb_list('patches', ['select' => 'cve_id,library_name,status,files,created_at,severity,affected_versions']);
+$result = sb_list('security_patches', ['select' => 'cve_id,library_name,status,files,created_at,severity,affected_versions']);
 if ($result['code'] !== 200 || empty($result['body'])) {
-    fwrite(STDERR, "No patches found\n");
+    fwrite(STDERR, "No security_patches found\n");
     exit(1);
 }
 

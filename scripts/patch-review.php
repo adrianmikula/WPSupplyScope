@@ -10,7 +10,7 @@ if (!$cveId) {
     exit(1);
 }
 
-$result = sb_query('patches', 'cve_id=eq.' . urlencode($cveId) . '&select=*');
+$result = sb_query('security_patches', 'cve_id=eq.' . urlencode($cveId) . '&select=*');
 if ($result['code'] !== 200 || empty($result['body'])) {
     fwrite(STDERR, "Draft not found for CVE: $cveId\n");
     exit(1);
@@ -55,7 +55,7 @@ fclose($handle);
 
 switch ($choice) {
     case '1':
-        sb_update('patches', 'cve_id', $cveId, ['status' => 'published']);
+        sb_update('security_patches', 'cve_id', $cveId, ['status' => 'published']);
         echo "Published: $cveId\n";
         break;
     case '2':

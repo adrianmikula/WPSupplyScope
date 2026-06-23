@@ -1,18 +1,34 @@
 <?php
 
+function get_default_branch(string $repoUrl): ?string
+{
+    if (!preg_match('#^https?://github\.com/([^/]+/[^/]+)$#', $repoUrl, $matches)) {
+        return null;
+    }
+
+    $response = fetch_url('https://api.github.com/repos/' . $matches[1], [
+        'User-Agent: wp-insecure-dependency-scanner/1.0'
+    ]);
+
+    if ($response === null) {
+        return null;
+    }
+
+    $data = json_decode($response, true);
+    return $data['default_branch'] ?? null;
+}
+
 function git_clone(string $repoUrl, string $targetDir): void
 {
     if (!is_dir($targetDir)) {
         mkdir($targetDir, 0755, true);
     }
 
-    $zip = fetch_url($repoUrl . '/archive/refs/heads/main.zip');
-    if ($zip === null) {
-        $zip = fetch_url($repoUrl . '/archive/refs/heads/master.zip');
-    }
+    $defaultBranch = get_default_branch($repoUrl) ?: 'main';
+    $zip = fetch_url($repoUrl . '/archive/refs/heads/' . $defaultBranch . '.zip');
 
     if ($zip === null) {
-        throw new RuntimeException('Failed to fetch repo archive');
+        throw new RuntimeException('Failed to fetch repo archive for branch: ' . $defaultBranch);
     }
 
     $zipFile = $targetDir . '/repo.zip';
@@ -45,15 +61,13 @@ function git_clone(string $repoUrl, string $targetDir): void
     }
 }
 
-function git_get_fix_commit(string $repoDir, string $versionTag): ?string
+function git_get_fix_commit(string $repoUrl, string $versionTag): ?string
 {
-    $repo = parse_repo_owner_and_name($repoDir);
-    if (!$repo) {
+    if (!preg_match('#^https?://github\.com/([^/]+/[^/]+)$#', $repoUrl, $matches)) {
         return null;
     }
 
-    $url = 'https://api.github.com/repos/' . $repo . '/commits?sha=' . urlencode($versionTag) . '&per_page=1';
-    $response = fetch_url($url, [
+    $response = fetch_url('https://api.github.com/repos/' . $matches[1] . '/commits?sha=' . urlencode($versionTag) . '&per_page=1', [
         'User-Agent: wp-insecure-dependency-scanner/1.0'
     ]);
 
@@ -65,36 +79,54 @@ function git_get_fix_commit(string $repoDir, string $versionTag): ?string
     return $data[0]['sha'] ?? null;
 }
 
-function git_diff_files(string $repoDir, string $commitSha): array
+function git_diff_files(string $repoUrl, string $commitSha): array
 {
-    $command = 'cd ' . escapeshellarg($repoDir) . ' && git diff --name-only ' . escapeshellarg($commitSha . '^..' . $commitSha) . " -- '*.php'";
-    exec($command, $output, $returnVar);
-    if ($returnVar !== 0) {
+    if (!preg_match('#^https?://github\.com/([^/]+/[^/]+)$#', $repoUrl, $matches)) {
         return [];
     }
-    return array_filter($output);
-}
 
-function git_get_file_content(string $repoDir, string $commitSha, string $filePath): string
-{
-    $command = 'cd ' . escapeshellarg($repoDir) . ' && git show ' . escapeshellarg($commitSha . ':' . $filePath);
-    exec($command, $output, $returnVar);
-    return implode("\n", $output);
-}
+    $response = fetch_url(
+        'https://api.github.com/repos/' . $matches[1] . '/commits/' . $commitSha,
+        ['User-Agent: wp-insecure-dependency-scanner/1.0']
+    );
 
-function parse_repo_owner_and_name(string $repoDir): ?string
-{
-    $remoteCommand = 'cd ' . escapeshellarg($repoDir) . ' && git config --get remote.origin.url';
-    exec($remoteCommand, $output, $returnVar);
-    if (empty($output)) {
-        return null;
+    if ($response === null) {
+        return [];
     }
 
-    $url = $output[0];
-    $url = preg_replace('#\.git$#', '', $url);
-    $url = str_replace(['git@github.com:', 'https://github.com/'], '', $url);
+    $data = json_decode($response, true);
+    $files = [];
+    foreach ($data['files'] ?? [] as $file) {
+        $path = $file['filename'] ?? '';
+        if (substr($path, -4) === '.php') {
+            $files[] = $path;
+        }
+    }
+    return $files;
+}
 
-    return $url;
+function git_get_file_content(string $repoUrl, string $commitSha, string $filePath): string
+{
+    if (!preg_match('#^https?://github\.com/([^/]+/[^/]+)$#', $repoUrl, $matches)) {
+        return '';
+    }
+
+    $encodedPath = rawurlencode(ltrim($filePath, '/'));
+    $response = fetch_url(
+        'https://api.github.com/repos/' . $matches[1] . '/contents/' . $encodedPath . '?ref=' . $commitSha,
+        ['User-Agent: wp-insecure-dependency-scanner/1.0']
+    );
+
+    if ($response === null) {
+        return '';
+    }
+
+    $data = json_decode($response, true);
+    if (!is_array($data) || empty($data['content'])) {
+        return '';
+    }
+
+    return base64_decode($data['content']);
 }
 
 function fetch_url(string $url, array $extraHeaders = []): ?string
