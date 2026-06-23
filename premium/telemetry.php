@@ -30,6 +30,7 @@ class WPIDS_Telemetry {
             'http_check_ms'      => 0,
             'wp_version'         => get_bloginfo( 'version' ),
             'php_version'        => PHP_VERSION,
+            'is_draft'           => apply_filters( 'wpids_telemetry_is_draft', false ),
         );
 
         wp_remote_post( $this->api_url, array(

@@ -5,8 +5,8 @@ PLUGIN_SLUG="wp-insecure-dependency-scanner"
 BUILD_DIR="build"
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 
-rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium"
-mkdir -p "$BUILD_DIR/_free/$PLUGIN_SLUG" "$BUILD_DIR/_premium/$PLUGIN_SLUG"
+rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium" "$BUILD_DIR/_testing"
+mkdir -p "$BUILD_DIR/_free/$PLUGIN_SLUG" "$BUILD_DIR/_premium/$PLUGIN_SLUG" "$BUILD_DIR/_testing/$PLUGIN_SLUG"
 
 echo "Building $PLUGIN_SLUG ..."
 
@@ -63,10 +63,54 @@ zip -r "../$PLUGIN_SLUG-premium.zip" "$PLUGIN_SLUG" -x "*/\.*" > /dev/null
 cd "$ROOT_DIR"
 mv "$BUILD_DIR/_premium/$PLUGIN_SLUG-premium.zip" "$BUILD_DIR/$PLUGIN_SLUG-premium.zip" 2>/dev/null || true
 
+# ---- Testing build ----
+echo "  -> Testing version"
+cp -r "$BUILD_DIR/_premium/$PLUGIN_SLUG/"* "$BUILD_DIR/_testing/$PLUGIN_SLUG/"
+cp -r "$ROOT_DIR/testing" "$BUILD_DIR/_testing/$PLUGIN_SLUG/"
+
+DRAFT_URL="${WPIDS_CVE_API_URL_DRAFT:-}"
+
+if [ -z "$DRAFT_URL" ] && [ ! -f "$ROOT_DIR/.env" ]; then
+    echo "  WARNING: WPIDS_CVE_API_URL_DRAFT not set; testing build will use WPIDS_CVE_API_URL"
+fi
+
+MAIN_FILE="$BUILD_DIR/_testing/$PLUGIN_SLUG/$PLUGIN_SLUG.php"
+
+if [ -n "$DRAFT_URL" ]; then
+    cat >> "$MAIN_FILE" << TESTING_EOF
+
+// Testing module — injected by build process
+define( 'WPIDS_CVE_API_URL_DRAFT', '${DRAFT_URL}' );
+if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
+    require_once WPIDS_PLUGIN_DIR . 'premium/loader.php';
+}
+if ( file_exists( WPIDS_PLUGIN_DIR . 'testing/loader.php' ) ) {
+    require_once WPIDS_PLUGIN_DIR . 'testing/loader.php';
+}
+TESTING_EOF
+else
+    cat >> "$MAIN_FILE" << TESTING_EOF
+
+// Testing module — injected by build process
+if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
+    require_once WPIDS_PLUGIN_DIR . 'premium/loader.php';
+}
+if ( file_exists( WPIDS_PLUGIN_DIR . 'testing/loader.php' ) ) {
+    require_once WPIDS_PLUGIN_DIR . 'testing/loader.php';
+}
+TESTING_EOF
+fi
+
+cd "$BUILD_DIR/_testing"
+zip -r "../$PLUGIN_SLUG-testing.zip" "$PLUGIN_SLUG" -x "*/\.*" > /dev/null
+cd "$ROOT_DIR"
+mv "$BUILD_DIR/_testing/$PLUGIN_SLUG-testing.zip" "$BUILD_DIR/$PLUGIN_SLUG-testing.zip" 2>/dev/null || true
+
 # Cleanup
-rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium"
+rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium" "$BUILD_DIR/_testing"
 
 echo ""
 echo "Build complete:"
 echo "  $BUILD_DIR/$PLUGIN_SLUG.zip"
 echo "  $BUILD_DIR/$PLUGIN_SLUG-premium.zip"
+echo "  $BUILD_DIR/$PLUGIN_SLUG-testing.zip"
