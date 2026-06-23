@@ -6,7 +6,6 @@ if ( ! function_exists( 'wpids_http_post' ) ) {
         $response = wp_remote_post( $url, array(
             'headers' => array(
                 'Content-Type' => 'application/json',
-                'User-Agent'   => 'WPInsecureDependencyScanner/1.0.0',
             ),
             'body'    => wp_json_encode( $body ),
             'timeout' => $timeout,
@@ -38,9 +37,6 @@ if ( ! function_exists( 'wpids_http_post' ) ) {
 if ( ! function_exists( 'wpids_http_get' ) ) {
     function wpids_http_get( $url, $timeout = 15 ) {
         $response = wp_remote_get( $url, array(
-            'headers' => array(
-                'User-Agent' => 'WPInsecureDependencyScanner/1.0.0',
-            ),
             'timeout' => $timeout,
         ) );
 

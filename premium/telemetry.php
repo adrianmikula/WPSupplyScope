@@ -25,7 +25,7 @@ class WPIDS_Telemetry {
         $body = array(
             'patch_outcome'      => $result['status'],
             'patch_id'           => $patch_id,
-            'site_env_hash'      => hash( 'sha256', home_url() ),
+            'site_env_hash'      => wpids_hash( home_url() ),
             'rollback_triggered' => in_array( $result['status'], array( 'rolled_back', 'manually_rolled_back' ), true ),
             'http_check_ms'      => 0,
             'wp_version'         => get_bloginfo( 'version' ),
@@ -35,7 +35,6 @@ class WPIDS_Telemetry {
         wp_remote_post( $this->api_url, array(
             'headers' => array(
                 'Content-Type' => 'application/json',
-                'User-Agent'   => 'WPInsecureDependencyScannerPremium/1.0.0',
             ),
             'body'    => wp_json_encode( $body ),
             'timeout' => 15,

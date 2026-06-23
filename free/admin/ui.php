@@ -222,8 +222,8 @@ class WPIDS_Admin {
             wp_die( esc_html__( 'Unauthorized', 'wp-insecure-dependency-scanner' ) );
         }
 
-        $patch_id = isset( $_POST['patch_id'] ) ? sanitize_text_field( $_POST['patch_id'] ) : '';
-        $plugin   = isset( $_POST['plugin'] ) ? sanitize_text_field( $_POST['plugin'] ) : '';
+        $patch_id = isset( $_POST['patch_id'] ) ? sanitize_text_field( wp_unslash( $_POST['patch_id'] ) ) : '';
+        $plugin   = isset( $_POST['plugin'] ) ? sanitize_text_field( wp_unslash( $_POST['plugin'] ) ) : '';
 
         if ( empty( $patch_id ) || empty( $plugin ) ) {
             wp_die( esc_html__( 'Missing parameters', 'wp-insecure-dependency-scanner' ) );
@@ -231,9 +231,8 @@ class WPIDS_Admin {
 
         check_admin_referer( 'wpids_rollback_' . $patch_id );
 
-        $rollback    = new WPIDS_Rollback();
-        $store       = $rollback->get_rollback_data( $patch_id );
-        $plugin_slug = dirname( $plugin );
+        $rollback = new WPIDS_Rollback();
+        $store    = $rollback->get_rollback_data( $patch_id );
 
         foreach ( $store as $key => $data ) {
             $parts = explode( ':', $key );

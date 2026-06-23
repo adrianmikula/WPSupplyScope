@@ -8,7 +8,7 @@ class WPIDS_Canary {
             return true;
         }
 
-        $site_hash    = hash( 'sha256', home_url() );
+        $site_hash    = wpids_hash( home_url() );
         $canary_group = $this->get_canary_group( $patch['patch_id'] );
 
         if ( empty( $canary_group ) ) {

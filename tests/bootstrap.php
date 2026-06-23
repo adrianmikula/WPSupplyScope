@@ -31,6 +31,12 @@ class WP_Error
     }
 }
 
+if ( ! function_exists( 'wp_unslash' ) ) {
+    function wp_unslash( $value ) {
+        return $value;
+    }
+}
+
 require_once WPIDS_SHARED_DIR . 'file-hash.php';
 require_once WPIDS_SHARED_DIR . 'http.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';

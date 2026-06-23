@@ -216,4 +216,12 @@ class AdminTest extends PHPUnit\Framework\TestCase
         rmdir($vendor_dir);
         rmdir($dir);
     }
+
+    public function test_handle_rollback_unslashes_post_values_before_sanitizing()
+    {
+        $source = file_get_contents(dirname(__DIR__) . '/free/admin/ui.php');
+
+        $this->assertStringContainsString('sanitize_text_field( wp_unslash( $_POST[\'patch_id\'] ) )', $source);
+        $this->assertStringContainsString('sanitize_text_field( wp_unslash( $_POST[\'plugin\'] ) )', $source);
+    }
 }

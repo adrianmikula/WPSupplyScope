@@ -35,17 +35,28 @@ if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
 }
 PREMIUM_EOF
 
-# Generate config.php from .env if available
-if [ -f "$ROOT_DIR/.env" ]; then
-    echo "  -> Generating config.php from .env"
-    source "$ROOT_DIR/.env"
-    cat > "$BUILD_DIR/_premium/$PLUGIN_SLUG/config.php" << CONFIG_EOF
+# Generate config.php from .env (required for premium build)
+if [ ! -f "$ROOT_DIR/.env" ]; then
+    echo "  ERROR: .env file required for premium build (WPIDS_PREMIUM_API_URL)"
+    echo "  Copy .env.example to .env and configure your API URL"
+    exit 1
+fi
+
+echo "  -> Generating config.php from .env"
+set -a
+source "$ROOT_DIR/.env"
+set +a
+
+if [ -z "$WPIDS_PREMIUM_API_URL" ]; then
+    echo "  ERROR: WPIDS_PREMIUM_API_URL must be set in .env for premium build"
+    exit 1
+fi
+
+cat > "$BUILD_DIR/_premium/$PLUGIN_SLUG/config.php" << CONFIG_EOF
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-define( 'WPIDS_PREMIUM_API_URL', '${WPIDS_PREMIUM_API_URL:-https://api.example.com/v1/premium}' );
-define( 'WPIDS_PREMIUM_KEY', '${WPIDS_PREMIUM_KEY:-}' );
+define( 'WPIDS_PREMIUM_API_URL', '${WPIDS_PREMIUM_API_URL}' );
 CONFIG_EOF
-fi
 
 cd "$BUILD_DIR/_premium"
 zip -r "../$PLUGIN_SLUG-premium.zip" "$PLUGIN_SLUG" -x "*/\.*" > /dev/null

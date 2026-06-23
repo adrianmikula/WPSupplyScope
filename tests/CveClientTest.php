@@ -127,13 +127,31 @@ class CveClientTest extends PHPUnit\Framework\TestCase
         $this->assertCount(0, $result);
     }
 
+    public function test_fetch_patches_returns_error_when_api_url_undefined()
+    {
+        $client = new WPIDS_CVE_Client();
+        $property = new ReflectionProperty(WPIDS_CVE_Client::class, 'api_url');
+        $property->setAccessible(true);
+        $property->setValue($client, null);
+
+        $result = $client->fetch_patches([
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ]);
+
+        $this->assertInstanceOf(WP_Error::class, $result);
+        $this->assertSame('api_not_configured', $result->get_error_code());
+        $this->assertStringContainsString('not defined', $result->get_error_message());
+    }
+
     public function test_request_body_contains_expected_fields()
     {
         $captured_body = null;
+        $captured_headers = null;
 
         Functions\when('get_bloginfo')->justReturn('6.7');
-        Functions\when('wp_remote_post')->alias(function ($url, $args) use (&$captured_body) {
+        Functions\when('wp_remote_post')->alias(function ($url, $args) use (&$captured_body, &$captured_headers) {
             $captured_body = json_decode($args['body'], true);
+            $captured_headers = $args['headers'];
             return [
                 'response' => ['code' => 200],
                 'headers'  => ['x-signature-ed25519' => 'test-sig'],
@@ -166,5 +184,40 @@ class CveClientTest extends PHPUnit\Framework\TestCase
         $this->assertEquals('guzzlehttp/guzzle', $captured_body['packages'][0]['name']);
         $this->assertArrayNotHasKey('site_url', $captured_body);
         $this->assertArrayNotHasKey('admin_email', $captured_body);
+    }
+
+    public function test_fetch_patches_uses_generic_user_agent()
+    {
+        $captured_headers = null;
+
+        Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('wp_remote_post')->alias(function ($url, $args) use (&$captured_headers) {
+            $captured_headers = $args['headers'];
+            return [
+                'response' => ['code' => 200],
+                'headers'  => ['x-signature-ed25519' => 'test-sig'],
+                'body'     => json_encode(['patches' => []]),
+            ];
+        });
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([
+            'x-signature-ed25519' => 'test-sig',
+        ]);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+        Functions\when('wpids_verify_response')->justReturn(true);
+
+        $client = new WPIDS_CVE_Client();
+        $client->fetch_patches([
+            ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
+        ]);
+
+        $this->assertNotNull($captured_headers);
+        $this->assertArrayNotHasKey('User-Agent', $captured_headers);
     }
 }

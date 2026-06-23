@@ -86,7 +86,7 @@ function wpids_handle_manual_apply() {
         wp_die( esc_html__( 'Unauthorized', 'wp-insecure-dependency-scanner' ) );
     }
 
-    $patch_id = isset( $_POST['patch_id'] ) ? sanitize_text_field( $_POST['patch_id'] ) : '';
+    $patch_id = isset( $_POST['patch_id'] ) ? sanitize_text_field( wp_unslash( $_POST['patch_id'] ) ) : '';
     if ( empty( $patch_id ) ) {
         wp_die( esc_html__( 'Missing patch ID', 'wp-insecure-dependency-scanner' ) );
     }
