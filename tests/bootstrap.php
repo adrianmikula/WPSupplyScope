@@ -45,3 +45,5 @@ require_once WPIDS_PLUGIN_DIR . 'includes/health-check.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/zip-backup.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/patcher.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
+require_once dirname( __DIR__ ) . '/premium/stability-gate.php';
+require_once __DIR__ . '/../scripts/lib/diff.php';

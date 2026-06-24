@@ -12,7 +12,18 @@ serve(async (req) => {
   }
 
   try {
-    const { patch_id, outcome, plugin_slug, plugin_version, wp_version, php_version, is_draft } = await req.json()
+    const body = await req.json()
+    const {
+      patch_id,
+      outcome,
+      plugin_slug,
+      plugin_version,
+      wp_version,
+      php_version,
+      site_env_hash,
+      failure_reason,
+      was_trial,
+    } = body
 
     if (!patch_id || !outcome || !plugin_slug) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -26,14 +37,16 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { error } = await supabase.from('outcomes').insert({
+    const { error } = await supabase.from('patch_outcomes').insert({
       patch_id,
       outcome,
       plugin_slug,
       plugin_version: plugin_version ?? null,
       wp_version: wp_version ?? null,
       php_version: php_version ?? null,
-      is_draft: is_draft ?? false,
+      site_env_hash: site_env_hash ?? null,
+      failure_reason: failure_reason ?? null,
+      was_trial: was_trial ?? false,
     })
 
     if (error) {

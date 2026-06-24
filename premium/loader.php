@@ -28,14 +28,17 @@ add_action( 'init', 'wpids_premium_init', 5 );
 function wpids_premium_do_patch_check() {
     $manifest   = new WPIDS_Manifest();
     $cve_client = new WPIDS_CVE_Client();
-    $patcher    = new WPIDS_Patcher();
+    $patcher    = new WPIDS_Patcher( true );
 
     $packages = $manifest->get_packages();
     if ( empty( $packages ) ) {
         return;
     }
 
-    $patches = $cve_client->fetch_patches( $packages );
+    $channel       = get_option( 'wpids_patch_channel', 'stable' );
+    $allowedViews  = array( 'eligible_stable_patches', 'eligible_trial_patches' );
+
+    $patches = $cve_client->fetch_patches_for_channel( $packages, $channel );
     if ( is_wp_error( $patches ) || empty( $patches ) ) {
         return;
     }
@@ -44,6 +47,8 @@ function wpids_premium_do_patch_check() {
     $soak      = new WPIDS_Soak_Timer();
     $canary    = new WPIDS_Canary();
     $schedule  = new WPIDS_Schedule();
+
+    $isTrial = ( $channel === 'trial' );
 
     foreach ( $patches as $patch ) {
         if ( ! $stability->should_apply( $patch ) ) {
@@ -59,7 +64,8 @@ function wpids_premium_do_patch_check() {
             continue;
         }
 
-        $result = $patcher->apply_single_patch( $patch );
+        $patcher = new WPIDS_Patcher( $isTrial );
+        $result  = $patcher->apply_single_patch( $patch );
 
         do_action(
             'wpids_patch_applied',
@@ -77,6 +83,7 @@ function wpids_premium_activation() {
     add_option( 'wpids_canary_enabled', 0 );
     add_option( 'wpids_patch_window_start', '08:00' );
     add_option( 'wpids_patch_window_end', '18:00' );
+    add_option( 'wpids_patch_channel', 'stable' );
 }
 register_activation_hook( WPIDS_PLUGIN_FILE, 'wpids_premium_activation' );
 
@@ -87,5 +94,6 @@ function wpids_premium_deactivation() {
     delete_option( 'wpids_canary_enabled' );
     delete_option( 'wpids_patch_window_start' );
     delete_option( 'wpids_patch_window_end' );
+    delete_option( 'wpids_patch_channel' );
 }
 register_deactivation_hook( WPIDS_PLUGIN_FILE, 'wpids_premium_deactivation' );

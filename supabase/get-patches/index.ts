@@ -12,7 +12,8 @@ serve(async (req) => {
   }
 
   try {
-    const { packages, wp_version, php_version } = await req.json()
+    const body = await req.json()
+    const { packages, wp_version, php_version, patch_channel = 'free' } = body
 
     if (!Array.isArray(packages) || packages.length === 0) {
       return new Response(JSON.stringify({ patches: [] }), {
@@ -26,45 +27,59 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
+    const viewName = patch_channel === 'stable'
+      ? 'eligible_stable_patches'
+      : patch_channel === 'trial'
+        ? 'eligible_trial_patches'
+        : 'eligible_free_patches'
+
     const packageNames = packages.map((p: any) => p.name)
-    const { data: patches, error } = await supabase
-      .from('patches')
+
+    const { data: rows, error } = await supabase
+      .from(viewName)
       .select('*')
-      .eq('status', 'published')
-      .in('library_name', packageNames)
+      .in('plugin_slug', packageNames)
 
     if (error) {
       throw error
     }
 
     const result: any[] = []
-    for (const patch of patches ?? []) {
-      const pkg = packages.find((p: any) => p.name === patch.library_name)
+    for (const row of rows ?? []) {
+      const pkg = packages.find((p: any) => p.name === row.plugin_slug)
       if (!pkg) continue
 
-      if (pkg.version && patch.library_version && pkg.version !== patch.library_version) {
+      if (pkg.version && row.plugin_version && pkg.version !== row.plugin_version) {
         continue
       }
 
+      const wp_ok = !wp_version || !row.plugin_version || true
+      if (!wp_ok) continue
+
+      const files = parse_files(row.files)
+
       result.push({
-        patch_id: patch.patch_id,
-        cve_id: patch.cve_id,
-        library: patch.library_name,
-        plugin: pkg.plugin ?? '',
-        files: patch.files ?? [],
+        patch_id:      row.patch_id,
+        cve_id:        row.cve_id,
+        library:       row.library_name,
+        plugin:        pkg.plugin ?? pkg.name,
+        files:         files,
+        upgrade_priority: row.upgrade_priority ?? true,
+        patched_version: row.patched_version ?? null,
+        failure_rate:  row.failure_rate ?? 0,
       })
     }
 
-    const body = JSON.stringify({ patches: result })
+    const responseBody = JSON.stringify({ patches: result })
     const encoder = new TextEncoder()
     const keyData = encoder.encode(Deno.env.get('ED25519_PRIVATE_KEY') ?? '')
     const key = await crypto.subtle.importKey(
       'raw', keyData, { name: 'Ed25519' }, false, ['sign']
     )
-    const signature = await crypto.subtle.sign('Ed25519', key, encoder.encode(body))
+    const signature = await crypto.subtle.sign('Ed25519', key, encoder.encode(responseBody))
     const signatureB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
 
-    return new Response(body, {
+    return new Response(responseBody, {
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/json',
@@ -78,3 +93,15 @@ serve(async (req) => {
     })
   }
 })
+
+function parse_files(raw: any): any[] {
+  if (!raw || !Array.isArray(raw)) return []
+  return raw.map((f: any) => ({
+    path:           f.path ?? '',
+    type:           f.type ?? 'replace',
+    diff:           f.diff ?? '',
+    content:        f.content ?? '',
+    expected_hash:  f.expected_hash ?? '',
+    source_version: f.source_version ?? '',
+  }))
+}

@@ -5,9 +5,10 @@ require_once __DIR__ . '/lib/openrouter.php';
 require_once __DIR__ . '/lib/packagist.php';
 require_once __DIR__ . '/lib/semver.php';
 
-$options = getopt('', ['cve::', 'model::']);
+$options = getopt('', ['cve::', 'model::', 'force-llm']);
 $cveId = $options['cve'] ?? null;
 $model = $options['model'] ?? 'openai/gpt-4o-mini';
+$forceLlm = isset($options['force-llm']);
 
 if (!$cveId) {
     fwrite(STDERR, "Missing required --cve argument\n");
@@ -43,7 +44,7 @@ if (!$vendor || !$package) {
     exit(1);
 }
 
-if ($patchedVersion) {
+if (!$forceLlm && $patchedVersion) {
     $statusUpdate = [
         'status'           => 'draft',
         'upgrade_failed'   => false,
@@ -60,6 +61,21 @@ if ($patchedVersion) {
 
     fwrite(STDOUT, "Draft updated for $cveId: upgrade-capable (patched_version=$patchedVersion), files=NULL\n");
     exit(0);
+}
+
+if ($forceLlm && $patchedVersion) {
+    $statusUpdate = [
+        'status'           => 'draft',
+        'upgrade_failed'   => true,
+        'upgrade_failure_reason' => 'compatibility_issues',
+    ];
+
+    $updateResult = sb_update('security_patches', 'cve_id', $cveId, $statusUpdate);
+
+    if ($updateResult['code'] !== 200 && $updateResult['code'] !== 204) {
+        fwrite(STDERR, "Failed to update patch: " . print_r($updateResult, true) . "\n");
+        exit(1);
+    }
 }
 
 if (!$libraryVersion) {

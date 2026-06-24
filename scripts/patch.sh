@@ -208,7 +208,7 @@ review_draft() {
     echo ""
     echo "--- Review Draft ---"
     
-    mapfile -t drafts < <(php "$SCRIPT_DIR/patch-list-drafts.php" 2>/dev/null | tail -n +3 | head -n -1 | awk '{print $1}')
+    mapfile -t drafts < <(php "$SCRIPT_DIR/patch-list-drafts.php" 2>/dev/null | awk 'NR>2 && NF>0 {print $1}')
     
     if [ ${#drafts[@]} -eq 0 ]; then
         echo "No draft patches available for review."
@@ -248,7 +248,7 @@ publish_draft() {
     echo ""
     echo "--- Publish Draft ---"
     
-    mapfile -t drafts < <(php "$SCRIPT_DIR/patch-list-drafts.php" 2>/dev/null | tail -n +3 | head -n -1 | awk '{print $1}')
+    mapfile -t drafts < <(php "$SCRIPT_DIR/patch-list-drafts.php" 2>/dev/null | awk 'NR>2 && NF>0 {print $1}')
     
     if [ ${#drafts[@]} -eq 0 ]; then
         echo "No draft patches available to publish."
