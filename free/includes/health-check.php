@@ -47,9 +47,33 @@ class WPIDS_Health_Check {
     }
 
     private function run_targeted_probe( array $probe ) {
+        $type      = isset( $probe['type'] ) ? $probe['type'] : '';
         $path      = isset( $probe['path'] ) ? $probe['path'] : '';
         $action    = isset( $probe['action'] ) ? $probe['action'] : '';
+        $function  = isset( $probe['function'] ) ? $probe['function'] : '';
+        $arguments = isset( $probe['arguments'] ) && is_array( $probe['arguments'] ) ? $probe['arguments'] : array();
+        $timeout   = isset( $probe['timeout_ms'] ) ? (int) $probe['timeout_ms'] / 1000 : self::PROBE_TIMEOUT_S;
         $expect    = isset( $probe['expect_response_contains'] ) ? $probe['expect_response_contains'] : '';
+
+        if ( $type === 'function_call' && ! empty( $function ) && function_exists( $function ) ) {
+            $start = microtime( true );
+            try {
+                $response = call_user_func_array( $function, array( $arguments ) );
+            } catch ( Exception $e ) {
+                return false;
+            }
+            $elapsed = ( microtime( true ) - $start ) * 1000;
+
+            if ( is_wp_error( $response ) ) {
+                return false;
+            }
+
+            if ( ! empty( $expect ) && is_string( $response ) && stripos( $response, $expect ) === false ) {
+                return false;
+            }
+
+            return true;
+        }
 
         if ( empty( $path ) && empty( $action ) ) {
             return true;
@@ -58,7 +82,7 @@ class WPIDS_Health_Check {
         if ( ! empty( $path ) ) {
             $url = home_url( $path );
             $start   = microtime( true );
-            $response = wp_remote_get( $url, array( 'timeout' => self::PROBE_TIMEOUT_S ) );
+            $response = wp_remote_get( $url, array( 'timeout' => $timeout ) );
             $elapsed  = ( microtime( true ) - $start ) * 1000;
 
             if ( is_wp_error( $response ) ) {

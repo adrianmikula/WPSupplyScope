@@ -44,12 +44,25 @@ if (!$vendor || !$package) {
     exit(1);
 }
 
-if (!$forceLlm && $patchedVersion) {
+if ( ! $forceLlm && $patchedVersion ) {
     $statusUpdate = [
-        'status'           => 'draft',
-        'upgrade_failed'   => false,
+        'status'             => 'draft',
+        'remediation_type'   => 'vendor_replace_archive',
+        'upgrade_failed'     => false,
         'upgrade_failure_reason' => null,
-        'files'            => null,
+        'upgrade_metadata'   => [
+            'package_name'     => $libraryName,
+            'old_version'      => $libraryVersion,
+            'new_version'      => $patchedVersion,
+            'dist_url'         => '',
+            'dist_shasum'      => '',
+            'replaced_paths'   => [],
+            'autoload_changed' => false,
+        ],
+        'composer_contract'  => null,
+        'affected_package_paths' => [],
+        'files'              => null,
+        'upgrade_priority'   => true,
     ];
 
     $updateResult = sb_update('security_patches', 'cve_id', $cveId, $statusUpdate);
@@ -59,13 +72,14 @@ if (!$forceLlm && $patchedVersion) {
         exit(1);
     }
 
-    fwrite(STDOUT, "Draft updated for $cveId: upgrade-capable (patched_version=$patchedVersion), files=NULL\n");
+    fwrite(STDOUT, "Draft updated for $cveId: upgrade-capable (patched_version=$patchedVersion)\n");
     exit(0);
 }
 
-if ($forceLlm && $patchedVersion) {
+if ( $forceLlm && $patchedVersion ) {
     $statusUpdate = [
         'status'           => 'draft',
+        'remediation_type' => 'vendor_replace_archive',
         'upgrade_failed'   => true,
         'upgrade_failure_reason' => 'compatibility_issues',
     ];
@@ -166,9 +180,12 @@ if (empty($files)) {
     exit(1);
 }
 
+$remediation_type = !empty($files) ? 'file_replace' : 'file_patch';
+
 $updateResult = sb_update('security_patches', 'cve_id', $cveId, [
-    'status'  => 'draft',
-    'files'   => $files,
+    'status'           => 'draft',
+    'remediation_type' => $remediation_type,
+    'files'            => $files,
 ]);
 
 if ($updateResult['code'] !== 200 && $updateResult['code'] !== 204) {

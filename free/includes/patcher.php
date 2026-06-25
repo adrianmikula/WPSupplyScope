@@ -38,7 +38,22 @@ class WPIDS_Patcher {
             return;
         }
 
+        $applied_cache = get_option( 'wpids_applied_patches', array() );
+        if ( ! is_array( $applied_cache ) ) {
+            $applied_cache = array();
+        }
+
         foreach ( $patches as $patch ) {
+            $plugin_slug = dirname( isset( $patch['plugin'] ) ? $patch['plugin'] : '' );
+            $patch_id    = isset( $patch['patch_id'] ) ? $patch['patch_id'] : '';
+
+            if ( ! empty( $plugin_slug ) && ! empty( $patch_id ) ) {
+                $cache_key = $plugin_slug . ':' . $patch_id;
+                if ( in_array( $cache_key, $applied_cache, true ) ) {
+                    continue;
+                }
+            }
+
             $result = $this->apply_single_patch( $patch );
             $this->log[] = $result;
 
@@ -57,6 +72,12 @@ class WPIDS_Patcher {
                 return;
             }
 
+            if ( $result['status'] === 'applied' && ! empty( $patch_id ) && ! empty( $plugin_slug ) ) {
+                $applied_cache[] = $plugin_slug . ':' . $patch_id;
+            } elseif ( ( $result['status'] === 'rolled_back' || $result['status'] === 'manually_rolled_back' ) && ! empty( $patch_id ) && ! empty( $plugin_slug ) ) {
+                $applied_cache = array_diff( $applied_cache, array( $plugin_slug . ':' . $patch_id ) );
+            }
+
             $this->report_outcome( $patch, $result );
 
             do_action(
@@ -67,7 +88,10 @@ class WPIDS_Patcher {
             );
         }
 
+        update_option( 'wpids_applied_patches', array_values( $applied_cache ) );
+
         $this->rollback->purge_expired();
+        $this->rollback->purge_package_archives();
         $this->save_log();
     }
 
@@ -78,12 +102,13 @@ class WPIDS_Patcher {
         $plugin      = isset( $patch['plugin'] ) ? $patch['plugin'] : '';
         $files       = isset( $patch['files'] ) ? $patch['files'] : array();
         $plugin_slug = dirname( $plugin );
+        $remediation_type = isset( $patch['remediation_type'] ) ? $patch['remediation_type'] : 'file_patch';
 
         $status                   = 'applied';
         $error                    = '';
         $applied_files            = array();
 
-        if ( empty( $patch_id ) || empty( $files ) ) {
+        if ( empty( $patch_id ) ) {
             return array(
                 'patch_id'   => $patch_id,
                 'cve_id'     => $cve_id,
@@ -91,14 +116,138 @@ class WPIDS_Patcher {
                 'plugin'     => $plugin,
                 'timestamp'  => time(),
                 'status'     => 'failed',
-                'error'      => 'Empty patch',
+                'error'      => 'Missing patch_id',
                 'is_trial'   => $this->is_trial,
             );
         }
 
+        if ( $remediation_type === 'vendor_replace_archive' ) {
+            require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
+            $package_patcher = new WPIDS_Package_Patcher();
+            $result = $package_patcher->apply_vendor_replace_archive( $patch, $plugin_slug );
+            $status = $result['status'];
+            $error  = $result['error'];
+
+            if ( $status === 'applied' && ! empty( $result['applied_files'] ) ) {
+                $applied_files = $result['applied_files'];
+            }
+        } elseif ( $remediation_type === 'composer_update' ) {
+            require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
+            $package_patcher = new WPIDS_Package_Patcher();
+            $result = $package_patcher->apply_composer_update( $patch, $plugin_slug );
+            $status = $result['status'];
+            $error  = $result['error'];
+
+            if ( $status === 'applied' && ! empty( $result['applied_files'] ) ) {
+                $applied_files = $result['applied_files'];
+            }
+        } elseif ( in_array( $remediation_type, array( 'file_patch', 'file_replace' ), true ) ) {
+            if ( empty( $files ) ) {
+                return array(
+                    'patch_id'   => $patch_id,
+                    'cve_id'     => $cve_id,
+                    'library'    => $library,
+                    'plugin'     => $plugin,
+                    'timestamp'  => time(),
+                    'status'     => 'failed',
+                    'error'      => 'Empty patch',
+                    'is_trial'   => $this->is_trial,
+                );
+            }
+            $file_result   = $this->apply_file_patch( $patch, $plugin_slug, $files, $applied_files );
+            $status        = isset( $file_result['status'] ) ? $file_result['status'] : 'applied';
+            $error         = isset( $file_result['error'] ) ? $file_result['error'] : '';
+        } else {
+            return array(
+                'patch_id'   => $patch_id,
+                'cve_id'     => $cve_id,
+                'library'    => $library,
+                'plugin'     => $plugin,
+                'timestamp'  => time(),
+                'status'     => 'failed',
+                'error'      => 'Unknown remediation_type: ' . $remediation_type,
+                'is_trial'   => $this->is_trial,
+            );
+        }
+
+        if ( $status === 'applied' && ! empty( $applied_files ) ) {
+            $health = $this->health_check->run( $patch );
+            if ( ! $health['passed'] ) {
+                $all_restored = true;
+                foreach ( $applied_files as $af ) {
+                    $path = isset( $af['path'] ) ? $af['path'] : '';
+                    if ( empty( $path ) ) {
+                        continue;
+                    }
+                    if ( isset( $af['remediation_type'] ) && $af['remediation_type'] === 'vendor_replace_archive' ) {
+                        $package_name = isset( $patch['upgrade_metadata']['package_name'] ) ? $patch['upgrade_metadata']['package_name'] : '';
+                        if ( ! empty( $package_name ) ) {
+                            $pp = new WPIDS_Package_Patcher();
+                            $restored = $pp->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
+                            if ( ! $restored ) {
+                                $all_restored = false;
+                            }
+                        } else {
+                            $all_restored = false;
+                        }
+                    } else {
+                        $restored = $this->rollback->restore( $plugin_slug, $path, $patch_id );
+                        if ( ! $restored ) {
+                            $all_restored = false;
+                        }
+                    }
+                }
+
+                if ( $all_restored ) {
+                    $status = 'rolled_back';
+                    $error  = 'Health check failed after patching: ' . ( $health['failure_reason'] ?? '' );
+                } else {
+                    $status = 'zip_restored';
+                    $error  = 'Individual rollback failed — full ZIP restore triggered';
+                }
+            } else {
+                $error = '';
+            }
+        }
+
+        if ( $status === 'failed' && ! empty( $applied_files ) ) {
+            foreach ( $applied_files as $af ) {
+                $path = isset( $af['path'] ) ? $af['path'] : '';
+                if ( empty( $path ) ) {
+                    continue;
+                }
+                if ( isset( $af['remediation_type'] ) && $af['remediation_type'] === 'vendor_replace_archive' ) {
+                    $package_name = isset( $patch['upgrade_metadata']['package_name'] ) ? $patch['upgrade_metadata']['package_name'] : '';
+                    if ( ! empty( $package_name ) ) {
+                        $pp = new WPIDS_Package_Patcher();
+                        $pp->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
+                    }
+                } else {
+                    $this->rollback->restore( $plugin_slug, $path, $patch_id );
+                }
+            }
+        }
+
+        return array(
+            'patch_id'   => $patch_id,
+            'cve_id'     => $cve_id,
+            'library'    => $library,
+            'plugin'     => $plugin,
+            'timestamp'  => time(),
+            'status'     => $status,
+            'error'      => $error,
+            'is_trial'   => $this->is_trial,
+        );
+    }
+
+    private function apply_file_patch( $patch, $plugin_slug, $files, &$applied_files ) {
+        $status        = 'applied';
+        $error         = '';
+        $patch_id      = isset( $patch['patch_id'] ) ? $patch['patch_id'] : '';
+
         foreach ( $files as $file ) {
-            $path    = isset( $file['path'] ) ? $file['path'] : '';
-            $fileType = isset( $file['type'] ) ? $file['type'] : 'replace';
+            $path      = isset( $file['path'] ) ? $file['path'] : '';
+            $file_type = isset( $file['type'] ) ? $file['type'] : 'replace';
 
             if ( empty( $path ) ) {
                 continue;
@@ -134,9 +283,9 @@ class WPIDS_Patcher {
             $new_content = $existing_content;
 
             try {
-                if ( $fileType === 'patch' && ! empty( $file['diff'] ) ) {
+                if ( $file_type === 'patch' && ! empty( $file['diff'] ) ) {
                     $new_content = wpids_apply_unified_diff( $existing_content, $file['diff'], $path );
-                } elseif ( $fileType === 'replace' && isset( $file['content'] ) ) {
+                } elseif ( $file_type === 'replace' && isset( $file['content'] ) ) {
                     $decoded = base64_decode( $file['content'], true );
                     if ( $decoded === false ) {
                         throw new RuntimeException( 'Failed to decode base64 content for ' . $path );
@@ -184,48 +333,15 @@ class WPIDS_Patcher {
                 break;
             }
 
-            $applied_files[] = $path;
+            $applied_files[] = array(
+                'path'             => $path,
+                'remediation_type' => $file_type,
+                'pre_patch_hash'   => wpids_content_sha256( $existing_content ),
+                'post_patch_hash'  => wpids_content_sha256( $new_content ),
+            );
         }
 
-        if ( $status !== 'failed' ) {
-            $health = $this->health_check->run( $patch );
-            if ( ! $health['passed'] ) {
-                $all_restored = true;
-                foreach ( $applied_files as $af ) {
-                    $restored = $this->rollback->restore( $plugin_slug, $af, $patch_id );
-                    if ( ! $restored ) {
-                        $all_restored = false;
-                    }
-                }
-
-                if ( $all_restored ) {
-                    $status = 'rolled_back';
-                    $error  = 'Health check failed after patching: ' . ( $health['failure_reason'] ?? '' );
-                } else {
-                    $status = 'zip_restored';
-                    $error  = 'Individual rollback failed — full ZIP restore triggered';
-                }
-            } else {
-                $error = '';
-            }
-        }
-
-        if ( $status === 'failed' && ! empty( $applied_files ) ) {
-            foreach ( $applied_files as $af ) {
-                $this->rollback->restore( $plugin_slug, $af, $patch_id );
-            }
-        }
-
-        return array(
-            'patch_id'   => $patch_id,
-            'cve_id'     => $cve_id,
-            'library'    => $library,
-            'plugin'     => $plugin,
-            'timestamp'  => time(),
-            'status'     => $status,
-            'error'      => $error,
-            'is_trial'   => $this->is_trial,
-        );
+        return array( 'status' => $status, 'error' => $error );
     }
 
     public function apply_stored_patch( $patch_id, $is_trial = false ) {
@@ -273,6 +389,7 @@ class WPIDS_Patcher {
         }
 
         $this->rollback->purge_expired();
+        $this->rollback->purge_package_archives();
 
         return $result;
     }

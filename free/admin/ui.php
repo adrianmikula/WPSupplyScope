@@ -231,26 +231,65 @@ class WPIDS_Admin {
 
         check_admin_referer( 'wpids_rollback_' . $patch_id );
 
-        $rollback = new WPIDS_Rollback();
-        $store    = $rollback->get_rollback_data( $patch_id );
-
-        foreach ( $store as $key => $data ) {
-            $parts = explode( ':', $key );
-            if ( count( $parts ) >= 2 ) {
-                $rollback->restore( $parts[0], $parts[1], $patch_id );
+        $available = get_option( 'wpids_available_patches', array() );
+        $patch     = null;
+        foreach ( $available as $p ) {
+            if ( isset( $p['patch_id'] ) && $p['patch_id'] === $patch_id ) {
+                $patch = $p;
+                break;
             }
         }
 
+        $plugin_slug = dirname( $plugin );
         $log = get_option( 'wpids_patch_log', array() );
-        if ( is_array( $log ) ) {
-            foreach ( $log as &$entry ) {
-                if ( isset( $entry['patch_id'] ) && $entry['patch_id'] === $patch_id ) {
-                    $entry['status'] = 'manually_rolled_back';
-                    break;
+
+        if ( ! is_array( $log ) ) {
+            $log = array();
+        }
+
+        if ( $patch && isset( $patch['remediation_type'] ) && $patch['remediation_type'] === 'vendor_replace_archive' ) {
+            $upgrade      = isset( $patch['upgrade_metadata'] ) ? $patch['upgrade_metadata'] : array();
+            $package_name = isset( $upgrade['package_name'] ) ? $upgrade['package_name'] : '';
+            $package_path = '';
+
+            if ( ! empty( $package_name ) ) {
+                $parts = explode( '/', $package_name, 2 );
+                if ( count( $parts ) === 2 ) {
+                    $package_path = 'vendor/' . $parts[0] . '/' . $parts[1];
                 }
             }
-            update_option( 'wpids_patch_log', $log );
+
+            if ( ! empty( $package_path ) ) {
+                if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+                    require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
+                }
+                $pp          = new WPIDS_Package_Patcher();
+                $restored    = $pp->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $package_path );
+                $restore_msg = $restored ? 'Package subtree restored from archive.' : 'Package archive restore failed.';
+            } else {
+                $restore_msg = 'Could not resolve package path for restore.';
+            }
+        } else {
+            $rollback = new WPIDS_Rollback();
+            $store    = $rollback->get_rollback_data( $patch_id );
+
+            foreach ( $store as $key => $data ) {
+                $parts = explode( ':', $key );
+                if ( count( $parts ) >= 2 ) {
+                    $rollback->restore( $parts[0], $parts[1], $patch_id );
+                }
+            }
+
+            $restore_msg = 'Files restored from backup.';
         }
+
+        foreach ( $log as &$entry ) {
+            if ( isset( $entry['patch_id'] ) && $entry['patch_id'] === $patch_id ) {
+                $entry['status'] = 'manually_rolled_back';
+                break;
+            }
+        }
+        update_option( 'wpids_patch_log', $log );
 
         wp_redirect(
             admin_url( 'tools.php?page=wp-insecure-dependency-scanner' )

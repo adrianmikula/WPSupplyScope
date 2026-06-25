@@ -5,6 +5,7 @@ class WPIDS_Rollback {
 
     const STORE_KEY = 'wpids_rollback_store';
     const RETENTION_DAYS = 30;
+    const PACKAGE_ARCHIVE_KEY = 'wpids_package_archive_store';
 
     public function store_pre_patch( $plugin_slug, $relative_path, $patch_id, $content ) {
         $store = get_option( self::STORE_KEY, array() );
@@ -22,6 +23,97 @@ class WPIDS_Rollback {
 
         update_option( self::STORE_KEY, $store );
         return $key;
+    }
+
+    public function store_package_archive( $plugin_slug, $package_name, $archive_path ) {
+        $store = get_option( self::PACKAGE_ARCHIVE_KEY, array() );
+        if ( ! is_array( $store ) ) {
+            $store = array();
+        }
+
+        $key = $plugin_slug . ':' . $package_name;
+
+        if ( is_readable( $archive_path ) ) {
+            $content = file_get_contents( $archive_path );
+            $store[ $key ] = array(
+                'archive'   => base64_encode( $content ),
+                'timestamp' => time(),
+            );
+            update_option( self::PACKAGE_ARCHIVE_KEY, $store );
+            return true;
+        }
+
+        return false;
+    }
+
+    public function get_package_archive( $plugin_slug, $package_name ) {
+        $store = get_option( self::PACKAGE_ARCHIVE_KEY, array() );
+        if ( ! is_array( $store ) ) {
+            return '';
+        }
+
+        $key = $plugin_slug . ':' . $package_name;
+        if ( isset( $store[ $key ] ) ) {
+            return $store[ $key ]['archive'] ?? '';
+        }
+
+        return '';
+    }
+
+    public function restore_package_archive( $plugin_slug, $package_name, $target_dir ) {
+        $archived = $this->get_package_archive( $plugin_slug, $package_name );
+        if ( empty( $archived ) ) {
+            return false;
+        }
+
+        $data = base64_decode( $archived );
+        if ( $data === false ) {
+            return false;
+        }
+
+        $tmp_file = sys_get_temp_dir() . '/wpids_restore_' . uniqid() . '.zip';
+        file_put_contents( $tmp_file, $data );
+
+        if ( ! class_exists( 'ZipArchive' ) ) {
+            @unlink( $tmp_file );
+            return false;
+        }
+
+        $zip = new ZipArchive();
+        if ( $zip->open( $tmp_file ) !== true ) {
+            @unlink( $tmp_file );
+            return false;
+        }
+
+        if ( is_dir( $target_dir ) ) {
+            $this->delete_dir_recursive( $target_dir );
+        }
+        wp_mkdir_p( $target_dir );
+        $zip->extractTo( $target_dir );
+        $zip->close();
+        @unlink( $tmp_file );
+
+        return true;
+    }
+
+    public function delete_dir_recursive( $dir ) {
+        $items = scandir( $dir );
+        if ( ! $items ) {
+            @rmdir( $dir );
+            return;
+        }
+        foreach ( $items as $item ) {
+            if ( $item === '.' || $item === '..' ) {
+                continue;
+            }
+            $path = $dir . '/' . $item;
+            if ( is_dir( $path ) ) {
+                $this->delete_dir_recursive( $path );
+            } else {
+                @unlink( $path );
+            }
+        }
+        @rmdir( $dir );
     }
 
     public function restore( $plugin_slug, $relative_path, $patch_id ) {
@@ -87,6 +179,27 @@ class WPIDS_Rollback {
 
         if ( $changed ) {
             update_option( self::STORE_KEY, $store );
+        }
+    }
+
+    public function purge_package_archives() {
+        $store = get_option( self::PACKAGE_ARCHIVE_KEY, array() );
+        if ( ! is_array( $store ) ) {
+            return;
+        }
+
+        $cutoff = time() - ( self::RETENTION_DAYS * DAY_IN_SECONDS );
+        $changed = false;
+
+        foreach ( $store as $key => $data ) {
+            if ( isset( $data['timestamp'] ) && $data['timestamp'] < $cutoff ) {
+                unset( $store[ $key ] );
+                $changed = true;
+            }
+        }
+
+        if ( $changed ) {
+            update_option( self::PACKAGE_ARCHIVE_KEY, $store );
         }
     }
 }

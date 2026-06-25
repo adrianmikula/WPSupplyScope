@@ -109,3 +109,50 @@ function wpids_handle_manual_apply() {
     exit;
 }
 add_action( 'admin_post_wpids_apply', 'wpids_handle_manual_apply' );
+
+function wpids_detect_plugin_updates( $upgrader, $options ) {
+    if ( ! isset( $options['action'], $options['type'], $options['plugins'] ) ) {
+        return;
+    }
+
+    if ( $options['action'] !== 'update' || $options['type'] !== 'plugin' ) {
+        return;
+    }
+
+    $patcher = new WPIDS_Patcher();
+
+    foreach ( $options['plugins'] as $plugin_file ) {
+        $plugin_slug = dirname( $plugin_file );
+        $log = get_option( 'wpids_patch_log', array() );
+        if ( ! is_array( $log ) ) {
+            continue;
+        }
+
+        $applied_ids = array();
+        foreach ( $log as $entry ) {
+            if ( isset( $entry['patch_id'], $entry['status'] ) && $entry['status'] === 'applied' ) {
+                $applied_ids[] = $entry['patch_id'];
+            }
+        }
+
+        if ( empty( $applied_ids ) ) {
+            continue;
+        }
+
+        $applied_cache = get_option( 'wpids_applied_patches', array() );
+        if ( ! is_array( $applied_cache ) ) {
+            $applied_cache = array();
+        }
+
+        foreach ( $applied_ids as $patch_id ) {
+            $cache_key = $plugin_slug . ':' . $patch_id;
+            if ( ! in_array( $cache_key, $applied_cache, true ) ) {
+                continue;
+            }
+            $applied_cache = array_diff( $applied_cache, array( $cache_key ) );
+        }
+
+        update_option( 'wpids_applied_patches', array_values( $applied_cache ) );
+    }
+}
+add_action( 'upgrader_process_complete', 'wpids_detect_plugin_updates', 10, 2 );
