@@ -27,46 +27,41 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const viewName = patch_channel === 'stable'
-      ? 'eligible_stable_patches'
-      : patch_channel === 'trial'
-        ? 'eligible_trial_patches'
-        : 'eligible_free_patches'
-
     const packageNames = packages.map((p: any) => p.name)
 
-    const { data: rows, error } = await supabase
-      .from(viewName)
+    const { data: patches, error } = await supabase
+      .from('security_patches')
       .select('*')
-      .in('plugin_slug', packageNames)
+      .eq('status', 'published')
+      .in('library_name', packageNames)
 
     if (error) {
       throw error
     }
 
     const result: any[] = []
-    for (const row of rows ?? []) {
-      const pkg = packages.find((p: any) => p.name === row.plugin_slug)
+    for (const patch of patches ?? []) {
+      const pkg = packages.find((p: any) => p.name === patch.library_name)
       if (!pkg) continue
 
-      if (pkg.version && row.plugin_version && pkg.version !== row.plugin_version) {
-        continue
-      }
-
-      const wp_ok = !wp_version || !row.plugin_version || true
-      if (!wp_ok) continue
-
-      const files = parse_files(row.files)
+      const files = patch.files ? (patch.files as any[]).map((f: any) => ({
+        path:           f.path ?? '',
+        type:           f.type ?? 'replace',
+        diff:           f.diff ?? '',
+        content:        f.content ?? '',
+        expected_hash:  f.expected_hash ?? '',
+        source_version: f.source_version ?? '',
+      })) : []
 
       result.push({
-        patch_id:      row.patch_id,
-        cve_id:        row.cve_id,
-        library:       row.library_name,
+        patch_id:      patch.patch_id,
+        cve_id:        patch.cve_id,
+        library:       patch.library_name,
         plugin:        pkg.plugin ?? pkg.name,
         files:         files,
-        upgrade_priority: row.upgrade_priority ?? true,
-        patched_version: row.patched_version ?? null,
-        failure_rate:  row.failure_rate ?? 0,
+        upgrade_priority: patch.upgrade_priority ?? true,
+        patched_version: patch.patched_version ?? null,
+        failure_rate:  patch.failure_rate ?? 0,
       })
     }
 
@@ -78,6 +73,24 @@ serve(async (req) => {
     )
     const signature = await crypto.subtle.sign('Ed25519', key, encoder.encode(responseBody))
     const signatureB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
+
+    if (packages.length > 0 && result.length >= 0) {
+      const today = new Date().toISOString().slice(0, 10)
+      for (const pkg of packages) {
+        const pluginSlug = pkg.plugin ? pkg.plugin.split('/')[0] : 'unknown'
+        const version = pkg.version ?? 'unknown'
+        try {
+          await supabase.rpc('increment_poll_counter', {
+            p_wp_version: wp_version ?? 'unknown',
+            p_plugin_slug: pluginSlug,
+            p_plugin_version: version,
+            p_poll_date: today,
+          })
+        } catch {
+          // silent: telemetry failures must not break patch delivery
+        }
+      }
+    }
 
     return new Response(responseBody, {
       headers: {
@@ -94,14 +107,3 @@ serve(async (req) => {
   }
 })
 
-function parse_files(raw: any): any[] {
-  if (!raw || !Array.isArray(raw)) return []
-  return raw.map((f: any) => ({
-    path:           f.path ?? '',
-    type:           f.type ?? 'replace',
-    diff:           f.diff ?? '',
-    content:        f.content ?? '',
-    expected_hash:  f.expected_hash ?? '',
-    source_version: f.source_version ?? '',
-  }))
-}
