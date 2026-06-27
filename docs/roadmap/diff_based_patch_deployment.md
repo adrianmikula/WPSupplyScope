@@ -1,5 +1,23 @@
 # Diff-Based Patch Deployment Pipeline
 
+## Current Implementation State (2026-06-27)
+
+| Planned component | Current status |
+|---|---|
+| `patch-create-diff.php` (renamed from `patch-draft.php`) | ❌ Not started. `patch-draft.php` still exists and produces whole-file `type: "replace"` entries, not unified diffs. |
+| Unified diff storage (`type: "patch"`, `diff: "..."`) | ❌ Not started. Current format: `type: "replace"` with base64 `content`. |
+| Security-only diff extraction (LLM step 5) | ❌ Not started. LLM prompt in `patch-draft.php` returns full file content, not minimal diffs. |
+| `diff_verification_hash` column | ❌ Not started. Schema lacks this column. |
+| Trial/Stable/Unstable lifecycle views | ❌ Not started. No Edge Functions or cron jobs for promotion/demotion. |
+| `patch_trials`, `patch_plugin_versions`, `patch_plugin_failures` tables | ❌ Not started |
+| `patch_plugin_stability` view | ❌ Not started |
+| `eligible_free_patches` / `eligible_trial_patches` / `eligible_stable_patches` views | ❌ Not started |
+| Per-site probe list discovery | ❌ Not started |
+| `php -l` pre/post check | ❌ Not started |
+| `trial-metrics.php`, `patch-withdraw.php`, etc. | ❌ Not started |
+
+**The end-to-end patch pipeline has been partially verified for the upgrade-first path only.**
+
 ## Goals
 
 - Produce **minimal, non-breaking, non-destructive** patches that touch only the code changes necessary to close a specific CVE

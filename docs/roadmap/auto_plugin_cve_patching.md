@@ -49,7 +49,11 @@ Where do the patches come from? This is Patchstack's actual moat — they have a
 
 This is a research and QA operation, not just an engineering one. You could partially automate it — pull the upstream fix commit from the library's GitHub, generate a diff, validate it applies cleanly — but human review before shipping to production sites is non-negotiable.
 
-**3. Premium plugin blind spot persists**
+**3. Priority can be derived from real-world usage data already flowing**
+
+The hourly plugin poll sends `packages` (plugin + version) and `wp_version` to the cloud on every cycle. By incrementing anonymised daily counters keyed to `(wp_version, plugin_slug, plugin_version)`, we build an accurate picture of the current install base without asking sites to opt in. When a CVE arrives, the cloud immediately knows which installed versions dominate the fleet — so patch generation and publishing effort goes first to the combinations with the highest footprint. The remaining low-popularity versions are handled later, or on-demand when an individual site reports them. This means a single CVE patch can protect the majority of users within hours, while we test and validate coverage for uncommon versions separately.
+
+**4. WordPress.org plugin policy**
 
 Gravity Forms, WP Rocket, ACF Pro, Elementor Pro — all distributed outside wordpress.org. Your agent running on the site *can* inspect their files (it has filesystem access), which gives you something your remote scanner doesn't. But generating and validating patches for these requires downloading them, which requires licenses. You'll need a strategy for this — either a separate licensed copy for your research pipeline, or a community reporting model where agent installs report bundled package manifests back to your cloud.
 

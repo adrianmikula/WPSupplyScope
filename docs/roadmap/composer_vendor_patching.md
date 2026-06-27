@@ -101,6 +101,20 @@ patched_version available in advisory?
 
 ---
 
+## Current Implementation State (2026-06-27)
+
+| Planned schema field | Live table status | Notes |
+|---|---|---|
+| `remediation_type` | ❌ Missing | `patch-draft.php` updated to stop writing it; needs table migration |
+| `upgrade_metadata` | ❌ Missing | No migration run yet |
+| `composer_contract` | ❌ Missing | Not started |
+| `affected_package_paths` | ❌ Missing | Not started |
+| `upgrade_priority` | ❌ Missing | Not started |
+| `upgrade_failed` | ✅ Present | Added earlier; live table has it |
+| `upgrade_failure_reason` | ✅ Present | Live table has it |
+
+`patch-draft.php:47-77` implements the vendor path using only existing columns (`upgrade_failed`, `upgrade_failure_reason`).
+
 ## Metadata Gaps: What the Current Schema Does Not Capture
 
 The current `files[]` entry in `security_patches` stores:
