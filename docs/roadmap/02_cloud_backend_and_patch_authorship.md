@@ -1,4 +1,11 @@
-# Cloud Backend & Patch Authorship Pipeline
+---
+# 2. Cloud Backend & Patch Authorship Pipeline
+> **MVP Priority:** Core  
+> **Depends on:** #1  
+>  
+> Supabase-based cloud infrastructure: database schema, Edge Functions, Ed25519 signing, CVE ingestion, patch distribution, and telemetry. Everything the plugin consumes flows through this.
+---
+
 
 ## Current State
 

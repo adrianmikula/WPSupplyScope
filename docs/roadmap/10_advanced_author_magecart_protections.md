@@ -1,4 +1,11 @@
-This is genuinely hard, but it's already being solved in an adjacent industry — e-commerce/Magecart defense — and the techniques map onto a WordPress security plugin pretty directly, even though nobody's built it for WP yet.
+---
+# 10. Advanced Protections: Magecart & Behavioral Anomaly Detection
+> **MVP Priority:** Future (Infrastructure-Intensive)  
+> **Depends on:** #2 (cloud graph data), #9 (exposure mapping)  
+>  
+> Headless browser fleet, fleet-wide hash consensus, WP-specific IOC signatures, graph database for blast-radius analysis. High cost, high differentiation.
+---
+
 
 The closest prior art: Akamai and Cloudflare both ship this as an edge/CDN feature now, not a website plugin. Akamai's Page Integrity Manager monitors the behavior of all scripts on a site, first-party or third-party, watching JavaScript "from cradle to grave", and Cloudflare's Page Shield monitors and secures third-party scripts running on a site to identify malicious activity and proactively prevent client-side attacks like data theft. Both exist precisely because Magecart-style attacks are rarely about vulnerabilities in your own source code — they're supply-chain infiltrations where the malicious JavaScript arrives via compromised third-party assets that the victim never wrote and doesn't review, which is the exact same shape as the Awesome Motive incident. The reason nothing equivalent exists in the WP plugin ecosystem is that Wordfence/Patchstack's whole model is server-side file/database scanning — they've never needed to render pages and watch browser-side script behavior, because until recently the WP attack surface was almost entirely PHP.
 

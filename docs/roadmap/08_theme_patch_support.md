@@ -1,4 +1,11 @@
-# Theme Patch Support: Requirements and Gap Analysis
+---
+# 8. Theme Patch Support
+> **MVP Priority:** Optional  
+> **Depends on:** #4, #5, #6  
+>  
+> Extend the patch deployment engine from plugins to themes. Low effort since the core patcher is asset-agnostic; requires schema and manifest extensions.
+---
+
 
 ## Problem Statement
 

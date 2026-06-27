@@ -1,4 +1,11 @@
-# Composer Vendor Patching: Requirements and Gap Analysis
+---
+# 4. Composer Vendor Patching Strategy
+> **MVP Priority:** Core  
+> **Depends on:** #2, #3  
+>  
+> Remediation strategy, schema extensions, runtime rollback, and patch-applied registry. Defines *how* patches are applied to vendor directories inside plugins.
+---
+
 
 ## Problem Statement
 

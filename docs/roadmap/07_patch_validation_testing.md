@@ -1,4 +1,11 @@
-# Patch Validation Test Strategy
+---
+# 7. Patch Validation Testing
+> **MVP Priority:** Secondary (Quality Gate)  
+> **Depends on:** #3, #5  
+>  
+> AST/semantic validation (Layer 1) and wp-phpunit integration tests (Layer 2). CI pipeline wiring. Catches broken patches before they reach production.
+---
+
 
 Two complementary testing layers for patch quality assurance. Each addresses a different risk vector.
 

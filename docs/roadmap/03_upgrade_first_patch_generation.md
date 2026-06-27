@@ -1,4 +1,11 @@
-# Patch Generation: Upgrade-First Then LLM-Fallback Architecture
+---
+# 3. Upgrade-First Patch Generation
+> **MVP Priority:** Core  
+> **Depends on:** #2  
+>  
+> Core patch authorship approach: attempt composer upgrade first, fall back to LLM-generated file patches. The script-side logic that creates patch records consumed by the cloud backend.
+---
+
 
 ## Current Implementation State (2026-06-27)
 

@@ -1,4 +1,11 @@
-# Diff-Based Patch Deployment Pipeline
+---
+# 5. Diff-Based Patch Deployment & Lifecycle
+> **MVP Priority:** Core  
+> **Depends on:** #2, #3  
+>  
+> Unified diff format, trial/stable/unstable lifecycle, stability gating, and free vs premium patch channels. Quality and distribution layer over the raw patches.
+---
+
 
 ## Current Implementation State (2026-06-27)
 

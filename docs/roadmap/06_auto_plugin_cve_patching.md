@@ -1,6 +1,13 @@
 
 
-i would want to createa plugin which runs once per hour and applies any detected CVE pathes, so it's continuous protection. and i would want to make it into the easy, no-brainer addition to compeditor security plugins which are not able to deal with plugin patching gaps
+---
+# 6. Auto Plugin CVE Patching (Premium Cron)
+> **MVP Priority:** Secondary (Premium Feature)  
+> **Depends on:** #2, #4, #5  
+>  
+> Continuous hourly patch application via wp_cron. The premium conversion feature. Severity gates, schedule windows, canary %, soak timers. Requires stable deployment pipeline first.
+---
+
 
 
 

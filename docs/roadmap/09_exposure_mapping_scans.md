@@ -1,4 +1,11 @@
-Good question to pressure-test before going further.
+---
+# 9. Exposure Mapping Scans
+> **MVP Priority:** Optional (Competitive & Compliance)  
+> **Depends on:** #2, #4  
+>  
+> Remote scan, compliance reports, MSP deliverable. Differentiated SMB-legible output vs Patchstack.
+---
+
 
 ## What Patchstack actually does
 
