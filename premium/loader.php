@@ -12,6 +12,11 @@ require_once WPIDS_PLUGIN_DIR . 'premium/stability-gate.php';
 require_once WPIDS_PLUGIN_DIR . 'premium/soak-timer.php';
 require_once WPIDS_PLUGIN_DIR . 'premium/canary.php';
 require_once WPIDS_PLUGIN_DIR . 'premium/schedule.php';
+require_once WPIDS_PLUGIN_DIR . 'premium/includes/patcher.php';
+require_once WPIDS_PLUGIN_DIR . 'premium/includes/rollback.php';
+require_once WPIDS_PLUGIN_DIR . 'premium/includes/health-check.php';
+require_once WPIDS_PLUGIN_DIR . 'premium/includes/zip-backup.php';
+require_once WPIDS_PLUGIN_DIR . 'premium/includes/package-patcher.php';
 
 function wpids_premium_init() {
     remove_action( 'wpids_hourly_patch_check', 'wpids_do_patch_check' );

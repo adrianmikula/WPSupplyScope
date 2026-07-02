@@ -40,11 +40,12 @@ if ( ! function_exists( 'wp_unslash' ) ) {
 require_once WPIDS_SHARED_DIR . 'file-hash.php';
 require_once WPIDS_SHARED_DIR . 'http.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/rollback.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/health-check.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/zip-backup.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/patcher.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
+require_once dirname( __DIR__ ) . '/premium/includes/rollback.php';
+require_once dirname( __DIR__ ) . '/premium/includes/health-check.php';
+require_once dirname( __DIR__ ) . '/premium/includes/zip-backup.php';
+require_once dirname( __DIR__ ) . '/premium/includes/patcher.php';
+require_once dirname( __DIR__ ) . '/premium/includes/package-patcher.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
+require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
 require_once dirname( __DIR__ ) . '/premium/stability-gate.php';
 require_once __DIR__ . '/../scripts/lib/diff.php';

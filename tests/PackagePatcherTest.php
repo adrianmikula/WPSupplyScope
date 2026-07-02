@@ -32,7 +32,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();
@@ -47,7 +47,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();
@@ -62,7 +62,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();
@@ -89,7 +89,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();
@@ -123,7 +123,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();
@@ -182,7 +182,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
         if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
-            require_once __DIR__ . '/../free/includes/package-patcher.php';
+            require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
         $patcher = new WPIDS_Package_Patcher();

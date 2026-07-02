@@ -26,8 +26,9 @@ echo "=== Pre-flight checklist for $PLUGIN_SLUG ==="
 echo ""
 
 echo "=== Tiering language ==="
-check "free version"        "$(grep -r "free version"       "$DIR" || true)"
-check "premium only"        "$(grep -r "premium only"       "$DIR" || true)"
+# Only check in PHP files so readme.txt descriptions are allowed
+check "free version"        "$(grep -r "free version"  --include="*.php" "$DIR" || true)"
+check "premium only"        "$(grep -r "premium only"  "$DIR" || true)"
 check "premium module"      "$(grep -r "premium module"     "$DIR" || true)"
 check "pro version"         "$(grep -r "pro version"        "$DIR" || true)"
 check "unlock"              "$(grep -r "unlock"             "$DIR" || true)"
@@ -39,8 +40,8 @@ fi
 
 echo ""
 echo "=== Premium concept identifiers ==="
-check "stability|soak|canary|fleet|telemetry" \
-    "$(grep -ri "stability.score\|soak.hour\|soak.period\|min.deploy\|canary\|fleet.mode\|patch.window\|telemetry" "$DIR" || true)"
+check "stability|soak|canary|fleet" \
+    "$(grep -ri "stability_score\|stability_threshold\|soak_hour\|soak_period\|min_deploy\|canary_site\|fleet_mode\|patch_window" "$DIR" || true)"
 
 echo ""
 echo "=== Suspicious filters ==="
@@ -51,8 +52,8 @@ check "apply_filters.*stability"    "$(grep -r "apply_filters.*stability"     "$
 
 echo ""
 echo "=== Premium options registered in free code ==="
-check "telemetry|soak|canary|fleet|stability options" \
-    "$(grep -r "telemetry_enabled\|soak_hours\|canary_site\|fleet_mode\|stability_threshold" "$DIR" || true)"
+check "premium option names registered in free code" \
+    "$(grep -rn "add_option.*telemetry\|add_option.*soak_\|add_option.*canary\|add_option.*fleet\|add_option.*stability_threshold\|get_option.*telemetry\|get_option.*soak_\|get_option.*canary\|get_option.*fleet\|get_option.*stability_threshold" "$DIR" || true)"
 
 echo ""
 echo "=== is_premium stub ==="

@@ -8,16 +8,26 @@ class WPIDS_Patcher {
     private $rollback;
     private $health_check;
     private $zip_backup;
+    private $package_patcher;
     private $log;
     private $is_trial;
 
-    public function __construct( $is_trial = false ) {
+    public function __construct( $is_trial = false, $package_patcher = null ) {
         $this->manifest     = new WPIDS_Manifest();
         $this->cve_client   = new WPIDS_CVE_Client();
         $this->rollback     = new WPIDS_Rollback();
         $this->health_check = new WPIDS_Health_Check();
         $this->zip_backup   = new WPIDS_ZipBackup();
+        $this->package_patcher = $package_patcher;
         $this->is_trial     = (bool) $is_trial;
+    }
+
+    private function get_package_patcher() {
+        if ( $this->package_patcher === null ) {
+            require_once __DIR__ . '/package-patcher.php';
+            $this->package_patcher = new WPIDS_Package_Patcher();
+        }
+        return $this->package_patcher;
     }
 
     public function run() {
@@ -122,9 +132,7 @@ class WPIDS_Patcher {
         }
 
         if ( $remediation_type === 'vendor_replace_archive' ) {
-            require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
-            $package_patcher = new WPIDS_Package_Patcher();
-            $result = $package_patcher->apply_vendor_replace_archive( $patch, $plugin_slug );
+            $result = $this->get_package_patcher()->apply_vendor_replace_archive( $patch, $plugin_slug );
             $status = $result['status'];
             $error  = $result['error'];
 
@@ -132,9 +140,7 @@ class WPIDS_Patcher {
                 $applied_files = $result['applied_files'];
             }
         } elseif ( $remediation_type === 'composer_update' ) {
-            require_once WPIDS_PLUGIN_DIR . 'includes/package-patcher.php';
-            $package_patcher = new WPIDS_Package_Patcher();
-            $result = $package_patcher->apply_composer_update( $patch, $plugin_slug );
+            $result = $this->get_package_patcher()->apply_composer_update( $patch, $plugin_slug );
             $status = $result['status'];
             $error  = $result['error'];
 
@@ -182,8 +188,7 @@ class WPIDS_Patcher {
                     if ( isset( $af['remediation_type'] ) && $af['remediation_type'] === 'vendor_replace_archive' ) {
                         $package_name = isset( $patch['upgrade_metadata']['package_name'] ) ? $patch['upgrade_metadata']['package_name'] : '';
                         if ( ! empty( $package_name ) ) {
-                            $pp = new WPIDS_Package_Patcher();
-                            $restored = $pp->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
+                            $restored = $this->get_package_patcher()->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
                             if ( ! $restored ) {
                                 $all_restored = false;
                             }
@@ -219,8 +224,7 @@ class WPIDS_Patcher {
                 if ( isset( $af['remediation_type'] ) && $af['remediation_type'] === 'vendor_replace_archive' ) {
                     $package_name = isset( $patch['upgrade_metadata']['package_name'] ) ? $patch['upgrade_metadata']['package_name'] : '';
                     if ( ! empty( $package_name ) ) {
-                        $pp = new WPIDS_Package_Patcher();
-                        $pp->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
+                        $this->get_package_patcher()->restore_package_archive( $plugin_slug, $package_name, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $path );
                     }
                 } else {
                     $this->rollback->restore( $plugin_slug, $path, $patch_id );
@@ -418,7 +422,7 @@ class WPIDS_Patcher {
             return;
         }
 
-        $api_url = apply_filters( 'wpids_telemetry_api_url', defined( 'WPIDS_PREMIUM_API_URL' ) ? WPIDS_PREMIUM_API_URL : null );
+        $api_url = apply_filters( 'wpids_telemetry_api_url', null );
 
         if ( ! $api_url ) {
             return;

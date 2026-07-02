@@ -1,0 +1,138 @@
+# WP Insecure Dependency Scanner — translation template
+# Copyright (C) 2026 Adrian M
+# This file is distributed under GPL v2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: WP Insecure Dependency Scanner 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/adrianmikula/WPInsecureDependencyScanner/issues\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-07-02\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: admin/ui.php:34
+msgid "No vulnerabilities found. Your dependencies appear to be up to date."
+msgstr ""
+
+#: admin/ui.php:42
+msgid "Dependency Scanner"
+msgstr ""
+
+#: admin/ui.php:43
+msgid "Dep Scanner"
+msgstr ""
+
+#: admin/ui.php:55
+msgid "WP Insecure Dependency Scanner: WPIDS_CVE_API_URL must be defined in wp-config.php for the plugin to function."
+msgstr ""
+
+#: admin/ui.php:88
+msgid "Technical Details"
+msgstr ""
+
+#: admin/ui.php:93
+msgid "Business Impact"
+msgstr ""
+
+#: admin/ui.php:99 admin/ui.php:217
+msgid "Vulnerable Dependencies"
+msgstr ""
+
+#: admin/ui.php:100
+msgid "The following vulnerabilities were detected in your plugin dependencies. Automated patching is available in the premium version."
+msgstr ""
+
+#: admin/ui.php:100
+msgid "Learn more"
+msgstr ""
+
+#: admin/ui.php:106
+msgid "Source Code Findings"
+msgstr ""
+
+#: admin/ui.php:107
+msgid "The following security concerns were detected through additional source code analysis."
+msgstr ""
+
+#: admin/ui.php:112
+msgid "Business Impact Summary"
+msgstr ""
+
+#: admin/ui.php:113
+msgid "Vulnerabilities grouped by the type of business risk they pose to your site."
+msgstr ""
+
+#: admin/ui.php:62 admin/ui.php:64 admin/ui.php:165 admin/ui.php:183
+msgid "CVE"
+msgstr ""
+
+#: admin/ui.php:63 admin/ui.php:64 admin/ui.php:166 admin/ui.php:166 admin/ui.php:184 admin/ui.php:184
+msgid "Library"
+msgstr ""
+
+#: admin/ui.php:64 admin/ui.php:64 admin/ui.php:167 admin/ui.php:185
+msgid "Plugin"
+msgstr ""
+
+#: admin/ui.php:65
+msgid "Severity"
+msgstr ""
+
+#: admin/ui.php:66 admin/ui.php:186
+msgid "Risk"
+msgstr ""
+
+#: admin/ui.php:67
+msgid "Type"
+msgstr ""
+
+#: admin/ui.php:68
+msgid "Description"
+msgstr ""
+
+#: admin/ui.php:69
+msgid "File"
+msgstr ""
+
+#: admin/ui.php:80 admin/ui.php:80
+msgid "WP Insecure Dependency Scanner"
+msgstr ""
+
+#: admin/ui.php:82
+msgid "Last scan:"
+msgstr ""
+
+#: admin/ui.php:87
+msgid "Never"
+msgstr ""
+
+#: admin/ui.php:120
+msgid "Patch Log"
+msgstr ""
+
+#: admin/ui.php:170 admin/ui.php:188
+msgid "Date"
+msgstr ""
+
+#: admin/ui.php:171
+msgid "Status"
+msgstr ""
+
+#: admin/ui.php:178
+msgid "No patches have been applied yet."
+msgstr ""
+
+#: admin/ui.php:93
+msgid "Overall Risk:"
+msgstr ""
+
+#: admin/ui.php:93
+msgid "finding(s)"
+msgstr ""
+
+#: admin/ui.php:93
+msgid "No business impact data available. Run a scan to generate a business impact assessment."
+msgstr ""

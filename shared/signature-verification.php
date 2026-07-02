@@ -12,6 +12,7 @@ define( 'WPIDS_SIGNATURE_PUBLIC_KEY', '9wcdRoZGbyaJMbjwhLNBObQt+I0+R2Xavla380rst
  *
  * Returns true on success, WP_Error on failure.
  */
+if ( ! function_exists( 'wpids_verify_response' ) ) {
 function wpids_verify_response( $body, $signature_b64 ) {
     if ( ! function_exists( 'sodium_crypto_sign_verify_detached' ) ) {
         return new WP_Error(
@@ -51,4 +52,5 @@ function wpids_verify_response( $body, $signature_b64 ) {
     }
 
     return true;
+}
 }

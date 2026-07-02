@@ -2,13 +2,15 @@
 
 class SecurityFixVerificationTest extends PHPUnit\Framework\TestCase
 {
-    public function test_build_script_fails_when_premium_api_url_is_unset()
+    public function test_build_script_handles_missing_env_file_gracefully()
     {
         $source = $this->readPath('scripts/build.sh');
 
+        $this->assertStringContainsString('if [ ! -f "$ROOT_DIR/.env" ]; then', $source);
+        $this->assertStringContainsString('SKIPPED (no .env file', $source);
         $this->assertStringContainsString('if [ -z "$WPIDS_PREMIUM_API_URL" ]; then', $source);
         $this->assertStringContainsString('WPIDS_PREMIUM_API_URL must be set in .env for premium build', $source);
-        $this->assertStringContainsString('exit 1', $source);
+        $this->assertStringContainsString('ERROR: Premium build aborted.', $source);
     }
 
     public function test_distignore_excludes_config_php_from_releases()

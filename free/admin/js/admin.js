@@ -2,14 +2,28 @@
     'use strict';
 
     $( function() {
-        var $forms = $( 'form[action*="admin-post.php"]' );
+        var currentView = wpidsL10n.currentView || 'technical';
 
-        $forms.on( 'submit', '.wpids-apply', function() {
-            return confirm( 'Are you sure you want to apply this patch? A full plugin backup will be created before applying.' );
-        } );
+        function switchView( view ) {
+            $( '.wpids-view-panel' ).addClass( 'hidden' );
+            $( '#wpids-view-' + view ).removeClass( 'hidden' );
+            $( '.nav-tab' ).removeClass( 'nav-tab-active' );
+            $( '.nav-tab[data-view="' + view + '"]' ).addClass( 'nav-tab-active' );
+            currentView = view;
 
-        $forms.on( 'submit', 'form:has(.button:not(.wpids-apply))', function() {
-            return confirm( 'Are you sure you want to rollback this patch?' );
+            $.post( ajaxurl, {
+                action: 'wpids_set_view',
+                view: view,
+                _wpnonce: wpidsL10n.nonce
+            } );
+        }
+
+        $( document ).on( 'click', '.wpids-view-tabs .nav-tab', function( e ) {
+            e.preventDefault();
+            var view = $( this ).data( 'view' );
+            if ( view !== currentView ) {
+                switchView( view );
+            }
         } );
     } );
 } )( jQuery );

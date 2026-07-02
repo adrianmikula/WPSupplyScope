@@ -28,10 +28,10 @@ require_once $_tests_dir . '/includes/functions.php';
 
 tests_add_filter('muplugins_loaded', function () {
     require dirname(__DIR__, 2) . '/free/wp-insecure-dependency-scanner.php';
-    require dirname(__DIR__, 2) . '/free/includes/patcher.php';
+    require dirname(__DIR__, 2) . '/premium/includes/patcher.php';
     require dirname(__DIR__, 2) . '/free/includes/manifest.php';
-    require dirname(__DIR__, 2) . '/free/includes/rollback.php';
-    require dirname(__DIR__, 2) . '/free/includes/health-check.php';
+    require dirname(__DIR__, 2) . '/premium/includes/rollback.php';
+    require dirname(__DIR__, 2) . '/premium/includes/health-check.php';
     require dirname(__DIR__, 2) . '/free/includes/cve-client.php';
     require dirname(__DIR__, 2) . '/shared/file-hash.php';
     require dirname(__DIR__, 2) . '/shared/signature-verification.php';

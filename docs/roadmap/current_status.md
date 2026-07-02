@@ -1,6 +1,22 @@
 # Roadmap Current Status
 
-> Generated: 2026-06-27
+> Generated: 2026-07-02
+
+---
+
+## Phase 0: Free Plugin Audit-Only Restructuring
+
+**Status: Complete** (Implemented 2026-07-02)
+
+The free plugin has been restructured into a read-only audit/reporting tool. All patching code
+(apply, rollback, health-check, zip-backup, package-patcher) has been moved from `free/includes/`
+to `premium/includes/`. The premium loader now requires the moved files. The free plugin retains
+only: Composer dependency scanning (`manifest.php`), CVE API client for vulnerability discovery
+(`cve-client.php`), and a read-only admin UI showing vulnerabilities.
+
+The premium module now contains: patcher, rollback, health-check, zip-backup, package-patcher,
+stability-gate, soak-timer, canary, schedule, and telemetry. See
+`00_phase_0_free_audit_only_restructuring.md` for full details.
 
 ---
 
@@ -63,24 +79,15 @@ Using Supabase (PostgreSQL + Edge Functions + RLS) as the initial cloud backend 
 
 ---
 
-## Phase 5: Dual Architecture: Free vs Premium Code Split
-
-**Status: Design Complete — Not Implemented**  
-*Previously listed as Phase 1; reordered here after Phase 4 per 2026-06-27 planning adjustment.*
-
-Foundational architectural constraint. No plugin code has been written against this split yet. The free/premium boundary is defined but not enforced in the current codebase. Defer implementation until after the core patch deployment lifecycle (Phases 1–4) is validated.
-
----
-
-## Phase 6: Auto Plugin CVE Patching (Premium Cron)
+## Phase 5: Auto Plugin CVE Patching (Premium Cron)
 
 **Status: Design Complete — Not Implemented**
 
-No implementation has started. This phase depends on the stable deployment pipeline from Phases 1–5. The design document covers premium cron auto-apply, severity gates, schedule windows, canary %, and soak timers.
+No implementation has started. This phase depends on the stable deployment pipeline from Phases 1–4. The design document covers premium cron auto-apply, severity gates, schedule windows, canary %, and soak timers.
 
 ---
 
-## Phase 7: Patch Validation Testing
+## Phase 6: Patch Validation Testing
 
 **Status: Design Complete — Not Implemented**
 
@@ -92,7 +99,7 @@ CI pipeline wiring (`.github/workflows/ast-validation.yml`, `integration-tests.y
 
 ---
 
-## Phase 8: Theme Patch Support
+## Phase 7: Theme Patch Support
 
 **Status: Design Complete — Not Implemented**
 
@@ -100,7 +107,7 @@ No implementation has started. Extends the patch engine from plugins to themes. 
 
 ---
 
-## Phase 9: Exposure Mapping Scans
+## Phase 8: Exposure Mapping Scans
 
 **Status: Strategic Analysis — Not Implemented**
 
@@ -108,7 +115,7 @@ No implementation has started. This is a competitive positioning and product-str
 
 ---
 
-## Phase 10: CDN Script Inventory & Community Hash Consensus
+## Phase 9: CDN Script Inventory & Community Hash Consensus
 
 **Status: Future Concept — Not Implemented**  
 *Split from previous Phase 10 (Advanced Protections).*
@@ -122,7 +129,7 @@ Requires headless browser fleet and community-scale hash collection infrastructu
 
 ---
 
-## Phase 11: Self-Hiding Plugin Detection & Behavioral Anomaly Detection
+## Phase 10: Self-Hiding Plugin Detection & Behavioral Anomaly Detection
 
 **Status: Future Concept — Not Implemented**  
 *Split from previous Phase 10 (Advanced Protections).*
@@ -134,7 +141,7 @@ No implementation has started. Addresses detection of novel WordPress compromise
 
 ---
 
-## Phase 12: Ownership Transfer Monitoring, IOC Signatures & Blast-Radius Analysis
+## Phase 11: Ownership Transfer Monitoring, IOC Signatures & Blast-Radius Analysis
 
 **Status: Future Concept — Not Implemented**  
 *Split from previous Phase 10 (Advanced Protections).*

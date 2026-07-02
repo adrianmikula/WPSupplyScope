@@ -7,3 +7,98 @@
     display: block;
     margin-top: 2px;
 }
+
+/* View tabs */
+.wpids-view-tabs .dashicons {
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    vertical-align: middle;
+    margin-right: 4px;
+}
+
+.wpids-view-panel.hidden {
+    display: none;
+}
+
+/* Business impact */
+.wpids-impact-summary {
+    margin: 16px 0;
+}
+
+.wpids-impact-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.wpids-risk-critical {
+    background: #fcf0f1;
+    border-left: 4px solid #d63638;
+}
+
+.wpids-risk-high {
+    background: #fef8ee;
+    border-left: 4px solid #f0ad4e;
+}
+
+.wpids-risk-medium {
+    background: #fef8ee;
+    border-left: 4px solid #f0ad4e;
+}
+
+.wpids-risk-low {
+    background: #f0f6f0;
+    border-left: 4px solid #46b450;
+}
+
+.wpids-risk-label {
+    color: #666;
+}
+
+.wpids-risk-value {
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 16px;
+}
+
+.wpids-impact-category {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+.wpids-cat-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.wpids-cat-header .dashicons {
+    width: 24px;
+    height: 24px;
+    font-size: 24px;
+    color: #2271b1;
+}
+
+.wpids-cat-header strong {
+    font-size: 15px;
+}
+
+.wpids-cat-count {
+    margin-left: auto;
+    color: #777;
+    font-size: 12px;
+}
+
+.wpids-cat-description {
+    color: #555;
+    margin: 4px 0 12px;
+    padding-left: 32px;
+}

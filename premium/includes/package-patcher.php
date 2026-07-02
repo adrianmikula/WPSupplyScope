@@ -331,7 +331,7 @@ class WPIDS_Package_Patcher {
         return $zip_path;
     }
 
-    private function restore_package_archive( string $plugin_slug, string $package_name, string $target_dir ): bool {
+    public function restore_package_archive( string $plugin_slug, string $package_name, string $target_dir ): bool {
         $archive_path = $this->rollback->get_package_archive( $plugin_slug, $package_name );
         if ( ! $archive_path || ! file_exists( $archive_path ) ) {
             return false;
