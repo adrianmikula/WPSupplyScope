@@ -21,3 +21,5 @@ Priority order: High → Medium within each file.
 | TD-11 | No CI/CD pipeline or automated release process | 🔴 Critical | Cat 9/15 | `chain-amplifier` | Pending |
 | TD-12 | Codacy MCP instructions lack security guardrails | 🟠 High | Cat 17 | `full-chain-enabler` | Pending |
 | TD-13 | No WordPress-specific CVE database integration | 🔴 Critical | Cat 8 | `full-chain-enabler` | Pending |
+| TD-14 | Synchronous API calls block main request thread | 🟡 Medium | Cat 22 | `chain-amplifier` | Pending |
+| TD-15 | No queue management for batch operations | 🟡 Medium | Cat 22 | `chain-amplifier` | Pending |

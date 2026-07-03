@@ -98,6 +98,168 @@ class CveClientTest extends PHPUnit\Framework\TestCase
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
+    public function test_osv_response_includes_cve_published_and_fixed_version()
+    {
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'headers'  => [],
+            'body'     => json_encode([
+                'results' => [
+                    [
+                        'vulns' => [
+                            [
+                                'id'        => 'CVE-2024-0003',
+                                'published' => '2024-06-01T12:00:00Z',
+                                'summary'   => 'RCE in acme/lib',
+                                'affected'  => [
+                                    [
+                                        'package' => [
+                                            'name'      => 'acme/lib',
+                                            'ecosystem' => 'Packagist',
+                                        ],
+                                        'ranges' => [
+                                            [
+                                                'type'   => 'ECOSYSTEM',
+                                                'events' => [
+                                                    ['introduced' => '1.0.0'],
+                                                    ['fixed'      => '1.2.3'],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                                'database_specific' => [
+                                    'severity' => 'CRITICAL',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        Functions\when('is_wp_error')->alias(function ($v) {
+            return $v instanceof WP_Error;
+        });
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $result = $client->fetch_patches([
+            ['name' => 'acme/lib', 'version' => '1.1.0', 'plugin' => 'acme/acme.php'],
+        ]);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('2024-06-01T12:00:00Z', $result[0]['cve_published']);
+        $this->assertSame('1.2.3', $result[0]['fixed_version']);
+    }
+
+    public function test_osv_response_missing_affected_still_returns_patch_with_empty_fixed_version()
+    {
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'headers'  => [],
+            'body'     => json_encode([
+                'results' => [
+                    [
+                        'vulns' => [
+                            [
+                                'id'        => 'CVE-2024-0004',
+                                'published' => '2024-07-01T00:00:00Z',
+                                'summary'   => 'XSS in test/lib',
+                                'database_specific' => [
+                                    'severity' => 'MEDIUM',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        Functions\when('is_wp_error')->alias(function ($v) {
+            return $v instanceof WP_Error;
+        });
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $result = $client->fetch_patches([
+            ['name' => 'test/lib', 'version' => '2.0.0', 'plugin' => 'test/test.php'],
+        ]);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('2024-07-01T00:00:00Z', $result[0]['cve_published']);
+        $this->assertSame('', $result[0]['fixed_version']);
+    }
+
+    public function test_osv_response_missing_published_returns_empty_cve_published()
+    {
+        Functions\when('wp_remote_post')->justReturn([
+            'response' => ['code' => 200],
+            'headers'  => [],
+            'body'     => json_encode([
+                'results' => [
+                    [
+                        'vulns' => [
+                            [
+                                'id'      => 'CVE-2024-0005',
+                                'summary' => 'SQLI in acme/db',
+                                'affected' => [
+                                    [
+                                        'package' => [
+                                            'name'      => 'acme/db',
+                                            'ecosystem' => 'Packagist',
+                                        ],
+                                        'ranges' => [
+                                            [
+                                                'type'   => 'ECOSYSTEM',
+                                                'events' => [
+                                                    ['introduced' => '0'],
+                                                    ['fixed'      => '3.0.1'],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                                'database_specific' => [
+                                    'severity' => 'HIGH',
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+        Functions\when('is_wp_error')->alias(function ($v) {
+            return $v instanceof WP_Error;
+        });
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(function ($r) {
+            return $r['body'];
+        });
+        Functions\when('wp_json_encode')->alias(function ($data) {
+            return json_encode($data);
+        });
+
+        $client = new WPIDS_CVE_Client();
+        $result = $client->fetch_patches([
+            ['name' => 'acme/db', 'version' => '3.0.0', 'plugin' => 'acme/db.php'],
+        ]);
+
+        $this->assertCount(1, $result);
+        $this->assertSame('', $result[0]['cve_published']);
+        $this->assertSame('3.0.1', $result[0]['fixed_version']);
+    }
+
     public function test_osv_handles_missing_cve_id_by_using_vuln_id()
     {
         Functions\when('wp_remote_post')->justReturn([
