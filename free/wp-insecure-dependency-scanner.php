@@ -30,6 +30,7 @@ require_once WPIDS_SHARED_DIR . 'signature-verification.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
+require_once WPIDS_PLUGIN_DIR . 'includes/js-scanner.php';
 require_once WPIDS_PLUGIN_DIR . 'admin/ui.php';
 
 function wpids_init() {
@@ -62,35 +63,244 @@ function wpids_default_view() {
 }
 
 function wpids_do_discovery() {
-    $manifest   = new WPIDS_Manifest();
-    $cve_client = new WPIDS_CVE_Client();
-    $classifier = new WPIDS_Impact_Classifier();
+    $start       = microtime( true );
+    $start_mem   = memory_get_usage( true );
+    $manifest    = new WPIDS_Manifest();
+    $cve_client  = new WPIDS_CVE_Client();
+    $classifier  = new WPIDS_Impact_Classifier();
 
-    $packages = $manifest->get_packages();
-    if ( empty( $packages ) ) {
-        return;
-    }
+    $log_entry = array(
+        'timestamp'          => time(),
+        'duration'           => 0,
+        'step_timing'        => array(),
+        'memory_peak'        => 0,
+        'env'                => array(),
+        'plugins'            => array(),
+        'packages'           => array(),
+        'packages_by_plugin' => array(),
+        'osv_queries'        => 0,
+        'osv_results'        => 0,
+        'osv_request'        => '',
+        'osv_response'       => '',
+        'classification'     => array(),
+        'vulnerabilities'    => 0,
+        'source_findings'    => 0,
+        'source_scan_detail' => array(),
+        'errors'             => array(),
+    );
 
-    $patches = $cve_client->fetch_patches( $packages );
-    if ( is_wp_error( $patches ) || empty( $patches ) ) {
-        return;
-    }
+    $log_entry['env']['php_version']    = PHP_VERSION;
+    $log_entry['env']['wp_version']     = function_exists( 'get_bloginfo' ) ? get_bloginfo( 'version' ) : 'unknown';
+    $log_entry['env']['memory_limit']   = ini_get( 'memory_limit' );
+    $log_entry['env']['max_exec_time']  = ini_get( 'max_execution_time' );
+    $log_entry['env']['plugins_loaded'] = count( wpids_get_active_plugins() );
 
-    $classified = $classifier->classify_patches( $patches );
-
-    $source_findings = array();
-    $plugins         = wpids_get_active_plugins();
-    foreach ( $plugins as $plugin ) {
-        $source_findings = array_merge(
-            $source_findings,
-            $classifier->classify_source_findings( $plugin['dir'], dirname( $plugin['file'] ) )
+    $t0 = microtime( true );
+    $plugins = wpids_get_active_plugins();
+    foreach ( $plugins as $p ) {
+        $log_entry['plugins'][ $p['file'] ] = array(
+            'name'            => $p['name'],
+            'status'          => 'green',
+            'errors'          => array(),
+            'vulnerabilities' => 0,
+            'has_composer'    => false,
+            'composer_file'   => '',
         );
     }
 
+    $packages = $manifest->get_packages();
+    $log_entry['step_timing']['get_plugins_and_manifest'] = round( microtime( true ) - $t0, 4 );
+
+    if ( empty( $packages ) ) {
+        $log_entry['errors'][] = 'No Composer dependencies found in any active plugin.';
+        $log_entry['step_timing']['total'] = round( microtime( true ) - $start, 4 );
+        $log_entry['duration']             = microtime( true ) - $start;
+        $log_entry['memory_peak']          = memory_get_peak_usage( true );
+        wpids_save_scan_log( $log_entry );
+        return new WP_Error( 'no_packages', __( 'No Composer dependencies found in any active plugin.', 'wp-insecure-dependency-scanner' ) );
+    }
+
+    $packages_by_plugin = array();
+    foreach ( $packages as $pkg ) {
+        $plugin = $pkg['plugin'];
+        $packages_by_plugin[ $plugin ][] = $pkg;
+        $log_entry['packages'][] = $pkg['name'] . '@' . $pkg['version'] . ' (' . $plugin . ')';
+        if ( isset( $log_entry['plugins'][ $plugin ] ) ) {
+            $log_entry['plugins'][ $plugin ]['has_composer']  = true;
+            $log_entry['plugins'][ $plugin ]['composer_file'] = isset( $pkg['source_file'] ) ? $pkg['source_file'] : 'vendor/composer/installed.json';
+        }
+    }
+    $log_entry['packages_by_plugin'] = $packages_by_plugin;
+
+    foreach ( $log_entry['plugins'] as $file => &$pl ) {
+        $has_pkg = false;
+        foreach ( $packages as $pkg ) {
+            if ( $pkg['plugin'] === $file ) {
+                $has_pkg = true;
+                break;
+            }
+        }
+        $pl['has_composer'] = $has_pkg;
+    }
+    unset( $pl );
+
+    $t1 = microtime( true );
+    $patches = $cve_client->fetch_patches( $packages );
+    $log_entry['step_timing']['osv_query'] = round( microtime( true ) - $t1, 4 );
+
+    $log_entry['osv_queries'] = count( $packages );
+
+    $osv_queries_body = array();
+    foreach ( $packages as $pkg ) {
+        $osv_queries_body[] = array(
+            'package' => array( 'name' => $pkg['name'], 'ecosystem' => 'Packagist' ),
+            'version' => isset( $pkg['version'] ) ? preg_replace( '/^(\d+\.\d+\.\d+).*$/', '$1', $pkg['version'] ) : null,
+        );
+    }
+    $log_entry['osv_request'] = wp_json_encode( array( 'queries' => $osv_queries_body ) );
+
+    if ( is_wp_error( $patches ) ) {
+        $log_entry['errors'][] = 'OSV.dev error: ' . $patches->get_error_message();
+        foreach ( $log_entry['plugins'] as &$pl ) {
+            $pl['status'] = 'yellow';
+        }
+        unset( $pl );
+        $log_entry['step_timing']['total'] = round( microtime( true ) - $start, 4 );
+        $log_entry['duration']             = microtime( true ) - $start;
+        $log_entry['memory_peak']          = memory_get_peak_usage( true );
+        wpids_save_scan_log( $log_entry );
+        return $patches;
+    }
+
+    $log_entry['osv_results'] = count( $patches );
+
+    $osv_response_by_package = array();
+    foreach ( $patches as $patch ) {
+        $lib = isset( $patch['library'] ) ? $patch['library'] : 'unknown';
+        $cve = isset( $patch['cve_id'] ) ? $patch['cve_id'] : 'unknown';
+        $sev = isset( $patch['severity'] ) ? $patch['severity'] : 'unknown';
+        $osv_response_by_package[ $lib ][] = $cve . ' (' . $sev . ')';
+    }
+    $log_entry['osv_response'] = $osv_response_by_package;
+
+    $t2 = microtime( true );
+    $classified = $classifier->classify_patches( $patches );
+    $log_entry['step_timing']['classification'] = round( microtime( true ) - $t2, 4 );
+
+    $classification_detail = array();
+    foreach ( $classified as $patch ) {
+        $cve     = isset( $patch['cve_id'] ) ? $patch['cve_id'] : 'unknown';
+        $lib     = isset( $patch['library'] ) ? $patch['library'] : 'unknown';
+        $plugin  = isset( $patch['plugin'] ) ? $patch['plugin'] : 'unknown';
+        $sev     = isset( $patch['severity'] ) ? $patch['severity'] : 'unknown';
+        $bi      = isset( $patch['business_impact'] ) ? $patch['business_impact'] : array();
+        $cat     = isset( $bi['top_category'] ) ? $bi['top_category'] : 'unknown';
+        $risk    = isset( $bi['risk'] ) ? $bi['risk'] : 'unknown';
+        $classification_detail[] = $cve . ' | ' . $lib . ' | ' . $plugin . ' | sev=' . $sev . ' | cat=' . $cat . ' | risk=' . $risk;
+    }
+    $log_entry['classification'] = $classification_detail;
+
+    foreach ( $classified as $patch ) {
+        $plugin = isset( $patch['plugin'] ) ? $patch['plugin'] : '';
+        if ( ! isset( $log_entry['plugins'][ $plugin ] ) ) {
+            continue;
+        }
+        $log_entry['plugins'][ $plugin ]['vulnerabilities']++;
+        $severity = isset( $patch['severity'] ) ? $patch['severity'] : 'medium';
+        if ( $severity === 'critical' || $severity === 'high' ) {
+            $log_entry['plugins'][ $plugin ]['status'] = 'red';
+        } elseif ( $log_entry['plugins'][ $plugin ]['status'] !== 'red' ) {
+            $log_entry['plugins'][ $plugin ]['status'] = 'yellow';
+        }
+    }
+
+    $t3 = microtime( true );
+    $source_findings = array();
+    foreach ( $plugins as $plugin ) {
+        $plugin_dir = $plugin['dir'];
+        $plugin_slug = dirname( $plugin['file'] );
+        $findings = $classifier->classify_source_findings( $plugin_dir, $plugin_slug );
+        $source_findings = array_merge( $source_findings, $findings );
+        $log_entry['source_scan_detail'][ $plugin['file'] ] = array(
+            'name'     => $plugin['name'],
+            'dir'      => $plugin_dir,
+            'findings' => array(),
+        );
+        foreach ( $findings as $f ) {
+            $log_entry['source_scan_detail'][ $plugin['file'] ]['findings'][] = array(
+                'label' => isset( $f['label'] ) ? $f['label'] : '',
+                'file'  => isset( $f['file'] ) ? $f['file'] : '',
+                'risk'  => isset( $f['risk'] ) ? $f['risk'] : '',
+            );
+        }
+    }
+    $log_entry['step_timing']['source_scan'] = round( microtime( true ) - $t3, 4 );
+
+    $t4 = microtime( true );
+    $js_scanner = new WPIDS_JS_Scanner();
+    $js_findings = array();
+    foreach ( $plugins as $plugin ) {
+        $plugin_dir = $plugin['dir'];
+        $plugin_slug = dirname( $plugin['file'] );
+        $js_findings = array_merge( $js_findings, $js_scanner->scan_plugin( $plugin_dir, $plugin_slug ) );
+        $log_entry['js_scan_detail'][ $plugin['file'] ] = array(
+            'name'     => $plugin['name'],
+            'dir'      => $plugin_dir,
+            'findings' => array(),
+        );
+        foreach ( $js_scanner->get_libraries() as $lib_key => $lib ) {
+            if ( $lib['plugin'] === $plugin_slug ) {
+                $log_entry['js_scan_detail'][ $plugin['file'] ]['libraries'][] = $lib['name'] . '@' . $lib['version'];
+            }
+        }
+        foreach ( $js_findings as $f ) {
+            if ( isset( $f['plugin'] ) && $f['plugin'] === $plugin_slug ) {
+                $log_entry['js_scan_detail'][ $plugin['file'] ]['findings'][] = array(
+                    'label'   => isset( $f['label'] ) ? $f['label'] : '',
+                    'library' => isset( $f['library'] ) ? $f['library'] : '',
+                    'version' => isset( $f['version'] ) ? $f['version'] : '',
+                    'cve'     => isset( $f['cve_id'] ) ? $f['cve_id'] : '',
+                    'risk'    => isset( $f['risk'] ) ? $f['risk'] : '',
+                );
+            }
+        }
+    }
+    $log_entry['step_timing']['js_scan'] = round( microtime( true ) - $t4, 4 );
+
+    $log_entry['vulnerabilities'] = count( $classified );
+    $log_entry['source_findings'] = count( $source_findings );
+    $log_entry['js_findings']     = $js_findings;
+    $log_entry['js_libraries']    = $js_scanner->get_libraries();
+    $log_entry['js_vulnerabilities'] = count( $js_findings );
+
     update_option( 'wpids_available_patches', $classified );
     update_option( 'wpids_source_findings', $source_findings );
+    update_option( 'wpids_js_findings', $js_findings );
     update_option( 'wpids_last_run', time() );
+
+    $count = count( $classified );
+    $log_entry['step_timing']['total'] = round( microtime( true ) - $start, 4 );
+    $log_entry['duration']             = microtime( true ) - $start;
+    $log_entry['memory_peak']          = memory_get_peak_usage( true );
+    wpids_save_scan_log( $log_entry );
+
+    if ( $count === 0 ) {
+        return new WP_Error(
+            'no_vulnerabilities',
+            __( 'Scan complete. No vulnerabilities found.', 'wp-insecure-dependency-scanner' )
+        );
+    }
+
+    return array(
+        'patches_count' => $count,
+        'source_count'  => count( $source_findings ),
+    );
 }
 add_action( 'wpids_hourly_discovery', 'wpids_do_discovery' );
 
-
+function wpids_save_scan_log( array $entry ) {
+    $logs   = get_option( 'wpids_scan_log', array() );
+    $logs[] = $entry;
+    $logs   = array_slice( $logs, -10 );
+    update_option( 'wpids_scan_log', $logs );
+}

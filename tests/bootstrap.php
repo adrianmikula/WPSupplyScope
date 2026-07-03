@@ -47,5 +47,6 @@ require_once dirname( __DIR__ ) . '/premium/includes/patcher.php';
 require_once dirname( __DIR__ ) . '/premium/includes/package-patcher.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
 require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
+require_once WPIDS_PLUGIN_DIR . 'includes/js-scanner.php';
 require_once dirname( __DIR__ ) . '/premium/stability-gate.php';
 require_once __DIR__ . '/../scripts/lib/diff.php';

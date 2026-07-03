@@ -240,6 +240,92 @@ All action refs must be pinned to full SHAs. Enable branch protection on `main` 
 
 ---
 
+## TD-13: No WordPress-Specific CVE Database Integration
+
+**Severity:** 🔴 Critical | **Category:** Cat 8 — Vulnerability Detection Gap | **Chain:** Full-chain-enabler
+
+### Description
+
+The scanner has zero integration with WordPress-specific vulnerability databases (WPScan, Patchstack, Wordfence Threat Intelligence, NVD with WP plugin CPE mappings). All CVE lookup goes through OSV.dev, which only supports language ecosystems (`Packagist`, `npm`, `PyPI`, etc.) — not WordPress plugin slugs.
+
+This means the scanner **cannot detect the most common class of WordPress vulnerabilities**: logic flaws in plugins (XSS, privilege escalation, auth bypass, CSRF, insufficient sanitization, shortcode injection, etc.) that are neither Composer dependency issues nor dangerous-function patterns.
+
+### How Detection Currently Works (and Where It Fails)
+
+| Method | Ecosystem | What It Finds | Covers Plugin Logic Flaws? |
+|--------|-----------|---------------|---------------------------|
+| Composer deps → OSV.dev (`cve-client.php:89`) | `Packagist` | CVEs in Composer packages inside `vendor/` dirs | ❌ Only if plugin ships Composer deps with known vulns |
+| PHP source scan (`impact-classifier.php` — `WPIDS_Source_Scanner`) | — | Dangerous functions (`eval`, `assert`, `exec`, `create_function`) | ❌ Incidental; logic flaws rarely involve dangerous functions |
+| JS library scan → OSV.dev (`js-scanner.php:182`) | `npm` | CVEs in versioned JS libraries from headers/source maps | ❌ JS lib CVEs, not WordPress plugin CVEs |
+| Plugin slug + version → CVE database | — | ❌ **Does not exist** | ❌ |
+
+### Concrete Examples of Missed Detections
+
+| Plugin | CVE | Type | Why Scanner Misses It |
+|--------|-----|------|-----------------------|
+| Kirki Customizer Framework | CVE-2026-8206 | Privilege escalation logic flaw | No Composer deps, no dangerous functions |
+| LatePoint | 2 unpatched CVEs | XSS + auth bypass | No Composer deps, no dangerous functions |
+| Ultimate WooCommerce Auction Pro | CVE-2026-4259 | Reflected XSS (unescaped output) | No Composer deps, `echo` is not a flagged function |
+| Download Manager | CVE-2026-13733 | Shortcode XSS (`wp_kses_post` bypass) | Logic flaw in shortcode handling, not a function-call pattern |
+| Everest Forms | CVE-2026-3300 | Pro-version only | Not detected (but also wouldn't be caught by any method — version check irrelevant) |
+
+### Why OSV.dev Is Insufficient
+
+OSV.dev's `QueryBatch` endpoint expects an `ecosystem` field from a fixed set of package ecosystems. WordPress plugins are not one of them. The query at `cve-client.php:89` hardcodes `'ecosystem' => 'Packagist'`, meaning:
+
+- Only packages listed on Packagist.org (Composer packages) are queried
+- A plugin's WordPress.org slug (e.g., `kirki`, `download-manager`) is never sent to any vulnerability database
+- Even if the plugin has a `vendor/` dir with Composer packages, only the Composer packages get checked — not the plugin itself
+
+### Recommended Fix
+
+**Short-term:** Add integration with a free WordPress vulnerability database API. Options:
+
+1. **[WPScan API](https://wpscan.com/api)** — Free tier available; accepts `(plugin_slug, version)` pairs and returns known vulnerabilities. Requires API token.
+2. **[NVD API](https://nvd.nist.gov/developers)** — Free; requires mapping plugin slugs to CPE names (maintenance burden).
+3. **Patchstack API** — Commercial; requires paid plan.
+
+**Implementation sketch:**
+
+```php
+class WPIDS_WP_Vuln_DB {
+    private $api_url = 'https://wpscan.com/api/v3/plugins/';
+    private $api_token;
+
+    public function check_plugin( $slug, $version ) {
+        $response = wp_remote_get( $this->api_url . $slug, [
+            'headers' => [ 'Authorization' => 'Token token=' . $this->api_token ],
+        ] );
+        // Parse response, match version against vulnerable ranges
+        // Return array of CVEs affecting this version
+    }
+}
+```
+
+Integration point: call this in `wpids_do_discovery()` (`free/wp-insecure-dependency-scanner.php:65-298`) after enumerating active plugins (line 99-109), alongside the existing Composer and JS scans.
+
+**Long-term:** Build a curated WordPress vulnerability database (as the `security_patches` table in `sql/supabase-schema.sql` already partially supports) and populate it from:
+- WPScan API polling
+- NVD CVE feed filtering on WordPress CPEs (`cpe:2.3:a:*plugin_slug*:*:*:*:*:*:wordpress:*:*`)
+- Manual curation via the Supabase admin UI
+- Community-contributed vulnerability reports
+
+Then, the free tier can use WPScan API, and the premium tier can use the curated database with the existing Ed25519-signed response flow.
+
+### Affected Files
+
+| File | Line | Issue |
+|------|------|-------|
+| `free/includes/cve-client.php` | 89 | Hardcoded `ecosystem => 'Packagist'` — never queries WP plugin vulns |
+| `free/includes/cve-client.php` | 78-136 | `query_osv()` only handles OSV ecosystems |
+| `free/wp-insecure-dependency-scanner.php` | 99-109 | Plugin enumeration produces slugs but they're never sent to a WP vuln DB |
+| `free/wp-insecure-dependency-scanner.php` | 111-148 | Manifest/CVE pipeline only covers Composer packages |
+| `sql/supabase-schema.sql` | 5-26 | `security_patches` table maps by `library_name` — could be extended for WP plugin slugs |
+
+**Reference:** WPScan API docs at `https://wpscan.com/api`, NVD CVE API at `https://services.nvd.nist.gov/rest/json/cves/2.0`
+
+---
+
 ## TD-12: Codacy MCP Instructions Lack Security Guardrails
 
 **Severity:** 🟠 High | **Category:** Cat 17 — LLM/MCP Guardrails | **Chain:** Full-chain-enabler

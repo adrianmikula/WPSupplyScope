@@ -20,6 +20,23 @@ stability-gate, soak-timer, canary, schedule, and telemetry. See
 
 ---
 
+## Phase 0b: AST-Based Vulnerability Scanning for WordPress Plugins
+
+**Status: Not Started**
+
+Adds AST-level taint analysis to replace the current grep-based `WPIDS_Source_Scanner`.
+Detects XSS, SQLi, CSRF, privilege escalation, auth bypass, IDOR, and RCE by tracing
+untrusted user input (`$_GET`, `$_POST`) through plugin source code to dangerous sinks
+(`echo`, `$wpdb->query()`, `eval`) without sanitization.
+
+Closes the fundamental detection gap where CVE-database lookups and function-name grepping
+miss logic-flaw vulnerabilities — the category that every test plugin (Kirki, LatePoint,
+Ultimate WooCommerce Auction Pro, Download Manager) fell into.
+
+See `00_phase_0b_ast_scanning.md` for full details.
+
+---
+
 ## Phase 1: Cloud Backend & Patch Authorship Pipeline
 
 **Status: In Progress — Supabase as primary backend, complex backend deferred**

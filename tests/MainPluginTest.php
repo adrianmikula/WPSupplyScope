@@ -110,6 +110,9 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
     public function test_wpids_do_discovery_returns_early_on_empty_packages()
     {
         Functions\when('wpids_get_active_plugins')->justReturn([]);
+        Functions\when('__')->alias(function ($text) {
+            return $text;
+        });
 
         wpids_do_discovery();
 
@@ -124,24 +127,33 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
 
-        $expected_body = json_encode([
-            'patches' => [
-                ['patch_id' => 'CVE-2024-TEST', 'cve_id' => 'CVE-2024-TEST', 'library' => 'test/lib', 'plugin' => 'sample-plugin/sample-plugin.php', 'files' => []],
+        $osv_body = json_encode([
+            'results' => [
+                [
+                    'vulns' => [
+                        [
+                            'id'      => 'CVE-2024-TEST',
+                            'summary' => 'Test vulnerability in test/lib',
+                            'aliases' => ['CVE-2024-TEST'],
+                            'database_specific' => [
+                                'severity' => 'HIGH',
+                            ],
+                        ],
+                    ],
+                ],
             ],
         ]);
         Functions\when('wp_remote_post')->justReturn([
             'response' => ['code' => 200],
-            'headers' => ['x-signature-ed25519' => 'test-sig'],
-            'body' => $expected_body,
+            'headers'  => [],
+            'body'     => $osv_body,
         ]);
         Functions\when('is_wp_error')->alias(function ($v) {
             return $v instanceof WP_Error;
         });
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
-        Functions\when('wp_remote_retrieve_headers')->justReturn(['x-signature-ed25519' => 'test-sig']);
-        Functions\when('wp_remote_retrieve_body')->justReturn($expected_body);
-        Functions\when('wp_json_encode')->justReturn($expected_body);
-        Functions\when('wpids_verify_response')->justReturn(true);
+        Functions\when('wp_remote_retrieve_body')->justReturn($osv_body);
+        Functions\when('wp_json_encode')->justReturn($osv_body);
 
         wpids_do_discovery();
 

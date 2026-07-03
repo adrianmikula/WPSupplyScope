@@ -33,7 +33,7 @@ add_action( 'init', 'wpids_premium_init', 5 );
 function wpids_premium_do_patch_check() {
     $manifest   = new WPIDS_Manifest();
     $cve_client = new WPIDS_CVE_Client();
-    $patcher    = new WPIDS_Patcher( true );
+    $patcher    = new WPIDS_Patcher( true, null, defined( 'WPIDS_PREMIUM_API_URL' ) ? WPIDS_PREMIUM_API_URL : null );
 
     $packages = $manifest->get_packages();
     if ( empty( $packages ) ) {
@@ -69,7 +69,7 @@ function wpids_premium_do_patch_check() {
             continue;
         }
 
-        $patcher = new WPIDS_Patcher( $isTrial );
+        $patcher = new WPIDS_Patcher( $isTrial, null, defined( 'WPIDS_PREMIUM_API_URL' ) ? WPIDS_PREMIUM_API_URL : null );
         $result  = $patcher->apply_single_patch( $patch );
 
         do_action(

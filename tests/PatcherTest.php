@@ -340,7 +340,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('file_put_contents')->justReturn(strlen('post-patch content'));
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new WPIDS_Patcher( false, null, 'https://custom-api.example.com' );
         $patcher->run();
 
         $log = $this->option_store['wpids_patch_log'];

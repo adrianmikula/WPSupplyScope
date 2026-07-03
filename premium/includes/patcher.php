@@ -12,9 +12,9 @@ class WPIDS_Patcher {
     private $log;
     private $is_trial;
 
-    public function __construct( $is_trial = false, $package_patcher = null ) {
+    public function __construct( $is_trial = false, $package_patcher = null, $api_url = null ) {
         $this->manifest     = new WPIDS_Manifest();
-        $this->cve_client   = new WPIDS_CVE_Client();
+        $this->cve_client   = new WPIDS_CVE_Client( $api_url );
         $this->rollback     = new WPIDS_Rollback();
         $this->health_check = new WPIDS_Health_Check();
         $this->zip_backup   = new WPIDS_ZipBackup();

@@ -20,3 +20,4 @@ Priority order: High → Medium within each file.
 | TD-10 | Identifiable User-Agent in health check traffic | 🟡 Medium | Cat 18 | `enables-next-step` | Pending |
 | TD-11 | No CI/CD pipeline or automated release process | 🔴 Critical | Cat 9/15 | `chain-amplifier` | Pending |
 | TD-12 | Codacy MCP instructions lack security guardrails | 🟠 High | Cat 17 | `full-chain-enabler` | Pending |
+| TD-13 | No WordPress-specific CVE database integration | 🔴 Critical | Cat 8 | `full-chain-enabler` | Pending |

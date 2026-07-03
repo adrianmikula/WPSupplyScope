@@ -23,34 +23,39 @@ class AdminTest extends PHPUnit\Framework\TestCase
         Functions\when('add_action')->alias(function ($hook, $cb) use (&$hooks) {
             $hooks[] = ['hook' => $hook, 'cb' => $cb];
         });
-        Functions\when('add_management_page')->justReturn('');
+        Functions\when('add_submenu_page')->justReturn('');
 
         new WPIDS_Admin();
 
-        $this->assertCount(3, $hooks);
+        $this->assertCount(5, $hooks);
         $this->assertSame('admin_menu', $hooks[0]['hook']);
         $this->assertSame('admin_enqueue_scripts', $hooks[1]['hook']);
         $this->assertSame('wp_ajax_wpids_set_view', $hooks[2]['hook']);
+        $this->assertSame('wp_ajax_wpids_scan_plugin', $hooks[3]['hook']);
+        $this->assertSame('admin_notices', $hooks[4]['hook']);
     }
 
-    public function test_add_menu_page_registers_tools_page()
+    public function test_add_menu_page_registers_plugins_submenu()
     {
         $captured = null;
         Functions\when('add_action')->alias(function ($hook, $cb) {
         });
+        Functions\when('add_filter')->alias(function ($hook, $cb) {
+        });
         Functions\when('__')->alias(function ($text) {
             return $text;
         });
-        Functions\when('add_management_page')->alias(function ($title, $menu, $cap, $slug) use (&$captured) {
-            $captured = compact('title', 'menu', 'cap', 'slug');
+        Functions\when('add_submenu_page')->alias(function ($parent, $title, $menu, $cap, $slug) use (&$captured) {
+            $captured = compact('parent', 'title', 'menu', 'cap', 'slug');
         });
 
         $admin = new WPIDS_Admin();
         $admin->add_menu_page();
 
         $this->assertNotNull($captured);
-        $this->assertSame('Dependency Scanner', $captured['title']);
-        $this->assertSame('Dep Scanner', $captured['menu']);
+        $this->assertSame('plugins.php', $captured['parent']);
+        $this->assertSame('Scan Plugin Vulnerabilities', $captured['title']);
+        $this->assertSame('Scan Plugin Vulnerabilities', $captured['menu']);
         $this->assertSame('manage_options', $captured['cap']);
         $this->assertSame('wp-insecure-dependency-scanner', $captured['slug']);
     }
@@ -59,7 +64,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('add_action')->alias(function ($hook, $cb) {
         });
-        Functions\when('add_management_page')->justReturn('');
+        Functions\when('add_submenu_page')->justReturn('');
 
         $admin = new WPIDS_Admin();
 
@@ -80,7 +85,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('add_action')->alias(function ($hook, $cb) {
         });
-        Functions\when('add_management_page')->justReturn('');
+        Functions\when('add_submenu_page')->justReturn('');
 
         $admin = new WPIDS_Admin();
 
@@ -101,12 +106,33 @@ class AdminTest extends PHPUnit\Framework\TestCase
         Functions\when('get_current_user_id')->justReturn(1);
         Functions\when('wp_create_nonce')->justReturn('test_nonce');
 
-        $admin->enqueue_assets('tools_page_wp-insecure-dependency-scanner');
+        $admin->enqueue_assets('plugins_page_wp-insecure-dependency-scanner');
 
         $this->assertCount(2, $enqueued);
         $this->assertSame('style:wpids-admin', $enqueued[0]);
         $this->assertSame('script:wpids-admin', $enqueued[1]);
     }
 
+    public function test_add_plugin_scan_link_only_for_own_plugin()
+    {
+        Functions\when('add_action')->alias(function ($hook, $cb) {
+        });
+        Functions\when('add_submenu_page')->justReturn('');
+        Functions\when('plugin_basename')->alias(function ($file) {
+            return 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php';
+        });
+        Functions\when('admin_url')->justReturn('/wp-admin/');
+        Functions\when('esc_html__')->alias(function ($text) {
+            return $text;
+        });
 
+        $admin = new WPIDS_Admin();
+
+        $actions = $admin->add_plugin_scan_link( array(), 'some-other-plugin/plugin.php' );
+        $this->assertArrayNotHasKey( 'wpids_scan', $actions );
+
+        $actions = $admin->add_plugin_scan_link( array(), 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php' );
+        $this->assertArrayHasKey( 'wpids_scan', $actions );
+        $this->assertStringContainsString( 'Scan', $actions['wpids_scan'] );
+    }
 }

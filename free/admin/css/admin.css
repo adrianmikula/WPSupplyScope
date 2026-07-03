@@ -1,8 +1,8 @@
-.tools_page_wp-insecure-dependency-scanner .wp-list-table .button-small {
+.plugins_page_wp-insecure-dependency-scanner .wp-list-table .button-small {
     margin: 0;
 }
 
-.tools_page_wp-insecure-dependency-scanner small {
+.plugins_page_wp-insecure-dependency-scanner small {
     color: #777;
     display: block;
     margin-top: 2px;
@@ -101,4 +101,132 @@
     color: #555;
     margin: 4px 0 12px;
     padding-left: 32px;
+}
+
+/* Scan button */
+.wpids-scan-now {
+    margin-left: 12px !important;
+    vertical-align: middle;
+}
+
+.wpids-scan-now .dashicons {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    vertical-align: middle;
+    margin-right: 2px;
+}
+
+.wpids-scan-spinner {
+    color: #777;
+    margin-left: 8px;
+    vertical-align: middle;
+    font-style: italic;
+}
+
+/* Scan log */
+.wpids-scan-log {
+    margin-top: 16px;
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 4px;
+    padding: 12px 16px;
+}
+
+.wpids-scan-log summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 4px 0;
+}
+
+.wpids-scan-log .wp-list-table {
+    margin-top: 12px;
+}
+
+.wpids-log-detail {
+    background: #f6f7f7;
+}
+
+.wpids-log-detail details {
+    padding: 8px;
+}
+
+.wpids-log-detail details summary {
+    font-weight: 400;
+    font-size: 13px;
+    color: #555;
+}
+
+.wpids-log-detail ul {
+    margin: 8px 0 0 16px;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.wpids-log-detail ul li {
+    margin-bottom: 4px;
+}
+
+/* Traffic light plugin status */
+.wpids-plugin-status {
+    display: inline-block;
+    line-height: 1.6;
+}
+
+.wpids-traffic-light {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.wpids-light-green {
+    background: #46b450;
+    box-shadow: 0 0 4px rgba(70, 180, 80, 0.4);
+}
+
+.wpids-light-yellow {
+    background: #dba617;
+    box-shadow: 0 0 4px rgba(219, 166, 23, 0.4);
+}
+
+.wpids-light-red {
+    background: #d63638;
+    box-shadow: 0 0 4px rgba(214, 54, 56, 0.4);
+}
+
+.wpids-vuln-count {
+    color: #777;
+    font-size: 11px;
+    margin-left: 2px;
+}
+
+/* Debug log */
+.wpids-debug-log details {
+    margin-bottom: 8px;
+}
+
+.wpids-debug-log details summary {
+    cursor: pointer;
+    padding: 4px 0;
+    font-size: 13px;
+}
+
+.wpids-debug-pre {
+    background: #23282d;
+    color: #e8e8e8;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    padding: 12px 16px;
+    border-radius: 4px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    max-height: 400px;
+    overflow-y: auto;
+    margin: 4px 0 0;
 }

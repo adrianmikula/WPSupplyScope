@@ -41,7 +41,7 @@
 
 8. **Updated all tests** — paths, removed rollback/apply tests, fixed pre-existing bugs
 
-### Phase 0b: Business impact categorisation (2026-07-02)
+### Phase 0c: Business impact categorisation (2026-07-02)
 
 1. **Created `free/includes/impact-classifier.php`** — Maps CVE/patch findings to business impact categories based on the [AI-Era Vulnerability Scanner](https://github.com/adrianmikula/AgentSkills/tree/main/ai-era-vulnerability-scanner) taxonomy:
    - 🔑 Account Access — credential theft, session hijacking, auth bypass
