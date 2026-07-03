@@ -227,6 +227,24 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         $this->assertContains( 'auth_missing', $categories );
     }
 
+    public function test_scan_sets_plugin_field_correctly()
+    {
+        $plugin_slug = 'ast-vuln-test';
+        $plugin_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';
+        $scanner = new WPIDS_AST_Scanner();
+        $findings = $scanner->scan_plugin( $plugin_dir, $plugin_slug );
+
+        $this->assertNotEmpty( $findings );
+        foreach ( $findings as $f ) {
+            $this->assertArrayHasKey( 'plugin', $f, 'Each AST finding must have a "plugin" field' );
+            $this->assertSame(
+                $plugin_slug,
+                $f['plugin'],
+                'AST finding plugin field should match the slug passed to scan_plugin(): ' . $f['plugin'] . ' !== ' . $plugin_slug
+            );
+        }
+    }
+
     public function test_scan_returns_empty_for_safe_plugin()
     {
         $plugin_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';

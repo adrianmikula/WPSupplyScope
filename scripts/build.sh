@@ -2,8 +2,8 @@
 set -e
 
 PLUGIN_SLUG="wp-insecure-dependency-scanner"
-BUILD_DIR="build"
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
+BUILD_DIR="$ROOT_DIR/build"
 
 rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium" "$BUILD_DIR/_testing"
 mkdir -p "$BUILD_DIR/_free/$PLUGIN_SLUG" "$BUILD_DIR/_premium/$PLUGIN_SLUG" "$BUILD_DIR/_testing/$PLUGIN_SLUG"

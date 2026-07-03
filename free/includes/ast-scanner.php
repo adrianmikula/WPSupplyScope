@@ -35,10 +35,11 @@ class WPIDS_AST_Scanner {
             }
 
             $file_findings = $this->scan_file( $content, $relative );
-            foreach ( $file_findings as $f ) {
+            foreach ( $file_findings as &$f ) {
                 $f['plugin'] = $plugin_slug;
                 $f['source'] = true;
             }
+            unset( $f );
             $findings = array_merge( $findings, $file_findings );
         }
 
