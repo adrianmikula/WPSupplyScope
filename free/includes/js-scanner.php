@@ -76,6 +76,8 @@ class WPIDS_JS_Scanner {
             $patterns = array(
                 '/wp_enqueue_script_module\s*\(/i',
                 '/wp_register_script_module\s*\(/i',
+                '/wp_enqueue_script\s*\(/i',
+                '/wp_register_script\s*\(/i',
             );
 
             foreach ( $patterns as $pattern ) {
@@ -105,24 +107,91 @@ class WPIDS_JS_Scanner {
                         continue;
                     }
 
-                    $url_raw = count( $parts ) >= 2 ? $this->unquote( $parts[1] ) : null;
+                    // Determine if this is a script module or regular script
+                    $is_module = stripos( $match[0], 'script_module' ) !== false;
 
-                    if ( $url_raw === null || empty( $url_raw ) ) {
-                        continue;
+                    // Get the URL/source argument (2nd argument)
+                    $url_raw = count( $parts ) >= 2 ? trim( $parts[1] ) : null;
+                    // Try to unquote if it's a string literal
+                    $url_unquoted = $this->unquote( $url_raw );
+                    if ( $url_unquoted !== null ) {
+                        $url_raw = $url_unquoted;
                     }
 
-                    if ( strpos( $url_raw, 'http://' ) !== 0 && strpos( $url_raw, 'https://' ) !== 0 && strpos( $url_raw, '//' ) !== 0 ) {
-                        continue;
+                    $version_arg = count( $parts ) >= 4 ? $this->unquote( $parts[3] ) : null;
+
+                    // Extract file path from plugins_url() or similar WordPress URL functions
+                    $file_path = $url_raw;
+                    // Check if the argument is a function call like plugins_url('file.js', __FILE__)
+                    // Since split_args splits by commas, we might only have the first part: plugins_url('file.js'
+                    if ( $url_raw && preg_match( '/plugins_url\s*\(\s*[\'"]([^\'"]+)[\'"]/', $url_raw, $m ) ) {
+                        $file_path = $m[1];
+                    } elseif ( $url_raw && preg_match( '/get_template_directory_uri/', $url_raw ) ) {
+                        // For theme URLs, we can't easily resolve without the theme path, skip
+                        $file_path = null;
                     }
 
-                    $library = $this->extract_library_from_url( $url_raw );
+                    // If we have multiple parts after splitting, it might be a function call split by commas
+                    // Try to reconstruct the full function call from parts[1] and parts[2]
+                    if ( $file_path === $url_raw && count( $parts ) >= 3 && strpos( $parts[1], 'plugins_url' ) !== false ) {
+                        $full_call = trim( $parts[1] ) . ',' . trim( $parts[2] );
+                        if ( preg_match( '/plugins_url\s*\(\s*[\'"]([^\'"]+)[\'"]\s*,\s*__FILE__\s*\)/', $full_call, $m ) ) {
+                            $file_path = $m[1];
+                        }
+                    }
+
+                    // For script modules, require external URL
+                    if ( $is_module ) {
+                        if ( $url_raw === null || empty( $url_raw ) ) {
+                            continue;
+                        }
+                        if ( strpos( $url_raw, 'http://' ) !== 0 && strpos( $url_raw, 'https://' ) !== 0 && strpos( $url_raw, '//' ) !== 0 ) {
+                            continue;
+                        }
+                    }
+
+                    $library = null;
+                    $version = '';
+
+                    // Try to extract from URL if it's external
+                    if ( $url_raw && ( strpos( $url_raw, 'http://' ) === 0 || strpos( $url_raw, 'https://' ) === 0 || strpos( $url_raw, '//' ) === 0 ) ) {
+                        $library = $this->extract_library_from_url( $url_raw );
+                        $version = $this->extract_version_from_url( $url_raw );
+                    }
+
+                    // If no library from URL, use handle
                     if ( $library === null ) {
                         $library = $handle;
                     }
 
-                    $version = $this->extract_version_from_url( $url_raw );
+                    // If version argument provided and not false/empty, use it
+                    if ( $version_arg !== null && $version_arg !== '' && $version_arg !== 'false' ) {
+                        $version = $version_arg;
+                    }
 
-                    $this->add_library( $library, $version, 'module', $relative, 'wp_enqueue_script_module' );
+                    // For local files (or WordPress URLs pointing to local files), try to extract version from the bundled JS file
+                    $is_local = $file_path && ! empty( $file_path ) && strpos( $file_path, 'http://' ) !== 0 && strpos( $file_path, 'https://' ) !== 0 && strpos( $file_path, '//' ) !== 0;
+
+                    if ( $is_local ) {
+                        // Resolve local file path
+                        $local_file = $this->resolve_local_file_path( $dir, $file_path, $relative );
+                        if ( $local_file && file_exists( $local_file ) ) {
+                            $bundled_version = $this->extract_version_from_js_file( $local_file );
+                            if ( $bundled_version ) {
+                                $version = $bundled_version;
+                            }
+                        }
+                    }
+
+                    // Skip if no version found (unless it's a script module which we already validated)
+                    if ( empty( $version ) && ! $is_module ) {
+                        continue;
+                    }
+
+                    $source = $is_module ? 'module' : 'bundled';
+                    $detected = $is_module ? 'wp_enqueue_script_module' : 'wp_enqueue_script';
+
+                    $this->add_library( $library, $version, $source, $relative, $detected );
                 }
             }
         }
@@ -319,6 +388,58 @@ class WPIDS_JS_Scanner {
         return '';
     }
 
+    private function resolve_local_file_path( string $plugin_dir, string $src, string $php_file_relative ): ?string {
+        // Handle plugins_url() calls - the src is relative to the plugin
+        // Remove query strings
+        $src = preg_replace( '/\?.*$/', '', $src );
+
+        // If src starts with '/', it's relative to the plugin root
+        if ( strpos( $src, '/' ) === 0 ) {
+            return $plugin_dir . $src;
+        }
+
+        // If src is relative, resolve it relative to the PHP file's directory
+        $php_dir = dirname( $plugin_dir . '/' . $php_file_relative );
+        $resolved = $php_dir . '/' . $src;
+
+        // Normalize path
+        $resolved = realpath( $resolved );
+        if ( $resolved === false ) {
+            return null;
+        }
+
+        // Ensure the resolved path is within the plugin directory
+        $plugin_dir_real = realpath( $plugin_dir );
+        if ( strpos( $resolved, $plugin_dir_real ) !== 0 ) {
+            return null;
+        }
+
+        return $resolved;
+    }
+
+    private function extract_version_from_js_file( string $file_path ): ?string {
+        $content = @file_get_contents( $file_path );
+        if ( $content === false ) {
+            return null;
+        }
+
+        // Try version header pattern
+        if ( preg_match( '/\/\*!\s*([a-zA-Z0-9_\-\.\s]+?)\s+v?(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)\s*\*\//', $content, $m ) ) {
+            return $m[2];
+        }
+
+        // Try source map pattern
+        if ( preg_match( '/\/\/#\s+sourceMappingURL=(.+\.map)\s*$/', $content, $m ) ) {
+            $map_name = basename( $m[1] );
+            $map_name = preg_replace( '/\.map$/', '', $map_name );
+            if ( preg_match( '/^(.+?)[\-\.]v?(\d+\.\d+\.\d+(?:-[a-zA-Z0-9.]+)?)/', $map_name, $vm ) ) {
+                return $vm[2];
+            }
+        }
+
+        return null;
+    }
+
     private function extract_parenthesized( string $content, int $open_pos ): ?string {
         $depth = 0;
         $start = false;
@@ -401,7 +522,7 @@ class WPIDS_JS_Scanner {
         return $parts;
     }
 
-    private function unquote( string $s ): ?string {
+    private function unquote( ?string $s ): ?string {
         $s = trim( $s );
         if ( strlen( $s ) < 2 ) {
             return null;

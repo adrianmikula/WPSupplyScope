@@ -8,10 +8,11 @@
 > current CVE-based + grep-based scanning cannot find: XSS, SQLi, CSRF, privilege
 > escalation, auth bypass, and insufficient sanitization.
 >
-> Also adds plugin patch velocity tracking (carried over from the original Phase 0
-> scope, never implemented): color-codes installed plugins by how quickly their
-> vendor releases security patches, so site owners can identify supply-chain risks
-> independent of any active CVE.
+ > Also adds plugin patch velocity tracking (carried over from the original Phase 0
+ > scope, never implemented): color-codes installed plugins by how quickly their
+ > vendor releases security patches, so site owners can identify supply-chain risks
+ > independent of any active CVE. For the detailed API-service architecture, see
+ > Phase 12 (`12_patch_velocity_api.md`).
 ---
 
 ## Status: **Not Started**

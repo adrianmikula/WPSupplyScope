@@ -242,7 +242,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
             $this->assertArrayHasKey('detected', $lib);
 
             $this->assertSame('js-test-plugin', $lib['plugin']);
-            $this->assertContains($lib['detected'], ['version_header', 'source_map', 'wp_enqueue_script_module']);
+            $this->assertContains($lib['detected'], ['version_header', 'source_map', 'wp_enqueue_script_module', 'wp_enqueue_script']);
         }
     }
 
@@ -272,5 +272,192 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->assertSame('test-plugin', $lib['plugin']);
         $this->assertSame('test.js', $lib['file']);
         $this->assertSame('version_header', $lib['detected']);
+    }
+
+    public function test_detects_wp_enqueue_script_with_local_file()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
+        $libraries = $scanner->get_libraries();
+
+        $found_jquery = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'jquery') {
+                $found_jquery = true;
+                $this->assertSame('3.6.0', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found_jquery, 'Expected jquery from wp_enqueue_script not found');
+    }
+
+    public function test_detects_wp_enqueue_script_with_version_from_js_header()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $findings = $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'my-jquery') {
+                $found = true;
+                $this->assertSame('3.7.1', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected my-jquery with version from JS header not found');
+    }
+
+    public function test_detects_wp_enqueue_script_with_explicit_version()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'my-lodash') {
+                $found = true;
+                $this->assertSame('4.17.21', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected my-lodash with explicit version not found');
+    }
+
+    public function test_detects_wp_enqueue_script_with_external_cdn()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'vue') {
+                $found = true;
+                $this->assertSame('3.3.4', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected vue from external CDN not found');
+    }
+
+    public function test_detects_wp_register_script()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'registered-react') {
+                $found = true;
+                $this->assertSame('18.2.0', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected registered-react from wp_register_script not found');
+    }
+
+    public function test_detects_wp_enqueue_script_with_relative_path()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'relative-axios') {
+                $found = true;
+                $this->assertSame('1.6.2', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected relative-axios not found');
+    }
+
+    public function test_detects_wp_enqueue_script_with_absolute_path()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
+        $libraries = $scanner->get_libraries();
+
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['detected'] === 'wp_enqueue_script' && $lib['name'] === 'absolute-moment') {
+                $found = true;
+                $this->assertSame('2.29.4', $lib['version']);
+                $this->assertSame('bundled', $lib['source']);
+            }
+        }
+
+        $this->assertTrue($found, 'Expected absolute-moment not found');
+    }
+
+    public function test_wp_enqueue_script_with_false_version_skips_detection()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $tmpPluginDir = sys_get_temp_dir() . '/wpids-false-version-' . uniqid();
+        @mkdir($tmpPluginDir);
+        @mkdir($tmpPluginDir . '/assets');
+
+        // Create a PHP file with wp_enqueue_script using false as version
+        $phpContent = <<<'PHP'
+<?php
+function test_enqueue() {
+    wp_enqueue_script('test-script', 'assets/test.js', array(), false);
+}
+PHP;
+        file_put_contents($tmpPluginDir . '/plugin.php', $phpContent);
+
+        // Create a JS file without version header
+        file_put_contents($tmpPluginDir . '/assets/test.js', 'console.log("test");');
+
+        $scanner = new WPIDS_JS_Scanner();
+        $scanner->scan_plugin($tmpPluginDir, 'test-plugin');
+        $libraries = $scanner->get_libraries();
+
+        // Should not detect the library since version is false and no version in file
+        $found = false;
+        foreach ($libraries as $lib) {
+            if ($lib['name'] === 'test-script') {
+                $found = true;
+            }
+        }
+
+        $this->assertFalse($found, 'Should not detect script with false version and no file version');
+
+        // Cleanup
+        @unlink($tmpPluginDir . '/assets/test.js');
+        @rmdir($tmpPluginDir . '/assets');
+        @unlink($tmpPluginDir . '/plugin.php');
+        @rmdir($tmpPluginDir);
     }
 }

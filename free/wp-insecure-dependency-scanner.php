@@ -149,6 +149,7 @@ function wpids_do_discovery() {
     $t1 = microtime( true );
     $patches = $cve_client->fetch_patches( $packages );
     $log_entry['step_timing']['osv_query'] = round( microtime( true ) - $t1, 4 );
+    $log_entry['osv_raw_response'] = method_exists( $cve_client, 'get_last_response_body' ) ? $cve_client->get_last_response_body() : '';
 
     $log_entry['osv_queries'] = count( $packages );
 
@@ -194,11 +195,13 @@ function wpids_do_discovery() {
         $cve     = isset( $patch['cve_id'] ) ? $patch['cve_id'] : 'unknown';
         $lib     = isset( $patch['library'] ) ? $patch['library'] : 'unknown';
         $plugin  = isset( $patch['plugin'] ) ? $patch['plugin'] : 'unknown';
+        $pub     = isset( $patch['cve_published'] ) ? $patch['cve_published'] : '';
+        $fix     = isset( $patch['fixed_version'] ) ? $patch['fixed_version'] : '';
         $sev     = isset( $patch['severity'] ) ? $patch['severity'] : 'unknown';
         $bi      = isset( $patch['business_impact'] ) ? $patch['business_impact'] : array();
         $cat     = isset( $bi['top_category'] ) ? $bi['top_category'] : 'unknown';
         $risk    = isset( $bi['risk'] ) ? $bi['risk'] : 'unknown';
-        $classification_detail[] = $cve . ' | ' . $lib . ' | ' . $plugin . ' | sev=' . $sev . ' | cat=' . $cat . ' | risk=' . $risk;
+        $classification_detail[] = $cve . ' | ' . $plugin . ' | pub=' . $pub . ' | fix=' . $fix . ' | sev=' . $sev . ' | cat=' . $cat . ' | risk=' . $risk;
     }
     $log_entry['classification'] = $classification_detail;
 
@@ -264,6 +267,8 @@ function wpids_do_discovery() {
     $log_entry['step_timing']['ast_scan'] = round( microtime( true ) - $t_ast, 4 );
 
     $velocity = new WPIDS_Patch_Velocity();
+    $velocity_eligible = 0;
+    $velocity_skipped_reason = array();
     foreach ( $classified as $patch ) {
         if ( ! empty( $patch['fixed_version'] ) && ! empty( $patch['cve_published'] ) ) {
             $plugin_slug = isset( $patch['plugin'] ) ? dirname( $patch['plugin'] ) : '';
@@ -271,16 +276,37 @@ function wpids_do_discovery() {
                 $plugin_slug = isset( $patch['library'] ) ? $patch['library'] : '';
             }
             if ( $plugin_slug ) {
+                $velocity_eligible++;
                 $velocity->record_cve(
                     $plugin_slug,
                     isset( $patch['cve_id'] ) ? $patch['cve_id'] : '',
                     $patch['cve_published'],
-                    $patch['fixed_version']
+                    $patch['fixed_version'],
+                    $patch['plugin']
                 );
+            } else {
+                $velocity_skipped_reason[] = 'empty_plugin_slug';
             }
+        } else {
+            $velocity_skipped_reason[] = ( empty( $patch['fixed_version'] ) ? 'missing_fixed_version' : 'missing_cve_published' );
         }
     }
-    $velocity->calculate_scores();
+
+    $active_plugin_slugs = array();
+    foreach ( $plugins as $plugin ) {
+        $active_plugin_slugs[] = dirname( $plugin['file'] );
+    }
+    $velocity->populate_from_plugin_slugs( $active_plugin_slugs );
+
+    $log_entry['patch_velocity'] = array(
+        'eligible'     => $velocity_eligible,
+        'skipped'      => array_count_values( $velocity_skipped_reason ),
+    );
+    $t_velocity = microtime( true );
+    $velocity_scores = $velocity->calculate_scores();
+    $log_entry['step_timing']['patch_velocity'] = round( microtime( true ) - $t_velocity, 4 );
+    $log_entry['patch_velocity']['plugins']      = count( $velocity_scores );
+    $log_entry['patch_velocity']['cves_analyzed'] = array_sum( array_column( $velocity_scores, 'cves_analyzed' ) );
 
     $t4 = microtime( true );
     $js_scanner = new WPIDS_JS_Scanner();

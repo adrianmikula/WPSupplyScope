@@ -40,6 +40,12 @@ class WPIDS_Impact_Classifier {
             'risk_label'  => 'Visual Manipulation / Malicious Redirects',
             'description' => 'Attackers could alter your site appearance, inject scam content, redirect visitors, or damage brand trust.',
         ),
+        'supply_chain' => array(
+            'label'       => 'Supply Chain',
+            'icon'        => 'dashicons-networking',
+            'risk_label'  => 'Third-Party Library Vulnerability',
+            'description' => 'Vulnerable third-party libraries bundled with the plugin could compromise your site.',
+        ),
     );
 
     const CVSS_THRESHOLDS = array(

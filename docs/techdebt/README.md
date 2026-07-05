@@ -23,3 +23,13 @@ Priority order: High → Medium within each file.
 | TD-13 | No WordPress-specific CVE database integration | 🔴 Critical | Cat 8 | `full-chain-enabler` | Pending |
 | TD-14 | Synchronous API calls block main request thread | 🟡 Medium | Cat 22 | `chain-amplifier` | Pending |
 | TD-15 | No queue management for batch operations | 🟡 Medium | Cat 22 | `chain-amplifier` | Pending |
+| TD-16 | N+1 HTTP requests in patch velocity / canary / soak checks | 🔴 Critical | Cat 22 | `chain-amplifier` | Pending |
+| TD-17 | N+1 OSV detail requests | 🟠 High | Cat 22 | `chain-amplifier` | Pending |
+| TD-18 | Triple directory walking | 🟠 High | Cat 22 | `standalone` | Pending |
+| TD-19 | Unconditional loading of heavy scanner classes | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-20 | O(n²) applied-patch membership check | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-21 | Repeated `get_option()` calls for large datasets | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-22 | Option thrashing in rollback store | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-23 | Manifest re-reads per scan | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-24 | Huge option payloads slow down all reads | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-25 | AST scanner tokenization overhead | 🟡 Medium | Cat 22 | `standalone` | Pending |

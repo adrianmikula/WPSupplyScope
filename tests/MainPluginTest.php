@@ -154,6 +154,7 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn($osv_body);
         Functions\when('wp_json_encode')->justReturn($osv_body);
+        Functions\when('wp_remote_get')->justReturn(new WP_Error( 'osv_detail_error', 'Failed to fetch vuln detail' ));
 
         wpids_do_discovery();
 

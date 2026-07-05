@@ -119,8 +119,9 @@ class WPIDS_Admin {
         $count          = isset( $result['patches_count'] ) ? $result['patches_count'] : 0;
         $source_count   = isset( $result['source_count'] ) ? $result['source_count'] : 0;
         $ast_count      = isset( $result['ast_count'] ) ? $result['ast_count'] : 0;
+        /* translators: %1$d = CVE count, %2$d = source finding count, %3$d = AST finding count */
         $message = sprintf(
-            __( 'Scan complete. Found %d CVE(s), %d source finding(s), and %d AST finding(s).', 'wp-insecure-dependency-scanner' ),
+            __( 'Scan complete. Found %1$d CVE(s), %2$d source finding(s), and %3$d AST finding(s).', 'wp-insecure-dependency-scanner' ),
             $count,
             $source_count,
             $ast_count
@@ -289,6 +290,7 @@ class WPIDS_Admin {
             'ransomware'        => __( 'Your site could be locked and held for ransom.', 'wp-insecure-dependency-scanner' ),
             'outage'            => __( 'Your site could crash and go offline.', 'wp-insecure-dependency-scanner' ),
             'defacement'        => __( 'Hackers could vandalise your site and brand.', 'wp-insecure-dependency-scanner' ),
+            'supply_chain'      => __( 'Vulnerable third-party libraries could compromise your site.', 'wp-insecure-dependency-scanner' ),
         );
         ?>
         <table class="wp-list-table widefat fixed striped">
@@ -363,6 +365,29 @@ class WPIDS_Admin {
                     foreach ( $sources as $sf ) {
                         $bi = isset( $sf['business_impact'] ) ? $sf['business_impact'] : array();
                         $cats = isset( $bi['categories'] ) ? $bi['categories'] : array();
+                        foreach ( $cats as $cat ) {
+                            $plugin_cats[ $cat ] = true;
+                        }
+                    }
+                    foreach ( $classified_patches as $cp ) {
+                        if ( isset( $cp['plugin'] ) && $cp['plugin'] === $slug ) {
+                            $bi = isset( $cp['business_impact'] ) ? $cp['business_impact'] : array();
+                            $cats = isset( $bi['categories'] ) ? $bi['categories'] : array();
+                            foreach ( $cats as $cat ) {
+                                $plugin_cats[ $cat ] = true;
+                            }
+                        }
+                    }
+                    foreach ( $js_vulns as $jv ) {
+                        $bi = isset( $jv['business_impact'] ) ? $jv['business_impact'] : array();
+                        $cats = isset( $bi['categories'] ) ? $bi['categories'] : ( isset( $jv['categories'] ) ? $jv['categories'] : array() );
+                        foreach ( $cats as $cat ) {
+                            $plugin_cats[ $cat ] = true;
+                        }
+                    }
+                    foreach ( $ast_entries as $af ) {
+                        $bi = isset( $af['business_impact'] ) ? $af['business_impact'] : array();
+                        $cats = isset( $bi['categories'] ) ? $bi['categories'] : ( isset( $af['categories'] ) ? $af['categories'] : array() );
                         foreach ( $cats as $cat ) {
                             $plugin_cats[ $cat ] = true;
                         }
@@ -742,10 +767,6 @@ class WPIDS_Admin {
                     <tr>
                         <td>
                             <?php echo esc_html( $name ); ?>
-                            <span class="wpids-velocity-badge wpids-velocity-<?php echo esc_attr( $velocity_badge['color'] ); ?>"
-                                  title="<?php echo esc_attr( $velocity_badge['title'] ); ?>">
-                                <?php echo esc_html( $velocity_badge['label'] ); ?>
-                            </span>
                         </td>
                         <td>
                             <span class="wpids-plugin-status">
@@ -759,62 +780,93 @@ class WPIDS_Admin {
                                 <?php echo esc_html( $velocity_badge['label'] ); ?>
                             </span>
                         </td>
-                        <td style="<?php echo $col_colors['composer'] ? sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['composer'] ] ) : ''; ?>"><?php echo $composer_any ? esc_html( $vulns ) : '—'; ?></td>
-                        <td style="<?php echo $col_colors['js'] ? sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['js'] ] ) : ''; ?>"><?php echo $js_any ? esc_html( $js_vuln_count ) : '—'; ?></td>
-                        <td style="<?php echo $col_colors['source'] ? sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['source'] ] ) : ''; ?>"><?php echo $source_any ? esc_html( $source_count ) : '—'; ?></td>
-                        <td style="<?php echo $col_colors['ast'] ? sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['ast'] ] ) : ''; ?>"><?php echo $ast_any ? esc_html( $ast_count ) : '—'; ?></td>
-                    </tr>
-                    <?php if ( ! empty( $source_entries ) ) : ?>
-                    <tr>
-                        <td colspan="7" style="padding:0;">
-                            <details style="padding:4px 8px 4px 32px;">
-                                <summary style="cursor:pointer;font-weight:600;"><?php esc_html_e( 'Source Code Findings', 'wp-insecure-dependency-scanner' ); ?></summary>
-                                <ul style="margin:4px 0 4px 16px;list-style:disc;">
-                                    <?php foreach ( $source_entries as $sf ) : ?>
-                                        <li>
-                                            <?php
-                                            $risk  = isset( $sf['risk'] ) ? $sf['risk'] : '';
-                                            $desc  = isset( $sf['description'] ) ? $sf['description'] : '';
-                                            $file  = isset( $sf['file'] ) ? $sf['file'] : '';
-                                            ?>
-                                            <strong>[<?php echo esc_html( ucfirst( $risk ) ); ?>]</strong>
-                                            <?php echo esc_html( $desc ); ?>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </details>
+                        <td style="<?php echo $col_colors['composer'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['composer'] ] ) ) : ''; ?>"><?php echo $composer_any ? esc_html( $vulns ) : '—'; ?></td>
+                        <td style="<?php echo $col_colors['js'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['js'] ] ) ) : ''; ?>">
+                            <?php if ( $js_any ) : ?>
+                                <details class="wpids-inline-details">
+                                    <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                                        <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
+                                        <?php echo esc_html( $js_vuln_count ); ?>
+                                    </summary>
+                                    <ul style="margin:4px 0 4px 20px;list-style:disc;">
+                                        <?php foreach ( ( $plugin_js_vulns[ $plugin_slug ] ?? array() ) as $jv ) : ?>
+                                            <li>
+                                                <?php
+                                                $risk  = isset( $jv['risk'] ) ? $jv['risk'] : '';
+                                                $label = isset( $jv['label'] ) ? $jv['label'] : '';
+                                                $cve   = isset( $jv['cve_id'] ) ? $jv['cve_id'] : '';
+                                                ?>
+                                                <strong>[<?php echo esc_html( ucfirst( $risk ) ); ?>]</strong>
+                                                <?php echo esc_html( $label ); ?>
+                                                <?php if ( $cve ) : ?>
+                                                    <code><?php echo esc_html( $cve ); ?></code>
+                                                <?php endif; ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </details>
+                            <?php else : ?>
+                                —
+                            <?php endif; ?>
+                        </td>
+                        <td style="<?php echo $col_colors['source'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['source'] ] ) ) : ''; ?>">
+                            <?php if ( $source_any ) : ?>
+                                <details class="wpids-inline-details">
+                                    <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                                        <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
+                                        <?php echo esc_html( $source_count ); ?>
+                                    </summary>
+                                    <ul style="margin:4px 0 4px 20px;list-style:disc;">
+                                        <?php foreach ( $source_entries as $sf ) : ?>
+                                            <li>
+                                                <?php
+                                                $risk  = isset( $sf['risk'] ) ? $sf['risk'] : '';
+                                                $desc  = isset( $sf['description'] ) ? $sf['description'] : '';
+                                                $file  = isset( $sf['file'] ) ? $sf['file'] : '';
+                                                ?>
+                                                <strong>[<?php echo esc_html( ucfirst( $risk ) ); ?>]</strong>
+                                                <?php echo esc_html( $desc ); ?>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </details>
+                            <?php else : ?>
+                                —
+                            <?php endif; ?>
+                        </td>
+                        <td style="<?php echo $col_colors['ast'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['ast'] ] ) ) : ''; ?>">
+                            <?php if ( $ast_any ) : ?>
+                                <details class="wpids-inline-details">
+                                    <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
+                                        <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
+                                        <?php echo esc_html( $ast_count ); ?>
+                                    </summary>
+                                    <ul style="margin:4px 0 4px 20px;list-style:disc;">
+                                        <?php foreach ( $ast_entries as $af ) : ?>
+                                            <li>
+                                                <?php
+                                                $risk  = isset( $af['risk'] ) ? $af['risk'] : '';
+                                                $label = isset( $af['label'] ) ? $af['label'] : '';
+                                                $file  = isset( $af['file'] ) ? $af['file'] : '';
+                                                $line  = isset( $af['line'] ) ? $af['line'] : 0;
+                                                $desc  = isset( $af['description'] ) ? $af['description'] : '';
+                                                ?>
+                                                <strong>[<?php echo esc_html( ucfirst( $risk ) ); ?>] <?php echo esc_html( $label ); ?></strong>
+                                                <?php if ( $line ) : ?>
+                                                    <code><?php echo esc_html( $file . ':' . $line ); ?></code>
+                                                <?php else : ?>
+                                                    <code><?php echo esc_html( $file ); ?></code>
+                                                <?php endif; ?>
+                                                <br><small><?php echo esc_html( $desc ); ?></small>
+                                            </li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </details>
+                            <?php else : ?>
+                                —
+                            <?php endif; ?>
                         </td>
                     </tr>
-                    <?php endif; ?>
-                    <?php if ( ! empty( $ast_entries ) ) : ?>
-                    <tr>
-                        <td colspan="7" style="padding:0;">
-                            <details style="padding:4px 8px 4px 32px;">
-                                <summary style="cursor:pointer;font-weight:600;"><?php esc_html_e( 'Vulnerable Code Patterns (AST)', 'wp-insecure-dependency-scanner' ); ?></summary>
-                                <ul style="margin:4px 0 4px 16px;list-style:disc;">
-                                    <?php foreach ( $ast_entries as $af ) : ?>
-                                        <li>
-                                            <?php
-                                            $risk  = isset( $af['risk'] ) ? $af['risk'] : '';
-                                            $label = isset( $af['label'] ) ? $af['label'] : '';
-                                            $file  = isset( $af['file'] ) ? $af['file'] : '';
-                                            $line  = isset( $af['line'] ) ? $af['line'] : 0;
-                                            $desc  = isset( $af['description'] ) ? $af['description'] : '';
-                                            ?>
-                                            <strong>[<?php echo esc_html( ucfirst( $risk ) ); ?>] <?php echo esc_html( $label ); ?></strong>
-                                            <?php if ( $line ) : ?>
-                                                <code><?php echo esc_html( $file . ':' . $line ); ?></code>
-                                            <?php else : ?>
-                                                <code><?php echo esc_html( $file ); ?></code>
-                                            <?php endif; ?>
-                                            <br><small><?php echo esc_html( $desc ); ?></small>
-                                        </li>
-                                    <?php endforeach; ?>
-                                </ul>
-                            </details>
-                        </td>
-                    </tr>
-                    <?php endif; ?>
                 <?php endforeach; ?>
                 <?php if ( ! $any_structured ) : ?>
                     <tr>
@@ -857,11 +909,25 @@ $out .= "Timestamp:    " . wp_date( 'Y-m-d H:i:s', $entry['timestamp'] ) . "\n";
 $out .= "Total Time:   " . ( isset( $entry['duration'] ) ? number_format( $entry['duration'], 2 ) . 's' : '—' ) . "\n";
 $out .= "Memory Peak:  " . ( isset( $entry['memory_peak'] ) ? size_format( $entry['memory_peak'] ) : '—' ) . "\n";
 
-// -- Step Timing --
-if ( ! empty( $entry['step_timing'] ) ) {
-    $out .= "\n--- STEP TIMING ---\n";
-    foreach ( $entry['step_timing'] as $step => $secs ) {
-        $out .= "  " . str_pad( $step, 30 ) . number_format( $secs, 4 ) . "s\n";
+// -- Patch Velocity --
+if ( ! empty( $entry['patch_velocity'] ) ) {
+    $pv = $entry['patch_velocity'];
+    $out .= "\n--- PATCH VELOCITY ---\n";
+    $out .= "  Classified Patches: " . ( isset( $entry['vulnerabilities'] ) ? $entry['vulnerabilities'] : count( $entry['classification'] ) ) . "\n";
+    $out .= "  OSV Results:        " . ( isset( $entry['osv_results'] ) ? $entry['osv_results'] : 0 ) . "\n";
+    $out .= "  Eligible:     " . ( isset( $pv['eligible'] ) ? $pv['eligible'] : 0 ) . "\n";
+    if ( ! empty( $pv['skipped'] ) ) {
+        $out .= "  Skipped:      " . implode( ', ', array_map( function( $k, $v ) { return "{$k}:{$v}"; }, array_keys( $pv['skipped'] ), $pv['skipped'] ) ) . "\n";
+    }
+    $out .= "  Plugins:      " . ( isset( $pv['plugins'] ) ? $pv['plugins'] : 0 ) . "\n";
+    $out .= "  CVE Analyzed: " . ( isset( $pv['cves_analyzed'] ) ? $pv['cves_analyzed'] : 0 ) . "\n";
+}
+
+// -- Classification Detail --
+if ( ! empty( $entry['classification'] ) ) {
+    $out .= "\n--- CLASSIFICATION (" . count( $entry['classification'] ) . " patches) ---\n";
+    foreach ( $entry['classification'] as $line ) {
+        $out .= "  " . $line . "\n";
     }
 }
 
@@ -972,6 +1038,17 @@ if ( ! empty( $entry['osv_response'] ) ) {
     }
     if ( $total_vulns === 0 ) {
         $out .= "  (no vulnerabilities found)\n";
+    }
+}
+
+// -- OSV Raw Response --
+if ( ! empty( $entry['osv_raw_response'] ) ) {
+    $out .= "\n--- OSV.dev RAW RESPONSE ---\n";
+    $decoded = json_decode( $entry['osv_raw_response'], true );
+    if ( json_last_error() === JSON_ERROR_NONE ) {
+        $out .= json_encode( $decoded, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n";
+    } else {
+        $out .= $entry['osv_raw_response'] . "\n";
     }
 }
 

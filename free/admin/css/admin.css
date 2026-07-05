@@ -316,3 +316,24 @@
     overflow-y: auto;
     margin: 4px 0 0;
 }
+
+/* Inline accordion details */
+.wpids-inline-details {
+    display: inline;
+}
+
+.wpids-inline-details summary {
+    list-style: none;
+}
+
+.wpids-inline-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.wpids-inline-details[open] summary .dashicons-arrow-right-alt2 {
+    transform: rotate(90deg);
+}
+
+.wpids-inline-details summary .dashicons-arrow-right-alt2 {
+    transition: transform 0.2s ease;
+}

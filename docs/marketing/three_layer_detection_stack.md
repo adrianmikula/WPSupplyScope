@@ -4,6 +4,10 @@ With Phase 0b (AST scanning) added to the existing CVE database + fleet-wide det
 pipeline, the scanner occupies a unique position in the WordPress security landscape:
 **no other WordPress plugin spans all three detection layers.**
 
+Together with **Phase 12 (Patch Velocity API)**, the product also answers the
+"how fast do vendors respond" question that no competitor can — see
+`docs/roadmap/12_patch_velocity_api.md`.
+
 ---
 
 ## The Three Layers

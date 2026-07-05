@@ -43,7 +43,13 @@ Finding zero-day code flaws via source-code analysis is necessary but insufficie
 
 Supply-chain backdoors, CDN hash consensus, ownership-transfer monitoring — these catch attacks in progress, not vulnerabilities waiting to be exploited. As TTE collapses, *in-progress detection* becomes more valuable than *pre-disclosure detection*.
 
-### 2.4 Updated Competitive Quadrant
+### 2.4 Patch Velocity Measurement — The Missing Layer Between Detection and Simulation
+
+Before predictive simulation becomes viable, the product needs a credibility signal that reactive detection still matters: **vendor responsiveness**. 
+
+The Patch Velocity API (Phase 12) fills this gap by answering: *"How quickly does this vendor respond when a vulnerability is published?"* — turning raw CVE detection into actionable vendor-intelligence. See `docs/roadmap/12_patch_velocity_api.md`.
+
+### 2.5 Updated Competitive Quadrant
 
 ```
                         Detect existing              Predict/Simulate
