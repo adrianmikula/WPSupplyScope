@@ -9,6 +9,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         parent::setUp();
         Monkey\setUp();
+        require_once WPIDS_SHARED_DIR . 'wp-compat.php';
     }
 
     protected function tearDown(): void

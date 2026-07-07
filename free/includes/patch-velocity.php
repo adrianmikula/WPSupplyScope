@@ -4,12 +4,12 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class WPIDS_Patch_Velocity {
 
     const CACHE_TTL = DAY_IN_SECONDS;
-    const WP_API_URL = 'https://api.wordpress.org/plugins/info/1.0/';
-    const WP_DOWNLOAD_URL = 'https://downloads.wordpress.org/plugin/';
-    const WPVULN_API_URL = 'https://www.wpvulnerability.com/api/plugin/';
+    const WP_API_URL       = 'https://api.wordpress.org/plugins/info/1.0/';
+    const WP_DOWNLOAD_URL  = 'https://downloads.wordpress.org/plugin/';
+    const NVD_API_URL      = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 
     private $records = array();
-    private $scores = array();
+    private $scores  = array();
 
     public function __construct() {
         $stored = get_option( 'wpids_patch_velocity', array() );
@@ -37,14 +37,8 @@ class WPIDS_Patch_Velocity {
 
         foreach ( $vendor_groups as $vendor_slug => $plugins ) {
             $all_patch_times = array();
-            $plugin_debug = array();
 
             foreach ( $plugins as $plugin_slug => $cves ) {
-                $plugin_debug[ $plugin_slug ] = array(
-                    'cves_recorded' => count( $cves ),
-                    'cves_with_timestamp' => 0,
-                );
-
                 foreach ( $cves as $cve ) {
                     $patch_time = $this->calculate_patch_time(
                         $cve['published_date'],
@@ -55,7 +49,6 @@ class WPIDS_Patch_Velocity {
 
                     if ( $patch_time !== null ) {
                         $all_patch_times[] = $patch_time;
-                        $plugin_debug[ $plugin_slug ]['cves_with_timestamp']++;
                     }
                 }
             }
@@ -65,23 +58,23 @@ class WPIDS_Patch_Velocity {
             }
 
             sort( $all_patch_times );
-            $count = count( $all_patch_times );
+            $count  = count( $all_patch_times );
             $median = $count % 2 === 0
                 ? ( $all_patch_times[ (int) ( $count / 2 ) - 1 ] + $all_patch_times[ (int) ( $count / 2 ) ] ) / 2
                 : $all_patch_times[ (int) floor( $count / 2 ) ];
-            $max = max( $all_patch_times );
-            $trend = $this->calculate_trend( $all_patch_times );
+            $max    = max( $all_patch_times );
+            $trend  = $this->calculate_trend( $all_patch_times );
 
             $this->scores[ $vendor_slug ] = array(
-                'vendor'        => $vendor_slug,
-                'cves_analyzed' => count( $all_patch_times ),
-                'median_hours'  => round( $median, 1 ),
-                'max_hours'     => round( $max, 1 ),
-                'last_updated'  => time(),
-                'trend'         => $trend,
-                'cves_recorded' => array_sum( array_column( $plugin_debug, 'cves_recorded' ) ),
-                'cves_with_timestamp' => count( $all_patch_times ),
-                'plugins'       => array_keys( $plugins ),
+                'vendor'               => $vendor_slug,
+                'cves_analyzed'        => count( $all_patch_times ),
+                'median_hours'         => round( $median, 1 ),
+                'max_hours'            => round( $max, 1 ),
+                'last_updated'         => time(),
+                'trend'                => $trend,
+                'cves_recorded'        => count( $this->records ),
+                'cves_with_timestamp'  => count( $all_patch_times ),
+                'plugins'              => array_keys( $plugins ),
             );
         }
 
@@ -100,7 +93,7 @@ class WPIDS_Patch_Velocity {
         }
 
         foreach ( $this->scores as $vendor => $data ) {
-            if ( isset( $data['plugin_slugs'] ) && in_array( $plugin_slug, $data['plugin_slugs'], true ) ) {
+            if ( isset( $data['plugins'] ) && in_array( $plugin_slug, $data['plugins'], true ) ) {
                 return $vendor;
             }
         }
@@ -212,11 +205,6 @@ class WPIDS_Patch_Velocity {
             return $wp_ts;
         }
 
-        $github_ts = $this->try_github_release_timestamp( $plugin_file, $version );
-        if ( $github_ts !== null ) {
-            return $github_ts;
-        }
-
         $cache_key = 'wpids_wpapi_plugin_versions_' . $plugin_slug;
         $versions = get_transient( $cache_key );
 
@@ -286,79 +274,6 @@ class WPIDS_Patch_Velocity {
         return (int) $ts;
     }
 
-    private function try_github_release_timestamp( string $plugin_file, string $version ): ?int {
-        if ( empty( $plugin_file ) ) {
-            error_log( '[wpids-velocity] try_github_release_timestamp: empty plugin_file for version ' . $version );
-            return null;
-        }
-
-        $repo = $this->resolve_github_repo( $plugin_file );
-        if ( empty( $repo ) ) {
-            error_log( '[wpids-velocity] try_github_release_timestamp: no github repo for plugin_file=' . $plugin_file . ' version=' . $version );
-            return null;
-        }
-
-        $cache_key = 'wpids_gh_release_' . md5( $repo . '|' . $version );
-        $cached = get_transient( $cache_key );
-        if ( $cached !== false ) {
-            return (int) $cached;
-        }
-
-        $url = 'https://api.github.com/repos/' . rawurlencode( $repo ) . '/releases/tags/' . rawurlencode( $version );
-
-        $response = wp_remote_get( $url, array(
-            'timeout' => 10,
-            'headers' => array(
-                'Accept'     => 'application/vnd.github+json',
-                'User-Agent' => 'wp-insecure-dependency-scanner',
-            ),
-        ) );
-
-        if ( is_wp_error( $response ) ) {
-            error_log( '[wpids-velocity] try_github_release_timestamp wp_error for ' . $repo . '@' . $version . ': ' . $response->get_error_message() );
-            return null;
-        }
-
-        $code = wp_remote_retrieve_response_code( $response );
-        if ( $code !== 200 ) {
-            error_log( '[wpids-velocity] try_github_release_timestamp http ' . $code . ' for ' . $repo . '@' . $version . ' url=' . $url );
-            return null;
-        }
-
-        $body = wp_remote_retrieve_body( $response );
-        $data = json_decode( $body, true );
-
-        if ( ! is_array( $data ) || empty( $data['published_at'] ) ) {
-            error_log( '[wpids-velocity] try_github_release_timestamp missing published_at for ' . $repo . '@' . $version . ' keys=' . implode( ',', array_keys( is_array( $data ) ? $data : array() ) ) );
-            return null;
-        }
-
-        $ts = strtotime( $data['published_at'] );
-        if ( $ts === false ) {
-            return null;
-        }
-
-        set_transient( $cache_key, $ts, self::CACHE_TTL );
-
-        return (int) $ts;
-    }
-
-    private function resolve_github_repo( string $plugin_file ): ?string {
-        $plugins = get_plugins();
-        if ( empty( $plugins[ $plugin_file ]['PluginURI'] ?? '' ) ) {
-            return null;
-        }
-
-        $uri = preg_replace( '#\#.*$#', '', $plugins[ $plugin_file ]['PluginURI'] );
-        $uri = rtrim( $uri, '/' );
-
-        if ( ! preg_match( '#^https?://github\.com/([^/]+/[^/]+)(?:/|$)#i', $uri, $m ) ) {
-            return null;
-        }
-
-        return $m[1];
-    }
-
     private function fetch_plugin_versions( string $plugin_slug ): ?array {
         $url = self::WP_API_URL . rawurlencode( $plugin_slug ) . '.json';
 
@@ -401,135 +316,124 @@ class WPIDS_Patch_Velocity {
     }
 
     public function populate_from_plugin_slugs( array $plugin_slugs ): void {
+        $plugins = get_plugins();
+        $plugin_names = array();
+        foreach ( $plugins as $file => $info ) {
+            $slug = dirname( $file );
+            $plugin_names[ $slug ] = $info['Name'] ?? $slug;
+        }
+
         foreach ( $plugin_slugs as $slug ) {
             if ( empty( $slug ) ) {
                 continue;
             }
 
-            $vulnerabilities = $this->fetch_plugin_vulnerabilities( $slug );
-            foreach ( $vulnerabilities as $vuln ) {
+            $name = $plugin_names[ $slug ] ?? $slug;
+            $cves = $this->query_nvd_for_plugin( $name, $slug );
+
+            foreach ( $cves as $cve ) {
                 $this->record_cve(
                     $slug,
-                    $vuln['cve_id'],
-                    $vuln['published_date'],
-                    $vuln['fixed_version'],
-                    $vuln['plugin_file'] ?? ''
+                    $cve['cve_id'],
+                    $cve['published_date'],
+                    $cve['fixed_version'],
+                    $cve['plugin_file'] ?? ''
                 );
             }
         }
     }
 
-    private function fetch_plugin_vulnerabilities( string $plugin_slug ): array {
-        $url = self::WPVULN_API_URL . rawurlencode( $plugin_slug );
+    private function query_nvd_for_plugin( string $plugin_name, string $plugin_slug ): array {
+        $cache_key = 'wpids_nvd_plugin_' . md5( $plugin_name );
+        $cached = get_transient( $cache_key );
+        if ( $cached !== false ) {
+            return is_array( $cached ) ? $cached : array();
+        }
 
+        $url = self::NVD_API_URL . '?keywordSearch=' . rawurlencode( $plugin_name ) . '&resultsPerPage=20';
         $response = wp_remote_get( $url, array(
-            'timeout' => 15,
+            'timeout' => 20,
             'headers' => array(
                 'User-Agent' => 'wp-insecure-dependency-scanner',
             ),
         ) );
 
         if ( is_wp_error( $response ) ) {
+            error_log( '[wpids-velocity] nvd wp_error for ' . $plugin_name . ': ' . $response->get_error_message() );
             return array();
         }
 
         $code = wp_remote_retrieve_response_code( $response );
         if ( $code !== 200 ) {
+            error_log( '[wpids-velocity] nvd http ' . $code . ' for ' . $plugin_name );
             return array();
         }
 
         $body = wp_remote_retrieve_body( $response );
         $data = json_decode( $body, true );
-        if ( ! is_array( $data ) ) {
+        if ( ! is_array( $data ) || empty( $data['vulnerabilities'] ) ) {
             return array();
         }
 
-        return $this->parse_vulnerability_response( $data );
-    }
-
-    private function parse_vulnerability_response( array $data ): array {
-        $vulnerabilities = array();
-        $entries = array();
-
-        if ( isset( $data['vulnerabilities'] ) && is_array( $data['vulnerabilities'] ) ) {
-            $entries = $data['vulnerabilities'];
-        } elseif ( isset( $data['data'] ) && is_array( $data['data'] ) ) {
-            $entries = $data['data'];
-        } elseif ( ! empty( $data ) ) {
-            $entries = is_array( $data ) ? $data : array();
+        $plugins = get_plugins();
+        $plugin_file = '';
+        foreach ( $plugins as $file => $info ) {
+            if ( dirname( $file ) === $plugin_slug ) {
+                $plugin_file = $file;
+                break;
+            }
         }
 
-        foreach ( $entries as $entry ) {
-            if ( ! is_array( $entry ) ) {
+        $results = array();
+        foreach ( $data['vulnerabilities'] as $vuln ) {
+            $cve = $vuln['cve'];
+
+            $matched = false;
+            foreach ( $cve['descriptions'] as $desc ) {
+                if ( $desc['lang'] !== 'en' ) {
+                    continue;
+                }
+                $text = $desc['value'];
+                if ( stripos( $text, $plugin_name ) !== false || stripos( $text, $plugin_slug ) !== false ) {
+                    $matched = true;
+                    break;
+                }
+            }
+            if ( ! $matched ) {
                 continue;
             }
 
-            $cve_id = $this->extract_cve_id_from_entry( $entry );
-            $published_date = $this->extract_published_date_from_entry( $entry );
-            $fixed_version = $this->extract_fixed_version_from_entry( $entry );
-
-            if ( $cve_id && $published_date && $fixed_version ) {
-                $vulnerabilities[] = array(
-                    'cve_id'         => $cve_id,
-                    'published_date' => $published_date,
-                    'fixed_version'  => $fixed_version,
-                    'plugin_file'    => $entry['plugin_file'] ?? '',
-                );
+            $published = $cve['published'] ?? '';
+            if ( empty( $published ) ) {
+                continue;
             }
+
+            $fixed_version = '';
+            foreach ( $cve['descriptions'] as $desc ) {
+                if ( $desc['lang'] !== 'en' ) {
+                    continue;
+                }
+                if ( preg_match( '/before\s+(\d+(?:\.\d+)+)/i', $desc['value'], $m ) ) {
+                    $fixed_version = $m[1];
+                    break;
+                }
+                if ( preg_match( '/fixed\s+in\s+(\d+(?:\.\d+)+)/i', $desc['value'], $m ) ) {
+                    $fixed_version = $m[1];
+                    break;
+                }
+            }
+
+            $results[] = array(
+                'cve_id'         => $cve['id'],
+                'published_date' => $published,
+                'fixed_version'  => $fixed_version,
+                'plugin_file'    => $plugin_file,
+            );
         }
 
-        return $vulnerabilities;
-    }
+        set_transient( $cache_key, $results, DAY_IN_SECONDS );
 
-    private function extract_cve_id_from_entry( array $entry ): string {
-        if ( ! empty( $entry['cve']['id'] ) ) {
-            return $entry['cve']['id'];
-        }
-        if ( ! empty( $entry['cve_id'] ) ) {
-            return $entry['cve_id'];
-        }
-        if ( ! empty( $entry['id'] ) && strpos( $entry['id'], 'CVE-' ) === 0 ) {
-            return $entry['id'];
-        }
-        if ( ! empty( $entry['cve'] ) && is_string( $entry['cve'] ) && strpos( $entry['cve'], 'CVE-' ) === 0 ) {
-            return $entry['cve'];
-        }
-        return '';
-    }
-
-    private function extract_published_date_from_entry( array $entry ): string {
-        if ( ! empty( $entry['published'] ) ) {
-            return $entry['published'];
-        }
-        if ( ! empty( $entry['date'] ) ) {
-            return $entry['date'];
-        }
-        if ( ! empty( $entry['disclosureDate'] ) ) {
-            return $entry['disclosureDate'];
-        }
-        if ( ! empty( $entry['disclosure_date'] ) ) {
-            return $entry['disclosure_date'];
-        }
-        if ( ! empty( $entry['cve']['published'] ) ) {
-            return $entry['cve']['published'];
-        }
-        return '';
-    }
-
-    private function extract_fixed_version_from_entry( array $entry ): string {
-        if ( ! empty( $entry['fixed_in'] ) ) {
-            return $entry['fixed_in'];
-        }
-        if ( ! empty( $entry['patchedIn'] ) ) {
-            return $entry['patchedIn'];
-        }
-        if ( ! empty( $entry['fixed'] ) ) {
-            return $entry['fixed'];
-        }
-        if ( ! empty( $entry['affected_in'] ) ) {
-            return preg_replace( '/^[<>=]+\s*/', '', $entry['affected_in'] );
-        }
-        return '';
+        return $results;
     }
 
     private function group_by_vendor(): array {
@@ -576,6 +480,30 @@ class WPIDS_Patch_Velocity {
         }
 
         return 'stable';
+    }
+
+    private function find_version_after_date( array $versions, string $published_date ): ?string {
+        $disclosure_ts = strtotime( $published_date );
+        if ( $disclosure_ts === false ) {
+            return null;
+        }
+
+        unset( $versions['trunk'] );
+
+        $candidates = array();
+        foreach ( $versions as $ver => $ts ) {
+            if ( $ts >= $disclosure_ts ) {
+                $candidates[] = array( 'ver' => $ver, 'ts' => $ts );
+            }
+        }
+
+        if ( empty( $candidates ) ) {
+            return null;
+        }
+
+        usort( $candidates, function( $a, $b ) { return $a['ts'] <=> $b['ts']; } );
+
+        return $candidates[0]['ver'];
     }
 
     private function get_thresholds(): array {

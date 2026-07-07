@@ -37,3 +37,52 @@ if ( ! function_exists( 'wpids_get_active_plugins' ) ) {
         return $result;
     }
 }
+
+if ( ! function_exists( 'wpids_find_files' ) ) {
+    function wpids_find_files( string $dir, int $max_depth = 3, array $exts = array(), bool $skip_vendor = false ): array {
+        static $cache = array();
+        $dir = rtrim( $dir, '/' );
+        $vendor = $dir . '/vendor';
+
+        $cache_key = md5( $dir . '|' . $max_depth . '|' . implode( ',', $exts ) . '|' . ( $skip_vendor ? '1' : '0' ) );
+        if ( isset( $cache[ $cache_key ] ) ) {
+            return $cache[ $cache_key ];
+        }
+
+        $files = array();
+        if ( ! is_dir( $dir ) ) {
+            $cache[ $cache_key ] = $files;
+            return $files;
+        }
+
+        try {
+            $iterator = new RecursiveIteratorIterator(
+                new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS ),
+                RecursiveIteratorIterator::SELF_FIRST
+            );
+            $iterator->setMaxDepth( $max_depth );
+
+            foreach ( $iterator as $file ) {
+                if ( ! $file->isFile() ) {
+                    continue;
+                }
+                $path = $file->getPathname();
+                if ( $skip_vendor && strpos( $path, $vendor . '/' ) === 0 ) {
+                    continue;
+                }
+                $ext = $file->getExtension();
+                foreach ( $exts as $e ) {
+                    if ( $ext === $e ) {
+                        $files[] = $path;
+                        break;
+                    }
+                }
+            }
+        } catch ( Exception $e ) {
+            // ignore
+        }
+
+        $cache[ $cache_key ] = $files;
+        return $files;
+    }
+}

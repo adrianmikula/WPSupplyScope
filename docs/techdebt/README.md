@@ -33,3 +33,5 @@ Priority order: High → Medium within each file.
 | TD-23 | Manifest re-reads per scan | 🟡 Medium | Cat 22 | `standalone` | Pending |
 | TD-24 | Huge option payloads slow down all reads | 🟡 Medium | Cat 22 | `standalone` | Pending |
 | TD-25 | AST scanner tokenization overhead | 🟡 Medium | Cat 22 | `standalone` | Pending |
+| TD-26 | Concurrent scanner execution (source / AST / JS / OSV) | 🟠 High | Cat 22 | `chain-amplifier` | Pending |
+| TD-27 | Background scan execution with non-blocking UI | 🟠 High | Cat 22 | `chain-amplifier` | Pending |

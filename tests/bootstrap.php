@@ -8,6 +8,7 @@ define( 'DAY_IN_SECONDS', 86400 );
 define( 'WPIDS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
 define( 'WPIDS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
 define( 'WPIDS_VERSION', '1.0.0' );
+require_once WPIDS_SHARED_DIR . 'file-hash.php';
 define( 'WPIDS_CVE_API_URL', 'https://api.test/v1/patch-manifest' );
 define( 'WPIDS_PLUGIN_FILE', dirname( __DIR__ ) . '/free/wp-insecure-dependency-scanner.php' );
 define( 'WP_DEBUG', true );

@@ -7,11 +7,16 @@
     "wp-phpunit/wp-phpunit": "^7.0"
   },
   "autoload": {
+    "files": [
+      "shared/file-hash.php",
+      "shared/wp-compat.php",
+      "shared/http.php",
+      "shared/signature-verification.php"
+    ],
     "classmap": [
       "free/includes/",
       "free/admin/",
-      "premium/includes/",
-      "shared/"
+      "premium/includes/"
     ]
   },
   "scripts": {

@@ -398,7 +398,28 @@ class CveClientTest extends PHPUnit\Framework\TestCase
                         'vulns' => [
                             [
                                 'id'       => 'GHSA-2x45-7fc3-mxwq',
+                                'published' => '2024-01-15T00:00:00Z',
                                 'modified' => '2026-02-28T06:28:57.508889Z',
+                                'affected' => [
+                                    [
+                                        'package' => [
+                                            'name'      => 'firebase/php-jwt',
+                                            'ecosystem' => 'Packagist',
+                                        ],
+                                        'ranges' => [
+                                            [
+                                                'type'   => 'ECOSYSTEM',
+                                                'events' => [
+                                                    [ 'introduced' => '0' ],
+                                                    [ 'fixed'      => '7.0.1' ],
+                                                ],
+                                            ],
+                                        ],
+                                    ],
+                                ],
+                                'database_specific' => [
+                                    'severity' => 'MEDIUM',
+                                ],
                             ],
                         ],
                     ],

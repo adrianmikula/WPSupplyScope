@@ -3,13 +3,58 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class WPIDS_Admin {
 
+    private $available_patches = array();
+    private $source_findings = array();
+    private $js_findings = array();
+    private $ast_findings = array();
+    private $scan_log = array();
+    private $plugin_data = array();
+
     public function __construct() {
         add_action( 'admin_menu', array( $this, 'add_menu_page' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
         add_action( 'wp_ajax_wpids_set_view', array( $this, 'ajax_set_view' ) );
         add_action( 'wp_ajax_wpids_scan_plugin', array( $this, 'ajax_scan_plugin' ) );
+        add_action( 'wp_ajax_wpids_scan_status', array( $this, 'ajax_scan_status' ) );
         add_filter( 'plugin_action_links', array( $this, 'add_plugin_scan_link' ), 10, 2 );
         add_action( 'admin_notices', array( $this, 'render_scan_notice' ) );
+    }
+
+    private function load_scan_data() {
+        if ( ! empty( $this->scan_log ) ) {
+            return;
+        }
+
+        $this->available_patches = get_option( 'wpids_available_patches', array() );
+        if ( ! is_array( $this->available_patches ) ) {
+            $this->available_patches = array();
+        }
+
+        $this->source_findings = get_option( 'wpids_source_findings', array() );
+        if ( ! is_array( $this->source_findings ) ) {
+            $this->source_findings = array();
+        }
+
+        $this->ast_findings = get_option( 'wpids_ast_findings', array() );
+        if ( ! is_array( $this->ast_findings ) ) {
+            $this->ast_findings = array();
+        }
+
+        $this->js_findings = get_option( 'wpids_js_findings', array() );
+        if ( ! is_array( $this->js_findings ) ) {
+            $this->js_findings = array();
+        }
+
+        $this->scan_log = get_option( 'wpids_scan_log', array() );
+        if ( ! is_array( $this->scan_log ) ) {
+            $this->scan_log = array();
+        }
+
+        $this->plugin_data = array();
+        if ( ! empty( $this->scan_log ) ) {
+            $latest = end( $this->scan_log );
+            $this->plugin_data = isset( $latest['plugins'] ) && is_array( $latest['plugins'] ) ? $latest['plugins'] : array();
+        }
     }
 
     private function get_upsell_message() {
@@ -60,6 +105,7 @@ class WPIDS_Admin {
             'currentView' => $current_view,
             'nonce'       => wp_create_nonce( 'wpids_set_view' ),
             'scanNonce'   => wp_create_nonce( 'wpids_scan_plugin' ),
+            'statusNonce' => wp_create_nonce( 'wpids_scan_status' ),
         ) );
     }
 
@@ -169,6 +215,30 @@ class WPIDS_Admin {
         wp_send_json_success();
     }
 
+    public function ajax_scan_status() {
+        check_ajax_referer( 'wpids_scan_status', '_wpnonce' );
+
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_send_json_error( array(
+                'message' => __( 'Unauthorized.', 'wp-insecure-dependency-scanner' ),
+            ) );
+        }
+
+        $status = get_transient( 'wpids_scan_status' );
+
+        if ( ! $status || ! is_array( $status ) ) {
+            wp_send_json_success( array(
+                'status'  => 'idle',
+                'message' => '',
+            ) );
+        }
+
+        wp_send_json_success( array(
+            'status'  => isset( $status['status'] ) ? $status['status'] : 'running',
+            'message' => isset( $status['message'] ) ? $status['message'] : '',
+        ) );
+    }
+
     private function render_technical_table( array $items, string $type ) {
         if ( $type === 'cve' ) : ?>
             <table class="wp-list-table widefat fixed striped">
@@ -225,6 +295,7 @@ class WPIDS_Admin {
     }
 
     private function render_business_impact_view( array $patches, array $source_findings ) {
+        require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
         $classifier  = new WPIDS_Impact_Classifier();
         $categories  = WPIDS_Impact_Classifier::IMPACT_CATEGORIES;
         $classified_patches = array_map( array( $classifier, 'classify_single' ), $patches );
@@ -343,44 +414,8 @@ class WPIDS_Admin {
                     $ast_any = count( $ast_entries ) > 0;
                     $ast_high = false;
                     foreach ( $ast_entries as $af ) {
-                        $r = isset( $af['risk'] ) ? $af['risk'] : '';
-                        if ( $r === 'critical' || $r === 'high' ) {
-                            $ast_high = true;
-                        }
-                    }
-
-                    if ( $composer_high || $js_high || $source_high || $ast_high ) {
-                        $status = 'red';
-                    } elseif ( $composer_any || $js_any || $source_any || $ast_any || $base_status === 'yellow' || $base_status === 'red' ) {
-                        $status = 'yellow';
-                    } else {
-                        $status = $base_status;
-                    }
-
-                    $label = $status === 'red'
-                        ? __( 'High/Critical', 'wp-insecure-dependency-scanner' )
-                        : ( $status === 'yellow' ? __( 'Medium/Low', 'wp-insecure-dependency-scanner' ) : __( 'Secure', 'wp-insecure-dependency-scanner' ) );
-
-                    $plugin_cats = array();
-                    foreach ( $sources as $sf ) {
-                        $bi = isset( $sf['business_impact'] ) ? $sf['business_impact'] : array();
-                        $cats = isset( $bi['categories'] ) ? $bi['categories'] : array();
-                        foreach ( $cats as $cat ) {
-                            $plugin_cats[ $cat ] = true;
-                        }
-                    }
-                    foreach ( $classified_patches as $cp ) {
-                        if ( isset( $cp['plugin'] ) && $cp['plugin'] === $slug ) {
-                            $bi = isset( $cp['business_impact'] ) ? $cp['business_impact'] : array();
-                            $cats = isset( $bi['categories'] ) ? $bi['categories'] : array();
-                            foreach ( $cats as $cat ) {
-                                $plugin_cats[ $cat ] = true;
-                            }
-                        }
-                    }
-                    foreach ( $js_vulns as $jv ) {
-                        $bi = isset( $jv['business_impact'] ) ? $jv['business_impact'] : array();
-                        $cats = isset( $bi['categories'] ) ? $bi['categories'] : ( isset( $jv['categories'] ) ? $jv['categories'] : array() );
+                        $bi = isset( $af['business_impact'] ) ? $af['business_impact'] : array();
+                        $cats = isset( $bi['categories'] ) ? $bi['categories'] : ( isset( $af['categories'] ) ? $af['categories'] : array() );
                         foreach ( $cats as $cat ) {
                             $plugin_cats[ $cat ] = true;
                         }
@@ -421,93 +456,47 @@ class WPIDS_Admin {
         <?php
     }
 
-    public function render_page() {
-        if ( isset( $_GET['scan'] ) && $_GET['scan'] === '1' ) {
-            wpids_do_discovery();
-        }
-
-        $available = get_option( 'wpids_available_patches', array() );
-        if ( ! is_array( $available ) ) {
-            $available = array();
-        }
-
-        $source_findings = get_option( 'wpids_source_findings', array() );
-        if ( ! is_array( $source_findings ) ) {
-            $source_findings = array();
-        }
-
-        $ast_findings = get_option( 'wpids_ast_findings', array() );
-        if ( ! is_array( $ast_findings ) ) {
-            $ast_findings = array();
-        }
-
-        $log = get_option( 'wpids_patch_log', array() );
-        if ( ! is_array( $log ) ) {
-            $log = array();
-        }
-
-        $last_run    = get_option( 'wpids_last_run', 0 );
-        $current_view = get_user_meta( get_current_user_id(), 'wpids_view', true ) ?: 'technical';
-
-        $js_findings = get_option( 'wpids_js_findings', array() );
-        if ( ! is_array( $js_findings ) ) {
-            $js_findings = array();
-        }
-
-        $logs = get_option( 'wpids_scan_log', array() );
-        $plugin_data = array();
-        if ( ! empty( $logs ) ) {
-            $latest = end( $logs );
-            $plugin_data = isset( $latest['plugins'] ) && is_array( $latest['plugins'] ) ? $latest['plugins'] : array();
-        }
-
+    private function calculate_highest_risk(): string {
         $plugin_source = array();
-        foreach ( $source_findings as $f ) {
+        foreach ( $this->source_findings as $f ) {
             $slug = isset( $f['plugin'] ) ? $f['plugin'] : '';
             if ( $slug === '' ) {
                 continue;
-            }
-            if ( ! isset( $plugin_source[ $slug ] ) ) {
-                $plugin_source[ $slug ] = array();
             }
             $plugin_source[ $slug ][] = $f;
         }
 
         $plugin_js = array();
-        foreach ( $js_findings as $f ) {
+        foreach ( $this->js_findings as $f ) {
             $slug = isset( $f['plugin'] ) ? $f['plugin'] : '';
             if ( $slug === '' ) {
                 continue;
-            }
-            if ( ! isset( $plugin_js[ $slug ] ) ) {
-                $plugin_js[ $slug ] = array();
             }
             $plugin_js[ $slug ][] = $f;
         }
 
         $plugin_ast = array();
-        foreach ( $ast_findings as $f ) {
+        foreach ( $this->ast_findings as $f ) {
             $slug = isset( $f['plugin'] ) ? $f['plugin'] : '';
             if ( $slug === '' ) {
                 continue;
-            }
-            if ( ! isset( $plugin_ast[ $slug ] ) ) {
-                $plugin_ast[ $slug ] = array();
             }
             $plugin_ast[ $slug ][] = $f;
         }
 
         $highest_risk = 'low';
-        foreach ( $plugin_data as $plugin_file => $plugin_info ) {
+        foreach ( $this->plugin_data as $plugin_file => $plugin_info ) {
             if ( is_string( $plugin_info ) ) {
                 continue;
             }
+
             $ps = isset( $plugin_info['status'] ) ? $plugin_info['status'] : 'green';
             if ( $ps === 'red' ) {
                 $highest_risk = 'critical';
             } elseif ( $ps === 'yellow' && $highest_risk !== 'critical' ) {
                 $highest_risk = 'high';
             }
+
             $slug = dirname( $plugin_file );
             foreach ( $plugin_source[ $slug ] ?? array() as $sf ) {
                 $r = isset( $sf['risk'] ) ? $sf['risk'] : '';
@@ -519,6 +508,7 @@ class WPIDS_Admin {
                     $highest_risk = 'medium';
                 }
             }
+
             foreach ( $plugin_js[ $slug ] ?? array() as $jv ) {
                 $r = isset( $jv['risk'] ) ? $jv['risk'] : '';
                 if ( $r === 'critical' ) {
@@ -529,6 +519,7 @@ class WPIDS_Admin {
                     $highest_risk = 'medium';
                 }
             }
+
             foreach ( $plugin_ast[ $slug ] ?? array() as $af ) {
                 $r = isset( $af['risk'] ) ? $af['risk'] : '';
                 if ( $r === 'critical' ) {
@@ -540,9 +531,22 @@ class WPIDS_Admin {
                 }
             }
         }
+
+        return $highest_risk;
+    }
+
+    public function render_page() {
+        if ( isset( $_GET['scan'] ) && $_GET['scan'] === '1' ) {
+            wpids_do_discovery();
+        }
+
+        $this->load_scan_data();
+
+        $last_run    = get_option( 'wpids_last_run', 0 );
+        $current_view = get_user_meta( get_current_user_id(), 'wpids_view', true ) ?: 'technical';
+        $highest_risk = $this->calculate_highest_risk();
         ?>
         <div class="wrap wpids-wrap">
-            <div class="wpids-upsell-banner">
                 <div class="wpids-upsell-content">
                     <span class="wpids-upsell-icon dashicons dashicons-star-filled"></span>
                     <div>
@@ -567,6 +571,7 @@ class WPIDS_Admin {
                     <?php esc_html_e( 'Run Scan Now', 'wp-insecure-dependency-scanner' ); ?>
                 </button>
                 <span class="wpids-scan-spinner" style="display:none;"><?php esc_html_e( 'Scanning...', 'wp-insecure-dependency-scanner' ); ?></span>
+                <span class="wpids-scan-progress" style="display:none;"></span>
             </p>
 
             <div class="wpids-impact-summary">
@@ -642,6 +647,7 @@ class WPIDS_Admin {
             $ast_findings = array();
         }
 
+        require_once WPIDS_PLUGIN_DIR . 'includes/patch-velocity.php';
         $velocity = new WPIDS_Patch_Velocity();
 
         $plugin_js_vulns = array();

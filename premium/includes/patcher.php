@@ -48,10 +48,11 @@ class WPIDS_Patcher {
             return;
         }
 
-        $applied_cache = get_option( 'wpids_applied_patches', array() );
-        if ( ! is_array( $applied_cache ) ) {
-            $applied_cache = array();
+        $applied_cache_raw = get_option( 'wpids_applied_patches', array() );
+        if ( ! is_array( $applied_cache_raw ) ) {
+            $applied_cache_raw = array();
         }
+        $applied_cache = array_flip( $applied_cache_raw );
 
         foreach ( $patches as $patch ) {
             $plugin_slug = dirname( isset( $patch['plugin'] ) ? $patch['plugin'] : '' );
@@ -59,7 +60,7 @@ class WPIDS_Patcher {
 
             if ( ! empty( $plugin_slug ) && ! empty( $patch_id ) ) {
                 $cache_key = $plugin_slug . ':' . $patch_id;
-                if ( in_array( $cache_key, $applied_cache, true ) ) {
+                if ( isset( $applied_cache[ $cache_key ] ) ) {
                     continue;
                 }
             }
@@ -83,9 +84,9 @@ class WPIDS_Patcher {
             }
 
             if ( $result['status'] === 'applied' && ! empty( $patch_id ) && ! empty( $plugin_slug ) ) {
-                $applied_cache[] = $plugin_slug . ':' . $patch_id;
+                $applied_cache[ $plugin_slug . ':' . $patch_id ] = true;
             } elseif ( ( $result['status'] === 'rolled_back' || $result['status'] === 'manually_rolled_back' ) && ! empty( $patch_id ) && ! empty( $plugin_slug ) ) {
-                $applied_cache = array_diff( $applied_cache, array( $plugin_slug . ':' . $patch_id ) );
+                unset( $applied_cache[ $plugin_slug . ':' . $patch_id ] );
             }
 
             $this->report_outcome( $patch, $result );
@@ -98,10 +99,11 @@ class WPIDS_Patcher {
             );
         }
 
-        update_option( 'wpids_applied_patches', array_values( $applied_cache ) );
+        update_option( 'wpids_applied_patches', array_keys( $applied_cache ) );
 
         $this->rollback->purge_expired();
         $this->rollback->purge_package_archives();
+        $this->rollback->commit();
         $this->save_log();
     }
 

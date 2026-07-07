@@ -15,24 +15,14 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 define( 'WPIDS_PLUGIN_FILE', __FILE__ );
 define( 'WPIDS_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
+define( 'WPIDS_SHARED_DIR', WPIDS_PLUGIN_DIR . 'shared/' );
 define( 'WPIDS_VERSION', '1.0.0' );
-
-if ( file_exists( WPIDS_PLUGIN_DIR . 'shared/file-hash.php' ) ) {
-    define( 'WPIDS_SHARED_DIR', WPIDS_PLUGIN_DIR . 'shared/' );
-} else {
-    define( 'WPIDS_SHARED_DIR', dirname( WPIDS_PLUGIN_DIR ) . '/shared/' );
-}
 
 require_once WPIDS_SHARED_DIR . 'file-hash.php';
 require_once WPIDS_SHARED_DIR . 'wp-compat.php';
 require_once WPIDS_SHARED_DIR . 'http.php';
 require_once WPIDS_SHARED_DIR . 'signature-verification.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/js-scanner.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/ast-scanner.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/patch-velocity.php';
+
 require_once WPIDS_PLUGIN_DIR . 'admin/ui.php';
 
 function wpids_init() {
@@ -64,12 +54,41 @@ function wpids_default_view() {
     return 'technical';
 }
 
+function wpids_set_scan_status( $status, $step = null, $current = null, $total = null ) {
+    $data = array(
+        'status'   => $status,
+        'step'     => $step,
+        'current'  => $current,
+        'total'    => $total,
+        'message'  => '',
+    );
+
+    if ( $step ) {
+        if ( $current !== null && $total !== null ) {
+            $data['message'] = sprintf( '%s (%d/%d)', $step, $current, $total );
+        } else {
+            $data['message'] = $step;
+        }
+    }
+
+    set_transient( 'wpids_scan_status', $data, 60 );
+}
+
 function wpids_do_discovery() {
+    require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
+    require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
+    require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
+    require_once WPIDS_PLUGIN_DIR . 'includes/js-scanner.php';
+    require_once WPIDS_PLUGIN_DIR . 'includes/ast-scanner.php';
+    require_once WPIDS_PLUGIN_DIR . 'includes/patch-velocity.php';
+
     $start       = microtime( true );
     $start_mem   = memory_get_usage( true );
     $manifest    = new WPIDS_Manifest();
     $cve_client  = new WPIDS_CVE_Client();
     $classifier  = new WPIDS_Impact_Classifier();
+
+    wpids_set_scan_status( 'running', 'Building plugin manifest', null, null );
 
     $log_entry = array(
         'timestamp'          => time(),
@@ -114,6 +133,7 @@ function wpids_do_discovery() {
     $log_entry['step_timing']['get_plugins_and_manifest'] = round( microtime( true ) - $t0, 4 );
 
     if ( empty( $packages ) ) {
+        wpids_set_scan_status( 'complete', 'Scan complete (no dependencies found)' );
         $log_entry['errors'][] = 'No Composer dependencies found in any active plugin.';
         $log_entry['step_timing']['total'] = round( microtime( true ) - $start, 4 );
         $log_entry['duration']             = microtime( true ) - $start;
@@ -148,8 +168,8 @@ function wpids_do_discovery() {
 
     $t1 = microtime( true );
     $patches = $cve_client->fetch_patches( $packages );
+    wpids_set_scan_status( 'running', 'Fetching CVE data' );
     $log_entry['step_timing']['osv_query'] = round( microtime( true ) - $t1, 4 );
-    $log_entry['osv_raw_response'] = method_exists( $cve_client, 'get_last_response_body' ) ? $cve_client->get_last_response_body() : '';
 
     $log_entry['osv_queries'] = count( $packages );
 
@@ -163,6 +183,7 @@ function wpids_do_discovery() {
     $log_entry['osv_request'] = wp_json_encode( array( 'queries' => $osv_queries_body ) );
 
     if ( is_wp_error( $patches ) ) {
+        wpids_set_scan_status( 'complete', 'Scan complete (CVE lookup failed)' );
         $log_entry['errors'][] = 'OSV.dev error: ' . $patches->get_error_message();
         foreach ( $log_entry['plugins'] as &$pl ) {
             $pl['status'] = 'yellow';
@@ -184,7 +205,6 @@ function wpids_do_discovery() {
         $sev = isset( $patch['severity'] ) ? $patch['severity'] : 'unknown';
         $osv_response_by_package[ $lib ][] = $cve . ' (' . $sev . ')';
     }
-    $log_entry['osv_response'] = $osv_response_by_package;
 
     $t2 = microtime( true );
     $classified = $classifier->classify_patches( $patches );
@@ -205,23 +225,13 @@ function wpids_do_discovery() {
     }
     $log_entry['classification'] = $classification_detail;
 
-    foreach ( $classified as $patch ) {
-        $plugin = isset( $patch['plugin'] ) ? $patch['plugin'] : '';
-        if ( ! isset( $log_entry['plugins'][ $plugin ] ) ) {
-            continue;
-        }
-        $log_entry['plugins'][ $plugin ]['vulnerabilities']++;
-        $severity = isset( $patch['severity'] ) ? $patch['severity'] : 'medium';
-        if ( $severity === 'critical' || $severity === 'high' ) {
-            $log_entry['plugins'][ $plugin ]['status'] = 'red';
-        } elseif ( $log_entry['plugins'][ $plugin ]['status'] !== 'red' ) {
-            $log_entry['plugins'][ $plugin ]['status'] = 'yellow';
-        }
-    }
+    wpids_set_scan_status( 'running', 'Classifying vulnerabilities' );
 
     $t3 = microtime( true );
     $source_findings = array();
-    foreach ( $plugins as $plugin ) {
+    $total_plugins = count( $plugins );
+    foreach ( $plugins as $idx => $plugin ) {
+        wpids_set_scan_status( 'running', 'Scanning source code', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
         $plugin_slug = dirname( $plugin['file'] );
         $findings = $classifier->classify_source_findings( $plugin_dir, $plugin_slug );
@@ -229,22 +239,22 @@ function wpids_do_discovery() {
         $log_entry['source_scan_detail'][ $plugin['file'] ] = array(
             'name'     => $plugin['name'],
             'dir'      => $plugin_dir,
-            'findings' => array(),
+            'findings' => array_slice( array_map( function( $f ) {
+                return array(
+                    'label' => isset( $f['label'] ) ? $f['label'] : '',
+                    'file'  => isset( $f['file'] ) ? $f['file'] : '',
+                    'risk'  => isset( $f['risk'] ) ? $f['risk'] : '',
+                );
+            }, $findings ), 0, 50 ),
         );
-        foreach ( $findings as $f ) {
-            $log_entry['source_scan_detail'][ $plugin['file'] ]['findings'][] = array(
-                'label' => isset( $f['label'] ) ? $f['label'] : '',
-                'file'  => isset( $f['file'] ) ? $f['file'] : '',
-                'risk'  => isset( $f['risk'] ) ? $f['risk'] : '',
-            );
-        }
     }
     $log_entry['step_timing']['source_scan'] = round( microtime( true ) - $t3, 4 );
 
     $t_ast = microtime( true );
     $ast_scanner = new WPIDS_AST_Scanner();
     $ast_findings = array();
-    foreach ( $plugins as $plugin ) {
+    foreach ( $plugins as $idx => $plugin ) {
+        wpids_set_scan_status( 'running', 'Scanning AST patterns', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
         $plugin_slug = dirname( $plugin['file'] );
         $ast_results = $ast_scanner->scan_plugin( $plugin_dir, $plugin_slug );
@@ -252,17 +262,16 @@ function wpids_do_discovery() {
         $log_entry['ast_scan_detail'][ $plugin['file'] ] = array(
             'name'     => $plugin['name'],
             'dir'      => $plugin_dir,
-            'findings' => array(),
+            'findings' => array_slice( array_map( function( $f ) {
+                return array(
+                    'label'    => isset( $f['label'] ) ? $f['label'] : '',
+                    'file'     => isset( $f['file'] ) ? $f['file'] : '',
+                    'risk'     => isset( $f['risk'] ) ? $f['risk'] : '',
+                    'line'     => isset( $f['line'] ) ? $f['line'] : 0,
+                    'ast_cat'  => isset( $f['ast_category'] ) ? $f['ast_category'] : '',
+                );
+            }, $ast_results ), 0, 50 ),
         );
-        foreach ( $ast_results as $f ) {
-            $log_entry['ast_scan_detail'][ $plugin['file'] ]['findings'][] = array(
-                'label'  => isset( $f['label'] ) ? $f['label'] : '',
-                'file'   => isset( $f['file'] ) ? $f['file'] : '',
-                'risk'   => isset( $f['risk'] ) ? $f['risk'] : '',
-                'line'   => isset( $f['line'] ) ? $f['line'] : 0,
-                'ast_cat' => isset( $f['ast_category'] ) ? $f['ast_category'] : '',
-            );
-        }
     }
     $log_entry['step_timing']['ast_scan'] = round( microtime( true ) - $t_ast, 4 );
 
@@ -270,25 +279,36 @@ function wpids_do_discovery() {
     $velocity_eligible = 0;
     $velocity_skipped_reason = array();
     foreach ( $classified as $patch ) {
-        if ( ! empty( $patch['fixed_version'] ) && ! empty( $patch['cve_published'] ) ) {
-            $plugin_slug = isset( $patch['plugin'] ) ? dirname( $patch['plugin'] ) : '';
-            if ( $plugin_slug === '.' ) {
-                $plugin_slug = isset( $patch['library'] ) ? $patch['library'] : '';
-            }
-            if ( $plugin_slug ) {
-                $velocity_eligible++;
-                $velocity->record_cve(
-                    $plugin_slug,
-                    isset( $patch['cve_id'] ) ? $patch['cve_id'] : '',
-                    $patch['cve_published'],
-                    $patch['fixed_version'],
-                    $patch['plugin']
-                );
-            } else {
-                $velocity_skipped_reason[] = 'empty_plugin_slug';
-            }
+        $has_fixed = ! empty( $patch['fixed_version'] );
+        $has_published = ! empty( $patch['cve_published'] );
+        $plugin_slug = isset( $patch['plugin'] ) ? dirname( $patch['plugin'] ) : '';
+        if ( $plugin_slug === '.' ) {
+            $plugin_slug = isset( $patch['library'] ) ? $patch['library'] : '';
+        }
+
+        if ( $has_fixed && $has_published && $plugin_slug ) {
+            $velocity_eligible++;
+            $velocity->record_cve(
+                $plugin_slug,
+                isset( $patch['cve_id'] ) ? $patch['cve_id'] : '',
+                $patch['cve_published'],
+                $patch['fixed_version'],
+                $patch['plugin']
+            );
         } else {
-            $velocity_skipped_reason[] = ( empty( $patch['fixed_version'] ) ? 'missing_fixed_version' : 'missing_cve_published' );
+            $reason = array();
+            if ( ! $has_fixed ) {
+                $reason[] = 'missing_fixed_version';
+            }
+            if ( ! $has_published ) {
+                $reason[] = 'missing_cve_published';
+            }
+            if ( empty( $plugin_slug ) ) {
+                $reason[] = 'empty_plugin_slug';
+            }
+            $reason_str = implode( '+', $reason );
+            $velocity_skipped_reason[] = $reason_str;
+            error_log( '[wpids-velocity] skipped ' . ( isset( $patch['cve_id'] ) ? $patch['cve_id'] : 'unknown' ) . ' reason=' . $reason_str . ' plugin=' . $plugin_slug );
         }
     }
 
@@ -308,32 +328,34 @@ function wpids_do_discovery() {
     $log_entry['patch_velocity']['plugins']      = count( $velocity_scores );
     $log_entry['patch_velocity']['cves_analyzed'] = array_sum( array_column( $velocity_scores, 'cves_analyzed' ) );
 
+    wpids_set_scan_status( 'running', 'Calculating patch velocity' );
     $t4 = microtime( true );
     $js_scanner = new WPIDS_JS_Scanner();
     $js_findings = array();
-    foreach ( $plugins as $plugin ) {
+    foreach ( $plugins as $idx => $plugin ) {
+        wpids_set_scan_status( 'running', 'Scanning JS libraries', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
         $plugin_slug = dirname( $plugin['file'] );
         $js_findings = array_merge( $js_findings, $js_scanner->scan_plugin( $plugin_dir, $plugin_slug ) );
         $log_entry['js_scan_detail'][ $plugin['file'] ] = array(
             'name'     => $plugin['name'],
             'dir'      => $plugin_dir,
-            'findings' => array(),
-        );
-        foreach ( $js_scanner->get_libraries() as $lib_key => $lib ) {
-            if ( $lib['plugin'] === $plugin_slug ) {
-                $log_entry['js_scan_detail'][ $plugin['file'] ]['libraries'][] = $lib['name'] . '@' . $lib['version'];
-            }
-        }
-        foreach ( $js_findings as $f ) {
-            if ( isset( $f['plugin'] ) && $f['plugin'] === $plugin_slug ) {
-                $log_entry['js_scan_detail'][ $plugin['file'] ]['findings'][] = array(
+            'findings' => array_slice( array_map( function( $f ) {
+                return array(
                     'label'   => isset( $f['label'] ) ? $f['label'] : '',
                     'library' => isset( $f['library'] ) ? $f['library'] : '',
                     'version' => isset( $f['version'] ) ? $f['version'] : '',
                     'cve'     => isset( $f['cve_id'] ) ? $f['cve_id'] : '',
                     'risk'    => isset( $f['risk'] ) ? $f['risk'] : '',
                 );
+            }, array_filter( $js_findings, function( $f ) use ( $plugin_slug ) {
+                return isset( $f['plugin'] ) && $f['plugin'] === $plugin_slug;
+            }) ), 0, 50 ),
+            'libraries' => array(),
+        );
+        foreach ( $js_scanner->get_libraries() as $lib_key => $lib ) {
+            if ( $lib['plugin'] === $plugin_slug ) {
+                $log_entry['js_scan_detail'][ $plugin['file'] ]['libraries'][] = $lib['name'] . '@' . $lib['version'];
             }
         }
     }
@@ -359,12 +381,14 @@ function wpids_do_discovery() {
     wpids_save_scan_log( $log_entry );
 
     if ( $count === 0 ) {
+        wpids_set_scan_status( 'complete', 'Scan complete. No vulnerabilities found.' );
         return new WP_Error(
             'no_vulnerabilities',
             __( 'Scan complete. No vulnerabilities found.', 'wp-insecure-dependency-scanner' )
         );
     }
 
+    wpids_set_scan_status( 'complete', 'Scan complete' );
     return array(
         'patches_count' => $count,
         'source_count'  => count( $source_findings ),

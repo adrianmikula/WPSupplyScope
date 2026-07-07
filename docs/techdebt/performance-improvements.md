@@ -333,3 +333,197 @@ Each call re-reads `installed.json` from every active plugin directory and repar
 1. Skip vendor files at the `find_php_files` level rather than filtering after discovery.
 2. Replace the manual brace-matching loop with `token_get_all()`'s native block scoping or a dedicated parser library.
 3. Cache token/finding results with a hash of file content + plugin version so unchanged files aren't re-tokenized on every scan.
+
+---
+
+## TD-26: Concurrent Scanner Execution (Source / AST / JS / OSV)
+
+**Severity:** 🟠 High | **Category:** Cat 22 — Performance / Sequential Bottleneck | **Chain:** `chain-amplifier`
+
+### Description
+
+`wpids_do_discovery()` runs four independent scanner types sequentially in a single PHP request:
+
+1. OSV.dev batch query + classification (`cve-client.php` + `impact-classifier.php`)
+2. Source scanner (`impact-classifier.php::classify_source_findings()` — regex over every PHP file)
+3. AST scanner (`ast-scanner.php` — `token_get_all()` + manual brace matching on every PHP file)
+4. JS scanner (`js-scanner.php` — file walk + regex + OSV lookup)
+
+On a site with 20 active plugins, steps 2–4 each walk the same directories independently. The total wall-clock time is the sum of all four phases. A 30-second scan could become ~10 seconds if the phases ran in parallel.
+
+### Current Flow
+
+```
+wpids_do_discovery()
+  ├── manifest + OSV batch     ~3s
+  ├── classify_patches()       ~1s
+  ├── source scan (all plugins) ~8s
+  ├── AST scan (all plugins)   ~12s
+  └── JS scan (all plugins)    ~6s
+      TOTAL: ~30s sequential
+```
+
+### Proposed Flow
+
+```
+wpids_do_discovery()
+  ├── manifest + OSV batch     ~3s
+  ├── classify_patches()       ~1s
+  ├── [async] source scan      ~8s ─┐
+  ├── [async] AST scan         ~12s ─┤
+  └── [async] JS scan          ~6s  ┘
+      TOTAL: ~15s (wall clock)
+```
+
+### Constraints
+
+PHP in a WordPress context has no native thread support. True parallelism requires separate OS-level processes. Options within WordPress's execution model:
+
+| Approach | Mechanism | Pros | Cons |
+|----------|-----------|------|------|
+| **WP-Cron parallel HTTP requests** | Each scanner spawns a `wp_remote_post()` to `admin-ajax.php` with a unique action | Pure WP, no new dependencies | Each AJAX request loads full WP stack; overhead offsets gains for small sites |
+| **Action Scheduler + WP-CLI** | Enqueue one job per scanner type; processed by `wp action-scheduler run` or WP-CLI cron | True parallelism when run from CLI; reliable retry | Requires WP-CLI on the host; not available on all managed WordPress hosts |
+| **Transient heartbeats + frontend polling** | Scanner writes progress to a transient; admin UI polls via AJAX | Responsive UI; no server threading needed | Still sequential on server; only improves perceived performance |
+| **Separate `exec()` / `proc_open()` workers** | Spawn detached PHP processes for each scanner | True parallelism; fastest | Requires `exec()`/`proc_open()` enabled; security review needed; process cleanup complexity |
+
+### Recommended Path
+
+1. **Short term:** Refactor `wpids_do_discovery()` to split scanner phases into discrete functions that can be called independently. This is prerequisite for any parallelism strategy and also improves testability.
+
+2. **Medium term:** Add an Action Scheduler-based implementation where each scanner phase is a separate action. The admin UI shows per-phase progress. Fall back to sequential if Action Scheduler is unavailable.
+
+3. **Long term:** For WP-CLI-capable hosts, spawn parallel worker processes using `wp action-scheduler run --batch-size=1` from a parent orchestrator. This gives true parallelism without blocking the web request.
+
+### Open Questions
+
+- Does the target host environment allow `exec()` / `proc_open()`? This determines if true parallelism is feasible.
+- Is Action Scheduler already present (e.g., WooCommerce)? If so, medium-term implementation is low-cost.
+- What is the acceptable maximum wall-clock time for a full scan? This determines whether async is worth the added complexity.
+
+---
+
+## TD-27: Background Scan Execution with Non-Blocking UI
+
+**Severity:** 🟠 High | **Category:** Cat 22 — Performance / Blocking I/O | **Chain:** `chain-amplifier`
+
+### Description
+
+The current scan trigger in `free/admin/ui.php:135-187` calls `wpids_do_discovery()` synchronously inside `ajax_scan_plugin()`. The AJAX request does not return until the entire scan completes. For a 30-second scan, the browser shows a loading spinner for 30 seconds, and the PHP worker is blocked for the same duration.
+
+If the user navigates away or closes the tab, the scan continues server-side but there is no way to reattach to its progress or retrieve partial results.
+
+### Current Behavior
+
+```
+User clicks "Run Scan Now"
+  │
+  ▼
+AJAX POST → wpids_do_discovery()
+  │           ├── manifest + OSV (~3s)
+  │           ├── source scan (~8s)
+  │           ├── AST scan (~12s)
+  │           └── JS scan (~6s)
+  │
+  ▼ (30s later)
+JSON response returned to browser
+  │
+  ▼
+Spinner hidden, success notice shown
+```
+
+### Proposed Behavior
+
+```
+User clicks "Run Scan Now"
+  │
+  ▼
+AJAX POST → wpids_enqueue_scan_job()
+  │           └── returns immediately with job_id
+  │
+  ▼
+Browser shows "Scan queued" + progress via polling
+  │
+  ├── GET /wp-json/wpids/v1/scan-status?job=123
+  │     └── returns: { status: "running", phase: "ast_scan", progress: 45% }
+  │
+  └── (repeats every 2s)
+        │
+        ▼ (when complete)
+  GET /wp-json/wpids/v1/scan-status?job=123
+    └── returns: { status: "complete", patches: 12, source: 5, ast: 3 }
+```
+
+### Implementation Sketch
+
+**Option A: WP REST API + WP-Cron**
+
+```php
+// 1. Register REST route
+register_rest_route( 'wpids/v1', '/scan', array(
+    'methods'  => 'POST',
+    'callback' => 'wpids_rest_start_scan',
+) );
+
+register_rest_route( 'wpids/v1', '/scan-status', array(
+    'methods'  => 'GET',
+    'callback' => 'wpids_rest_scan_status',
+) );
+
+// 2. Start scan — enqueue as cron job
+function wpids_rest_start_scan( $request ) {
+    $job_id = wp_schedule_single_event( time(), 'wpids_run_scan_job', array(
+        'user_id' => get_current_user_id(),
+    ) );
+    return rest_ensure_response( array( 'job_id' => $job_id ) );
+}
+
+// 3. Poll status — read from transient
+function wpids_rest_scan_status( $request ) {
+    $job_id = $request['job_id'];
+    $status = get_transient( 'wpids_scan_job_' . $job_id );
+    return rest_ensure_response( $status ?: array( 'status' => 'unknown' ) );
+}
+```
+
+**Option B: Action Scheduler (preferred if available)**
+
+```php
+// 1. Enqueue scan as async action
+function wpids_rest_start_scan( $request ) {
+    $job_id = as_enqueue_async_action( 'wpids_run_scan_job', array(
+        'user_id' => get_current_user_id(),
+    ) );
+    return rest_ensure_response( array( 'job_id' => $job_id ) );
+}
+
+// 2. Action handler
+add_action( 'wpids_run_scan_job', 'wpids_run_scan_job', 10, 1 );
+function wpids_run_scan_job( $args ) {
+    $result = wpids_do_discovery();
+    set_transient( 'wpids_scan_job_' . $args['job_id'], array(
+        'status'   => 'complete',
+        'result'   => $result,
+    ), HOUR_IN_SECONDS );
+}
+```
+
+### Benefits
+
+| Benefit | Detail |
+|---------|--------|
+| Non-blocking UI | AJAX returns instantly; user sees queued state |
+| Progress tracking | Frontend polls transient for phase/status updates |
+| Resilient | If the user navigates away, scan completes; results retrievable later |
+| Retryable | Failed jobs can be retried without re-triggering from UI |
+| Cancelable | Job ID can be used to cancel via `as_unschedule_action()` |
+
+### Prerequisites
+
+- Option A: WordPress cron transport (always available, but delays if WP-Cron is not being triggered)
+- Option B: Action Scheduler library (present in ~70% of WP installs via WooCommerce; otherwise should be bundled as a Composer dependency)
+- Option C (future): true parallel workers via `exec()` / `proc_open()` — depends on host allowing it
+
+### Related
+
+- TD-14: Synchronous API calls block main request thread
+- TD-15: No queue management for batch operations

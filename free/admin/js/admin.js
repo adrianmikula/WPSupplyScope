@@ -30,14 +30,58 @@
             e.preventDefault();
             var button = $( this );
             var spinner = $( '.wpids-scan-spinner' );
+            var progress = $( '.wpids-scan-progress' );
 
             button.prop( 'disabled', true );
             spinner.show();
+            progress.text( '' ).show();
+
+            var pollTimer;
+
+            function pollStatus() {
+                $.post( ajaxurl, {
+                    action: 'wpids_scan_status',
+                    _wpnonce: wpidsL10n.statusNonce
+                } ).done( function( response ) {
+                    if ( ! response.success ) {
+                        return;
+                    }
+
+                    var data = response.data || {};
+                    var status = data.status;
+                    var message = data.message || '';
+
+                    if ( status === 'running' && message ) {
+                        progress.text( message );
+                    } else if ( status === 'complete' ) {
+                        progress.hide();
+                        spinner.hide();
+                        clearInterval( pollTimer );
+                        location.reload();
+                    } else if ( status === 'idle' ) {
+                        clearInterval( pollTimer );
+                        spinner.hide();
+                        progress.text( '' ).hide();
+                        button.prop( 'disabled', false );
+                    }
+                } ).fail( function() {
+                    clearInterval( pollTimer );
+                    spinner.hide();
+                    progress.text( '' ).hide();
+                    button.prop( 'disabled', false );
+                } );
+            }
+
+            pollTimer = setInterval( pollStatus, 1500 );
 
             $.post( ajaxurl, {
                 action: 'wpids_scan_plugin',
                 _wpnonce: wpidsL10n.scanNonce
             } ).done( function( response ) {
+                clearInterval( pollTimer );
+                progress.hide();
+                spinner.hide();
+
                 if ( response.success && response.data && response.data.notice ) {
                     var notice = response.data.notice;
                     var cls = notice.type === 'error' ? 'notice-error' : 'notice-success';
@@ -50,12 +94,14 @@
                 }
                 location.reload();
             } ).fail( function( jqXHR ) {
+                clearInterval( pollTimer );
+                spinner.hide();
+                progress.text( '' ).hide();
+                button.prop( 'disabled', false );
                 var msg = 'Scan failed. Please try again.';
                 if ( jqXHR.responseJSON && jqXHR.responseJSON.data && jqXHR.responseJSON.data.message ) {
                     msg = jqXHR.responseJSON.data.message;
                 }
-                spinner.hide();
-                button.prop( 'disabled', false );
                 var html = '<div class="notice notice-error is-dismissible"><p><strong>' + msg + '</strong></p></div>';
                 $( '.wpids-wrap h1' ).after( html );
             } );

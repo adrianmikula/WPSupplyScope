@@ -22,6 +22,12 @@ class WPIDS_Canary {
     }
 
     private function get_canary_group( $patch_id ) {
+        static $cache = array();
+
+        if ( isset( $cache[ $patch_id ] ) ) {
+            return $cache[ $patch_id ];
+        }
+
         if ( ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
             return array();
         }
@@ -30,12 +36,14 @@ class WPIDS_Canary {
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {
-            return array();
+            $cache[ $patch_id ] = array();
+            return $cache[ $patch_id ];
         }
 
         $body = wp_remote_retrieve_body( $response );
         $data = json_decode( $body, true );
 
-        return is_array( $data ) ? $data : array();
+        $cache[ $patch_id ] = is_array( $data ) ? $data : array();
+        return $cache[ $patch_id ];
     }
 }

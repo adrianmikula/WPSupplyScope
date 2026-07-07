@@ -223,14 +223,7 @@ class WPIDS_Source_Scanner {
                 continue;
             }
 
-            $file_findings = $this->scan_content( $content, $relative );
-
-            foreach ( $file_findings as $finding ) {
-                if ( $this->is_in_vendor( $relative ) && $finding['type'] !== 'secrets' ) {
-                    continue;
-                }
-                $findings[] = $finding;
-            }
+            $findings = array_merge( $findings, $this->scan_content( $content, $relative ) );
         }
 
         return $findings;
@@ -265,43 +258,6 @@ class WPIDS_Source_Scanner {
     }
 
     private function find_php_files( string $dir, int $max_depth ): array {
-        $files   = array();
-        $dir     = rtrim( $dir, '/' );
-        $vendor  = $dir . '/vendor';
-
-        $iterator = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS ),
-            RecursiveIteratorIterator::SELF_FIRST
-        );
-        $iterator->setMaxDepth( $max_depth );
-
-        foreach ( $iterator as $file ) {
-            if ( $file->isFile() && $file->getExtension() === 'php' ) {
-                $path = $file->getPathname();
-                if ( strpos( $path, $vendor . '/' ) === 0 ) {
-                    if ( $this->is_vendor_test_or_example( $path ) ) {
-                        continue;
-                    }
-                }
-                $files[] = $path;
-            }
-        }
-
-        return $files;
-    }
-
-    private function is_in_vendor( string $relative ): bool {
-        return strpos( $relative, 'vendor/' ) === 0;
-    }
-
-    private function is_vendor_test_or_example( string $path ): bool {
-        $lower = strtolower( $path );
-        return (
-            strpos( $lower, '/test/' ) !== false ||
-            strpos( $lower, '/tests/' ) !== false ||
-            strpos( $lower, '/example/' ) !== false ||
-            strpos( $lower, '/examples/' ) !== false ||
-            strpos( $lower, '/docs/' ) !== false
-        );
+        return wpids_find_files( $dir, $max_depth, array( 'php' ), true );
     }
 }

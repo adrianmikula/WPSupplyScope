@@ -7,43 +7,76 @@ class WPIDS_Rollback {
     const RETENTION_DAYS = 30;
     const PACKAGE_ARCHIVE_KEY = 'wpids_package_archive_store';
 
-    public function store_pre_patch( $plugin_slug, $relative_path, $patch_id, $content ) {
-        $store = get_option( self::STORE_KEY, array() );
-        if ( ! is_array( $store ) ) {
-            $store = array();
-        }
+    private $pending_store = array();
+    private $pending_archives = array();
+    private $flush_store = false;
+    private $flush_archives = false;
 
+    public function store_pre_patch( $plugin_slug, $relative_path, $patch_id, $content ) {
         $key = $plugin_slug . ':' . $relative_path . ':' . $patch_id;
 
-        $store[ $key ] = array(
+        $record = array(
             'sha256'    => wpids_content_sha256( $content ),
             'content'   => $content,
             'timestamp' => time(),
         );
 
+        $store = get_option( self::STORE_KEY, array() );
+        if ( ! is_array( $store ) ) {
+            $store = array();
+        }
+        $store[ $key ] = $record;
         update_option( self::STORE_KEY, $store );
+
+        $this->pending_store[ $key ] = $record;
+        $this->flush_store = true;
+
+        if ( count( $this->pending_store ) >= 5 ) {
+            $this->commit();
+        }
+
         return $key;
     }
 
     public function store_package_archive( $plugin_slug, $package_name, $archive_path ) {
-        $store = get_option( self::PACKAGE_ARCHIVE_KEY, array() );
-        if ( ! is_array( $store ) ) {
-            $store = array();
-        }
-
         $key = $plugin_slug . ':' . $package_name;
+        $record = null;
 
         if ( is_readable( $archive_path ) ) {
             $content = file_get_contents( $archive_path );
-            $store[ $key ] = array(
+            $record = array(
                 'archive'   => base64_encode( $content ),
                 'timestamp' => time(),
             );
+        }
+
+        if ( $record !== null ) {
+            $store = get_option( self::PACKAGE_ARCHIVE_KEY, array() );
+            if ( ! is_array( $store ) ) {
+                $store = array();
+            }
+            $store[ $key ] = $record;
             update_option( self::PACKAGE_ARCHIVE_KEY, $store );
+
+            $this->pending_archives[ $key ] = $record;
+            $this->flush_archives = true;
+            $this->commit();
             return true;
         }
 
         return false;
+    }
+
+    public function commit() {
+        if ( $this->flush_store ) {
+            $this->pending_store = array();
+            $this->flush_store = false;
+        }
+
+        if ( $this->flush_archives ) {
+            $this->pending_archives = array();
+            $this->flush_archives = false;
+        }
     }
 
     public function get_package_archive( $plugin_slug, $package_name ) {

@@ -20,14 +20,18 @@ class WPIDS_AST_Scanner {
     const SUPERGLOBALS = array( '$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$_COOKIE', '$_FILES' );
 
     public function scan_plugin( string $plugin_dir, string $plugin_slug ): array {
+        static $cache = array();
+        $cache_key = $plugin_slug . '|' . md5( $plugin_dir );
+
+        if ( isset( $cache[ $cache_key ] ) ) {
+            return $cache[ $cache_key ];
+        }
+
         $findings = array();
         $php_files = $this->find_php_files( $plugin_dir );
 
         foreach ( $php_files as $file_path ) {
             $relative = str_replace( $plugin_dir, '', $file_path );
-            if ( $this->is_in_vendor( $relative ) ) {
-                continue;
-            }
 
             $content = @file_get_contents( $file_path );
             if ( $content === false ) {
@@ -43,6 +47,7 @@ class WPIDS_AST_Scanner {
             $findings = array_merge( $findings, $file_findings );
         }
 
+        $cache[ $cache_key ] = $findings;
         return $findings;
     }
 
@@ -136,9 +141,8 @@ class WPIDS_AST_Scanner {
                 $brace_start = $j;
                 $brace_depth = 1;
                 $k = $j + 1;
-                $max_k = min( $j + 50000, $count );
 
-                while ( $k < $max_k && $brace_depth > 0 ) {
+                while ( $k < $count && $brace_depth > 0 ) {
                     if ( $tokens[ $k ] === '{' ) {
                         $brace_depth++;
                     } elseif ( $tokens[ $k ] === '}' ) {
@@ -393,36 +397,8 @@ class WPIDS_AST_Scanner {
         return false;
     }
 
-    private function is_in_vendor( string $relative ): bool {
-        return strpos( $relative, 'vendor/' ) === 0;
-    }
-
     private function find_php_files( string $dir ): array {
-        $files = array();
-        $dir = rtrim( $dir, '/' );
-        $vendor = $dir . '/vendor';
-
-        try {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS ),
-                RecursiveIteratorIterator::SELF_FIRST
-            );
-            $iterator->setMaxDepth( $this->max_depth );
-
-            foreach ( $iterator as $file ) {
-                if ( $file->isFile() && $file->getExtension() === 'php' ) {
-                    $path = $file->getPathname();
-                    if ( strpos( $path, $vendor . '/' ) === 0 ) {
-                        continue;
-                    }
-                    $files[] = $path;
-                }
-            }
-        } catch ( Exception $e ) {
-            return $files;
-        }
-
-        return $files;
+        return wpids_find_files( $dir, $this->max_depth, array( 'php' ), true );
     }
 
     private function make_finding(

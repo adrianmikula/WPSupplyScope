@@ -31,13 +31,43 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
         } );
 
         Functions\when( 'wp_remote_get' )->alias( function ( $url, $args ) {
-            if ( strpos( $url, 'wpvulnerability.com' ) !== false ) {
-                return array( 'response' => array( 'code' => 404 ), 'body' => '' );
+            if ( strpos( $url, 'services.nvd.nist.gov' ) !== false ) {
+                return array(
+                    'response' => array( 'code' => 200 ),
+                    'body' => json_encode( array(
+                        'vulnerabilities' => array(
+                            array(
+                                'cve' => array(
+                                    'id'          => 'CVE-2024-1234',
+                                    'published'   => '2024-06-01T00:00:00Z',
+                                    'descriptions' => array(
+                                        array(
+                                            'lang' => 'en',
+                                            'value' => 'The test-plugin before 1.2.0 for WordPress has a vulnerability.',
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ) ),
+                );
             }
-            if ( strpos( $url, 'api.github.com' ) !== false ) {
-                return array( 'response' => array( 'code' => 404 ), 'body' => '' );
+
+            if ( strpos( $url, 'api.wordpress.org/plugins/info' ) !== false ) {
+                return array(
+                    'response' => array( 'code' => 200 ),
+                    'body' => json_encode( array(
+                        'versions' => array(
+                            '1.0.0'  => '2024-01-01T00:00:00Z',
+                            '1.0.1'  => '2024-01-15T00:00:00Z',
+                            '1.1.0'  => '2024-02-01T00:00:00Z',
+                            '1.2.0'  => '2024-06-10T00:00:00Z',
+                        ),
+                    ) ),
+                );
             }
-            return array( 'response' => array( 'code' => 200 ), 'body' => '{"versions":{"1.0.0":"2024-01-01","1.0.1":"2024-01-15","1.1.0":"2024-02-01"}}' );
+
+            return array( 'response' => array( 'code' => 200 ), 'body' => '{"versions":{}}' );
         } );
 
         Functions\when( 'wp_remote_retrieve_response_code' )->alias( function ( $response ) {
@@ -54,16 +84,10 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
 
         Functions\when( 'wp_remote_head' )->alias( function ( $url, $args ) {
             if ( strpos( $url, 'downloads.wordpress.org' ) !== false ) {
-                if ( strpos( $url, 'fast-plugin.1.0.1.zip' ) !== false ) {
-                    return array(
-                        'response' => array( 'code' => 200 ),
-                        'headers'  => array( 'last-modified' => 'Mon, 01 Jan 2024 04:00:00 GMT' ),
-                    );
-                }
                 if ( strpos( $url, 'test-plugin.1.2.0.zip' ) !== false ) {
                     return array(
                         'response' => array( 'code' => 200 ),
-                        'headers'  => array( 'last-modified' => 'Tue, 11 Jun 2024 14:09:03 GMT' ),
+                        'headers'  => array( 'last-modified' => 'Mon, 10 Jun 2024 12:00:00 GMT' ),
                     );
                 }
                 return array( 'response' => array( 'code' => 404 ) );
@@ -83,7 +107,9 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
             return $text;
         } );
 
-        Functions\when( 'get_plugins' )->justReturn( array() );
+        Functions\when( 'get_plugins' )->justReturn( array(
+            'test-plugin/test-plugin.php' => array( 'Name' => 'Test Plugin' ),
+        ) );
     }
 
     protected function tearDown(): void
@@ -95,7 +121,7 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
     public function test_records_cve_and_calculates_scores()
     {
         $velocity = new WPIDS_Patch_Velocity();
-        $velocity->record_cve( 'test-plugin', 'CVE-2024-0001', '2024-01-01', '1.0.1' );
+        $velocity->record_cve( 'test-plugin', 'CVE-2024-0001', '2024-06-01T00:00:00Z', '1.2.0' );
 
         $scores = $velocity->calculate_scores();
 
@@ -149,9 +175,14 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
         $velocity->record_cve( 'fast-plugin', 'CVE-2024-0001', '2024-01-01 00:00:00', '1.0.1' );
 
         Functions\when( 'wp_remote_head' )->alias( function ( $url, $args ) {
+            if ( strpos( $url, 'fast-plugin.1.0.1.zip' ) !== false ) {
+                return array(
+                    'response' => array( 'code' => 200 ),
+                    'headers'  => array( 'last-modified' => 'Mon, 01 Jan 2024 04:00:00 GMT' ),
+                );
+            }
             return array(
-                'response' => array( 'code' => 200 ),
-                'headers'  => array( 'last-modified' => 'Mon, 01 Jan 2024 04:00:00 GMT' ),
+                'response' => array( 'code' => 404 ),
             );
         } );
 
@@ -166,14 +197,14 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
         $velocity = new WPIDS_Patch_Velocity();
 
         Functions\when( 'wp_remote_head' )->alias( function ( $url, $args ) {
-            $this->assertStringContainsString( 'fast-plugin.1.0.1.zip', $url );
+            $this->assertStringContainsString( 'fast-plugin.1.2.0.zip', $url );
             return array(
                 'response' => array( 'code' => 200 ),
                 'headers'  => array( 'last-modified' => '2024-01-01 04:00:00 GMT' ),
             );
         } );
 
-        $ts = $this->call_private_method( $velocity, 'try_download_header_timestamp', array( 'fast-plugin', '1.0.1' ) );
+        $ts = $this->call_private_method( $velocity, 'try_download_header_timestamp', array( 'fast-plugin', '1.2.0' ) );
 
         $this->assertSame( strtotime( '2024-01-01 04:00:00 GMT' ), $ts );
     }
@@ -196,31 +227,43 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
         $velocity = new WPIDS_Patch_Velocity();
 
         Functions\when( 'wp_remote_get' )->alias( function ( $url, $args ) {
-            if ( strpos( $url, 'wpvulnerability.com' ) !== false ) {
+            if ( strpos( $url, 'services.nvd.nist.gov' ) !== false ) {
                 return array(
                     'response' => array( 'code' => 200 ),
                     'body' => json_encode( array(
                         'vulnerabilities' => array(
                             array(
-                                'cve'         => array( 'id' => 'CVE-2024-1234' ),
-                                'published'   => '2024-06-01',
-                                'fixed_in'    => '1.2.0',
+                                'cve' => array(
+                                    'id'          => 'CVE-2024-1234',
+                                    'published'   => '2024-06-01T00:00:00Z',
+                                    'descriptions' => array(
+                                        array(
+                                            'lang' => 'en',
+                                            'value' => 'The test-plugin before 1.2.0 for WordPress has a vulnerability.',
+                                        ),
+                                    ),
+                                ),
                             ),
                         ),
                     ) ),
                 );
             }
-            return array( 'response' => array( 'code' => 200 ), 'body' => '{"versions":{}}' );
-        } );
 
-        Functions\when( 'wp_remote_head' )->alias( function ( $url, $args ) {
-            if ( strpos( $url, 'test-plugin.1.2.0.zip' ) !== false ) {
+            if ( strpos( $url, 'api.wordpress.org/plugins/info' ) !== false ) {
                 return array(
                     'response' => array( 'code' => 200 ),
-                    'headers'  => array( 'last-modified' => 'Tue, 11 Jun 2024 14:09:03 GMT' ),
+                    'body' => json_encode( array(
+                        'versions' => array(
+                            '1.0.0' => '2024-01-01T00:00:00Z',
+                            '1.0.1' => '2024-01-15T00:00:00Z',
+                            '1.1.0' => '2024-02-01T00:00:00Z',
+                            '1.2.0' => '2024-06-10T00:00:00Z',
+                        ),
+                    ) ),
                 );
             }
-            return array( 'response' => array( 'code' => 404 ) );
+
+            return array( 'response' => array( 'code' => 200 ), 'body' => '{"versions":{}}' );
         } );
 
         $velocity->populate_from_plugin_slugs( array( 'test-plugin' ) );
@@ -263,94 +306,33 @@ class PatchVelocityTest extends PHPUnit\Framework\TestCase
         $this->assertIsString( $trend );
     }
 
-    public function test_resolve_github_repo_from_plugin_uri()
+    public function test_find_version_after_date_returns_earliest_matching_version()
     {
         $velocity = new WPIDS_Patch_Velocity();
 
-        Functions\when( 'get_plugins' )->justReturn( array(
-            'akismet/akismet.php' => array( 'PluginURI' => 'https://github.com/Automattic/akismet' ),
-        ) );
+        $versions = array(
+            '1.0.0' => strtotime( '2024-01-01' ),
+            '1.1.0' => strtotime( '2024-06-15' ),
+            '1.2.0' => strtotime( '2024-07-01' ),
+        );
 
-        $repo = $this->call_private_method( $velocity, 'resolve_github_repo', array( 'akismet/akismet.php' ) );
+        $result = $this->call_private_method( $velocity, 'find_version_after_date', array( $versions, '2024-06-01' ) );
 
-        $this->assertSame( 'Automattic/akismet', $repo );
+        $this->assertSame( '1.1.0', $result );
     }
 
-    public function test_resolve_github_repo_returns_null_for_non_github_uri()
+    public function test_find_version_after_date_returns_null_when_no_match()
     {
         $velocity = new WPIDS_Patch_Velocity();
 
-        Functions\when( 'get_plugins' )->justReturn( array(
-            'some-plugin/some-plugin.php' => array( 'PluginURI' => 'https://wordpress.org/plugins/some-plugin/' ),
-        ) );
+        $versions = array(
+            '1.0.0' => strtotime( '2024-01-01' ),
+            '1.1.0' => strtotime( '2024-06-15' ),
+        );
 
-        $repo = $this->call_private_method( $velocity, 'resolve_github_repo', array( 'some-plugin/some-plugin.php' ) );
+        $result = $this->call_private_method( $velocity, 'find_version_after_date', array( $versions, '2025-01-01' ) );
 
-        $this->assertNull( $repo );
-    }
-
-    public function test_resolve_github_repo_returns_null_when_plugin_uri_missing()
-    {
-        $velocity = new WPIDS_Patch_Velocity();
-
-        Functions\when( 'get_plugins' )->justReturn( array(
-            'some-plugin/some-plugin.php' => array(),
-        ) );
-
-        $repo = $this->call_private_method( $velocity, 'resolve_github_repo', array( 'some-plugin/some-plugin.php' ) );
-
-        $this->assertNull( $repo );
-    }
-
-    public function test_try_github_release_timestamp_fetches_from_api()
-    {
-        $velocity = new WPIDS_Patch_Velocity();
-        $response_json = json_encode( array( 'published_at' => '2024-01-15T12:00:00Z' ) );
-        $expected_url = 'https://api.github.com/repos/Automattic%2Fakismet/releases/tags/1.0.1';
-
-        Functions\when( 'get_plugins' )->justReturn( array(
-            'akismet/akismet.php' => array( 'PluginURI' => 'https://github.com/Automattic/akismet' ),
-        ) );
-
-        Functions\when( 'get_transient' )->justReturn( false );
-        Functions\when( 'set_transient' )->justReturn( true );
-
-        Functions\when( 'wp_remote_get' )->alias( function ( $url, $args ) use ( $expected_url, $response_json ) {
-            if ( $url === $expected_url ) {
-                return array( 'response' => array( 'code' => 200 ), 'body' => $response_json );
-            }
-            return array( 'response' => array( 'code' => 200 ), 'body' => '{"versions":{}}' );
-        } );
-
-        $ts = $this->call_private_method( $velocity, 'try_github_release_timestamp', array( 'akismet/akismet.php', '1.0.1' ) );
-
-        $this->assertSame( strtotime( '2024-01-15T12:00:00Z' ), $ts );
-    }
-
-    public function test_try_github_release_timestamp_returns_null_when_no_github_plugin()
-    {
-        $velocity = new WPIDS_Patch_Velocity();
-
-        $ts = $this->call_private_method( $velocity, 'try_github_release_timestamp', array( '', '1.0.1' ) );
-
-        $this->assertNull( $ts );
-    }
-
-    public function test_try_github_release_timestamp_returns_null_on_api_error()
-    {
-        $velocity = new WPIDS_Patch_Velocity();
-
-        Functions\when( 'get_plugins' )->justReturn( array(
-            'akismet/akismet.php' => array( 'PluginURI' => 'https://github.com/Automattic/akismet' ),
-        ) );
-
-        Functions\when( 'wp_remote_get' )->alias( function ( $url, $args ) {
-            return new WP_Error( 'api_error', 'Rate limited' );
-        } );
-
-        $ts = $this->call_private_method( $velocity, 'try_github_release_timestamp', array( 'akismet/akismet.php', '1.0.1' ) );
-
-        $this->assertNull( $ts );
+        $this->assertNull( $result );
     }
 
     private function call_private_method( $object, $method, array $args )

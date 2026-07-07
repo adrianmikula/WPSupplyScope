@@ -3,6 +3,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 
 class WPIDS_Stability_Gate {
 
+    private $cache = array();
+
     public function should_apply( $patch ) {
         $patch_id = $patch['patch_id'] ?? '';
         $status   = $patch['status'] ?? '';
@@ -15,10 +17,15 @@ class WPIDS_Stability_Gate {
             return true;
         }
 
+        if ( isset( $this->cache[ $patch_id ] ) ) {
+            return $this->cache[ $patch_id ];
+        }
+
         $api_url  = WPIDS_PREMIUM_API_URL . '/stability/' . rawurlencode( $patch_id );
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {
+            $this->cache[ $patch_id ] = true;
             return true;
         }
 
@@ -26,6 +33,7 @@ class WPIDS_Stability_Gate {
         $data = json_decode( $body, true );
 
         if ( ! isset( $data['failure_rate'] ) ) {
+            $this->cache[ $patch_id ] = true;
             return true;
         }
 
@@ -35,6 +43,8 @@ class WPIDS_Stability_Gate {
             $threshold = max( $threshold, 0.05 );
         }
 
-        return (float) $data['failure_rate'] <= $threshold;
+        $result = (float) $data['failure_rate'] <= $threshold;
+        $this->cache[ $patch_id ] = $result;
+        return $result;
     }
 }

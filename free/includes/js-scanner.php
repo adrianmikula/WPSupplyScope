@@ -536,49 +536,14 @@ class WPIDS_JS_Scanner {
     }
 
     private function find_js_files( string $dir, int $max_depth = 5 ): array {
-        return $this->find_files_by_ext( $dir, array( 'js' ), $max_depth );
+        return wpids_find_files( $dir, $max_depth, array( 'js' ), true );
     }
 
     private function find_php_files( string $dir, int $max_depth = 3 ): array {
-        return $this->find_files_by_ext( $dir, array( 'php' ), $max_depth );
+        return wpids_find_files( $dir, $max_depth, array( 'php' ), true );
     }
 
     private function find_files_by_ext( string $dir, array $exts, int $max_depth ): array {
-        $files = array();
-        if ( ! is_dir( $dir ) ) {
-            return $files;
-        }
-
-        $dir    = rtrim( $dir, '/' );
-        $vendor = $dir . '/vendor';
-
-        try {
-            $iterator = new RecursiveIteratorIterator(
-                new RecursiveDirectoryIterator( $dir, RecursiveDirectoryIterator::SKIP_DOTS ),
-                RecursiveIteratorIterator::SELF_FIRST
-            );
-            $iterator->setMaxDepth( $max_depth );
-
-            foreach ( $iterator as $file ) {
-                if ( ! $file->isFile() ) {
-                    continue;
-                }
-                $path = $file->getPathname();
-                if ( strpos( $path, $vendor . '/' ) === 0 ) {
-                    continue;
-                }
-                $ext = $file->getExtension();
-                foreach ( $exts as $e ) {
-                    if ( $ext === $e ) {
-                        $files[] = $path;
-                        break;
-                    }
-                }
-            }
-        } catch ( Exception $e ) {
-            return $files;
-        }
-
-        return $files;
+        return wpids_find_files( $dir, $max_depth, $exts, true );
     }
 }
