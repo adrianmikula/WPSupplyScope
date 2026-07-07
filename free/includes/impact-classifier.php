@@ -1,6 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_Impact_Classifier class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_Impact_Classifier {
 
     const IMPACT_CATEGORIES = array(
@@ -57,10 +62,16 @@ class WPIDS_Impact_Classifier {
 
     private $keyword_rules;
 
+    /**
+     * @since 1.0.0
+     */
     public function __construct() {
         $this->keyword_rules = $this->build_keyword_rules();
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function classify_patches( array $patches ): array {
         $classified = array();
         foreach ( $patches as $patch ) {
@@ -69,6 +80,9 @@ class WPIDS_Impact_Classifier {
         return $classified;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function classify_single( array $patch ): array {
         $description = isset( $patch['description'] ) ? strtolower( $patch['description'] ) : '';
         $cve_id      = isset( $patch['cve_id'] ) ? strtolower( $patch['cve_id'] ) : '';
@@ -88,6 +102,9 @@ class WPIDS_Impact_Classifier {
         return $patch;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function classify_source_findings( string $plugin_dir, string $plugin_slug ): array {
         $findings = array();
         $scanner  = new WPIDS_Source_Scanner();
@@ -172,6 +189,11 @@ class WPIDS_Impact_Classifier {
 }
 
 
+/**
+ * WPIDS_Source_Scanner class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_Source_Scanner {
 
     const SCAN_PATTERNS = array(
@@ -212,13 +234,16 @@ class WPIDS_Source_Scanner {
         ),
     );
 
+    /**
+     * @since 1.0.0
+     */
     public function scan_directory( string $plugin_dir ): array {
         $findings   = array();
         $php_files  = $this->find_php_files( $plugin_dir, 3 );
 
         foreach ( $php_files as $file ) {
             $relative  = str_replace( $plugin_dir, '', $file );
-            $content   = @file_get_contents( $file );
+            $content   = file_get_contents( $file );
             if ( $content === false ) {
                 continue;
             }

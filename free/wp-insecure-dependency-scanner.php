@@ -25,6 +25,9 @@ require_once WPIDS_SHARED_DIR . 'signature-verification.php';
 
 require_once WPIDS_PLUGIN_DIR . 'admin/ui.php';
 
+/**
+ * @since 1.0.0
+ */
 function wpids_init() {
     load_plugin_textdomain( 'wp-insecure-dependency-scanner', false, dirname( plugin_basename( WPIDS_PLUGIN_FILE ) ) . '/languages' );
     new WPIDS_Admin();
@@ -35,6 +38,9 @@ add_action( 'init', 'wpids_init' );
  * Cron: discover available patches but do NOT apply them.
  * The user applies patches manually from the admin UI.
  */
+/**
+ * @since 1.0.0
+ */
 function wpids_activation() {
     if ( ! wp_next_scheduled( 'wpids_hourly_discovery' ) ) {
         wp_schedule_event( time(), 'hourly', 'wpids_hourly_discovery' );
@@ -42,6 +48,9 @@ function wpids_activation() {
 }
 register_activation_hook( WPIDS_PLUGIN_FILE, 'wpids_activation' );
 
+/**
+ * @since 1.0.0
+ */
 function wpids_deactivation() {
     $timestamp = wp_next_scheduled( 'wpids_hourly_discovery' );
     if ( $timestamp ) {
@@ -50,10 +59,16 @@ function wpids_deactivation() {
 }
 register_deactivation_hook( WPIDS_PLUGIN_FILE, 'wpids_deactivation' );
 
+/**
+ * @since 1.0.0
+ */
 function wpids_default_view() {
     return 'technical';
 }
 
+/**
+ * @since 1.0.0
+ */
 function wpids_set_scan_status( $status, $step = null, $current = null, $total = null ) {
     $data = array(
         'status'   => $status,
@@ -74,6 +89,9 @@ function wpids_set_scan_status( $status, $step = null, $current = null, $total =
     set_transient( 'wpids_scan_status', $data, 60 );
 }
 
+/**
+ * @since 1.0.0
+ */
 function wpids_do_discovery() {
     require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
     require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
@@ -397,6 +415,9 @@ function wpids_do_discovery() {
 }
 add_action( 'wpids_hourly_discovery', 'wpids_do_discovery' );
 
+/**
+ * @since 1.0.0
+ */
 function wpids_save_scan_log( array $entry ) {
     $logs   = get_option( 'wpids_scan_log', array() );
     $logs[] = $entry;

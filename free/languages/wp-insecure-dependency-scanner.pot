@@ -42,10 +42,6 @@ msgid "Vulnerable Dependencies"
 msgstr ""
 
 #: admin/ui.php:100
-msgid "The following vulnerabilities were detected in your plugin dependencies. Automated patching is available in the premium version."
-msgstr ""
-
-#: admin/ui.php:100
 msgid "Learn more"
 msgstr ""
 

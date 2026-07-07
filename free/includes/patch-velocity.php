@@ -1,6 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_Patch_Velocity class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_Patch_Velocity {
 
     const CACHE_TTL = DAY_IN_SECONDS;
@@ -11,11 +16,17 @@ class WPIDS_Patch_Velocity {
     private $records = array();
     private $scores  = array();
 
+    /**
+     * @since 1.0.0
+     */
     public function __construct() {
         $stored = get_option( 'wpids_patch_velocity', array() );
         $this->scores = is_array( $stored ) ? $stored : array();
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function record_cve(
         string $plugin_slug,
         string $cve_id,
@@ -32,6 +43,9 @@ class WPIDS_Patch_Velocity {
         );
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function calculate_scores(): array {
         $vendor_groups = $this->group_by_vendor();
 
@@ -83,10 +97,16 @@ class WPIDS_Patch_Velocity {
         return $this->scores;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function get_scores(): array {
         return $this->scores;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function get_vendor_for_plugin( string $plugin_slug ): ?string {
         if ( isset( $this->scores[ $plugin_slug ] ) ) {
             return $plugin_slug;
@@ -101,6 +121,9 @@ class WPIDS_Patch_Velocity {
         return null;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function get_velocity_for_plugin( string $plugin_slug ): ?array {
         $vendor = $this->get_vendor_for_plugin( $plugin_slug );
         if ( $vendor !== null && isset( $this->scores[ $vendor ] ) ) {
@@ -114,6 +137,9 @@ class WPIDS_Patch_Velocity {
         return null;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function get_velocity_badge( string $plugin_slug ): array {
         $data = $this->get_velocity_for_plugin( $plugin_slug );
 
@@ -315,6 +341,9 @@ class WPIDS_Patch_Velocity {
         return $versions;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function populate_from_plugin_slugs( array $plugin_slugs ): void {
         $plugins = get_plugins();
         $plugin_names = array();
@@ -459,6 +488,9 @@ class WPIDS_Patch_Velocity {
         return $plugin_slug;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function calculate_trend( array $patch_times ): string {
         $count = count( $patch_times );
         if ( $count < 3 ) {

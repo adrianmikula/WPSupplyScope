@@ -252,55 +252,6 @@
     font-size: 13px;
 }
 
-/* Premium upsell banner */
-.wpids-upsell-banner {
-    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-    border-left: 4px solid #e94560;
-    border-radius: 4px;
-    padding: 20px 24px;
-    margin-bottom: 24px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-}
-
-.wpids-upsell-content {
-    display: flex;
-    align-items: flex-start;
-    gap: 16px;
-}
-
-.wpids-upsell-icon {
-    color: #ffd700;
-    font-size: 32px;
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-    margin-top: 2px;
-}
-
-.wpids-upsell-content > div {
-    flex: 1;
-}
-
-.wpids-upsell-content p {
-    color: #e0e0e0;
-    font-size: 14px;
-    line-height: 1.6;
-    margin: 0 0 12px;
-}
-
-.wpids-upsell-cta {
-    background: #e94560 !important;
-    border-color: #e94560 !important;
-    color: #fff !important;
-    font-weight: 600 !important;
-    padding: 6px 20px !important;
-    transition: opacity 0.2s;
-}
-
-.wpids-upsell-cta:hover {
-    opacity: 0.9;
-}
-
 .wpids-debug-pre {
     background: #23282d;
     color: #e8e8e8;

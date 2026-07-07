@@ -2,7 +2,7 @@
 Contributors: adrianmikula
 Tags: security, dependencies, composer, vulnerabilities, cve
 Requires at least: 5.8
-Tested up to: 7.0
+Tested up to: 6.7
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -19,13 +19,13 @@ Stop guessing which plugins have unpatched vulnerabilities. Get visibility into 
 
 1. **Discovery** — Every hour, the plugin scans all active WordPress plugins for bundled Composer dependencies and checks them against our cloud CVE API.
 2. **Review** — Detected vulnerabilities are listed in the admin screen with CVE details, severity, and affected library information.
-3. **Act** — The plugin reports what's vulnerable. Automated patching with health checks and rollback is available in the [premium version](https://codemedicconsulting.netlify.app/?panel=services&item=web-security-pipelines).
+3. **Act** — The plugin reports what's vulnerable so you can take action — whether that means updating the plugin, replacing it, or applying patches manually.
 
 = Why Dependency Scanning? =
 
 WordPress plugins often bundle Composer dependencies (Guzzle, Monolog, PHPUnit, etc.) directly in their vendor directory. Plugin authors may not update these dependencies promptly after a CVE is disclosed. Without a scanner, you have no visibility into these hidden risks.
 
-Patchstack and Wordfence block exploit attempts at the perimeter. This plugin tells you what's vulnerable so you can take action — whether that means updating the plugin, replacing it, or upgrading to the premium version for automated file-level patching.
+Patchstack and Wordfence block exploit attempts at the perimeter. This plugin tells you what's vulnerable so you can take action — whether that means updating the plugin, replacing it, or applying patches manually.
 
 == External Services ==
 
@@ -50,7 +50,7 @@ No. The free version is read-only — it scans and reports vulnerabilities but n
 
 = How do I fix the vulnerabilities this plugin finds? =
 
-Update the affected plugin if a newer version is available, replace it with an alternative, or upgrade to the [premium version](https://codemedicconsulting.netlify.app/?panel=services&item=web-security-pipelines) for automated file-level patching with health checks and rollback.
+Update the affected plugin if a newer version is available, replace it with an alternative, or use the patch history to manually apply fixes.
 
 = Can I use this alongside other security plugins? =
 
@@ -68,4 +68,4 @@ Yes. This plugin is complementary to firewalls and WAFs. It focuses on visibilit
 * Cloud-based CVE intelligence feed.
 * Read-only vulnerability dashboard with CVE details and severity.
 * Patch history log.
-* Premium module with automated file-level patching, health checks, and rollback.
+* Patch history log for audit and manual remediation.

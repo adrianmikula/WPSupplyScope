@@ -1,11 +1,19 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_JS_Scanner class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_JS_Scanner {
 
     private $findings = array();
     private $libraries = array();
 
+    /**
+     * @since 1.0.0
+     */
     public function scan_plugin( string $plugin_dir, string $plugin_slug ): array {
         $this->findings       = array();
         $this->libraries      = array();
@@ -19,6 +27,9 @@ class WPIDS_JS_Scanner {
         return $this->findings;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function get_libraries(): array {
         return $this->libraries;
     }
@@ -165,7 +176,7 @@ class WPIDS_JS_Scanner {
                     }
 
                     // If version argument provided and not false/empty, use it
-                    if ( $version_arg !== null && $version_arg !== '' && $version_arg !== 'false' ) {
+                    if ( $version_arg !== null && $version_arg !== '' && $version_arg !== 'false' && preg_match( '/^[0-9][0-9a-zA-Z._-]*$/', $version_arg ) ) {
                         $version = $version_arg;
                     }
 
@@ -418,7 +429,7 @@ class WPIDS_JS_Scanner {
     }
 
     private function extract_version_from_js_file( string $file_path ): ?string {
-        $content = @file_get_contents( $file_path );
+        $content = file_get_contents( $file_path );
         if ( $content === false ) {
             return null;
         }

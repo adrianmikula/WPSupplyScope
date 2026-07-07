@@ -1,6 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_AST_Scanner class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_AST_Scanner {
 
     private $scan_timeout = 60;
@@ -19,6 +24,9 @@ class WPIDS_AST_Scanner {
     const CAP_FUNCTIONS = array( 'current_user_can', 'user_can', 'wp_validate_auth_cookie' );
     const SUPERGLOBALS = array( '$_GET', '$_POST', '$_REQUEST', '$_SERVER', '$_COOKIE', '$_FILES' );
 
+    /**
+     * @since 1.0.0
+     */
     public function scan_plugin( string $plugin_dir, string $plugin_slug ): array {
         static $cache = array();
         $cache_key = $plugin_slug . '|' . md5( $plugin_dir );
@@ -33,7 +41,7 @@ class WPIDS_AST_Scanner {
         foreach ( $php_files as $file_path ) {
             $relative = str_replace( $plugin_dir, '', $file_path );
 
-            $content = @file_get_contents( $file_path );
+            $content = file_get_contents( $file_path );
             if ( $content === false ) {
                 continue;
             }
@@ -51,9 +59,12 @@ class WPIDS_AST_Scanner {
         return $findings;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function scan_file( string $content, string $relative_path ): array {
         $findings = array();
-        $tokens = @token_get_all( $content );
+        $tokens = token_get_all( $content );
         if ( empty( $tokens ) ) {
             return $findings;
         }

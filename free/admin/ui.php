@@ -1,6 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_Admin class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_Admin {
 
     private $available_patches = array();
@@ -10,6 +15,9 @@ class WPIDS_Admin {
     private $scan_log = array();
     private $plugin_data = array();
 
+    /**
+     * @since 1.0.0
+     */
     public function __construct() {
         add_action( 'admin_menu', array( $this, 'add_menu_page' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -57,28 +65,9 @@ class WPIDS_Admin {
         }
     }
 
-    private function get_upsell_message() {
-        $env_file = WPIDS_PLUGIN_DIR . '.env';
-        if ( file_exists( $env_file ) ) {
-            $lines = file( $env_file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES );
-            foreach ( $lines as $line ) {
-                $line = trim( $line );
-                if ( $line === '' || strpos( $line, '#' ) === 0 ) {
-                    continue;
-                }
-                if ( strpos( $line, '=' ) !== false ) {
-                    list( $key, $val ) = explode( '=', $line, 2 );
-                    $key = trim( $key );
-                    $val = trim( $val );
-                    if ( $key === 'WPIDS_UPSELL_MESSAGE' ) {
-                        return $val;
-                    }
-                }
-            }
-        }
-        return 'Need a plugin security patching service that finds zero days before hackers do?  Want to keep your current plugins, without inheriting their security flaws?  Upgrade to Premium';
-    }
-
+    /**
+     * @since 1.0.0
+     */
     public function enqueue_assets( $hook ) {
         if ( $hook !== 'plugins_page_wp-insecure-dependency-scanner' ) {
             return;
@@ -109,6 +98,9 @@ class WPIDS_Admin {
         ) );
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function add_menu_page() {
         add_submenu_page(
             'plugins.php',
@@ -120,6 +112,9 @@ class WPIDS_Admin {
         );
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function add_plugin_scan_link( $actions, $plugin_file ) {
         if ( $plugin_file !== plugin_basename( WPIDS_PLUGIN_FILE ) ) {
             return $actions;
@@ -134,6 +129,9 @@ class WPIDS_Admin {
         return $actions;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function ajax_scan_plugin() {
         check_ajax_referer( 'wpids_scan_plugin', '_wpnonce' );
 
@@ -188,6 +186,9 @@ class WPIDS_Admin {
         ) );
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function render_scan_notice() {
         $screen = get_current_screen();
         if ( ! $screen || strpos( $screen->id, 'wp-insecure-dependency-scanner' ) === false ) {
@@ -208,6 +209,9 @@ class WPIDS_Admin {
         );
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function ajax_set_view() {
         check_ajax_referer( 'wpids_set_view', '_wpnonce' );
         $view = isset( $_POST['view'] ) && $_POST['view'] === 'business' ? 'business' : 'technical';
@@ -215,6 +219,9 @@ class WPIDS_Admin {
         wp_send_json_success();
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function ajax_scan_status() {
         check_ajax_referer( 'wpids_scan_status', '_wpnonce' );
 
@@ -535,6 +542,9 @@ class WPIDS_Admin {
         return $highest_risk;
     }
 
+    /**
+     * @since 1.0.0
+     */
     public function render_page() {
         if ( isset( $_GET['scan'] ) && $_GET['scan'] === '1' ) {
             wpids_do_discovery();
@@ -547,15 +557,6 @@ class WPIDS_Admin {
         $highest_risk = $this->calculate_highest_risk();
         ?>
         <div class="wrap wpids-wrap">
-                <div class="wpids-upsell-content">
-                    <span class="wpids-upsell-icon dashicons dashicons-star-filled"></span>
-                    <div>
-                        <p><?php echo esc_html( $this->get_upsell_message() ); ?></p>
-                        <a href="#" class="button wpids-upsell-cta"><?php esc_html_e( 'Upgrade to Premium', 'wp-insecure-dependency-scanner' ); ?></a>
-                    </div>
-                </div>
-            </div>
-
             <h1><?php esc_html_e( 'WP Insecure Dependency Scanner', 'wp-insecure-dependency-scanner' ); ?></h1>
             <p>
                 <?php esc_html_e( 'Last scan:', 'wp-insecure-dependency-scanner' ); ?>

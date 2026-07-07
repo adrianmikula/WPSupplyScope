@@ -1,8 +1,16 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
+/**
+ * WPIDS_Manifest class.
+ *
+ * @since 1.0.0
+ */
 class WPIDS_Manifest {
 
+    /**
+     * @since 1.0.0
+     */
     public function get_packages() {
         $plugins = wpids_get_active_plugins();
         $packages = array();
