@@ -1,8 +1,8 @@
-=== WP Insecure Dependency Scanner ===
+=== CodeMedic SupplyScope ===
 Contributors: adrianmikula
 Tags: security, dependencies, composer, vulnerabilities, cve
 Requires at least: 5.8
-Tested up to: 6.7
+Tested up to: 7.0
 Requires PHP: 7.4
 Stable tag: 1.0.0
 License: GPLv2 or later
@@ -11,7 +11,7 @@ Scans WordPress plugins for vulnerable Composer dependencies and reports CVEs be
 
 == Description ==
 
-WP Insecure Dependency Scanner detects vulnerable Composer packages bundled within your WordPress plugins. Every hour, it scans your active plugins against a continuously updated CVE intelligence feed and displays the results in a clear admin dashboard.
+CodeMedic SupplyScope detects vulnerable Composer packages bundled within your WordPress plugins. Every hour, it scans your active plugins against a continuously updated CVE intelligence feed and displays the results in a clear admin dashboard.
 
 Stop guessing which plugins have unpatched vulnerabilities. Get visibility into the hidden dependency chain of every plugin on your site.
 
@@ -29,16 +29,57 @@ Patchstack and Wordfence block exploit attempts at the perimeter. This plugin te
 
 == External Services ==
 
-This plugin connects to a cloud API to retrieve CVE intelligence for WordPress plugin dependencies. This connection is required for the plugin to function — vulnerability data cannot be computed locally. No personally identifiable information is transmitted. The data sent includes: Composer package names and versions, WordPress version, PHP version.
+This plugin queries several third-party vulnerability databases to detect known CVEs in Composer dependencies bundled by your WordPress plugins. No personally identifiable information is transmitted. Each service is described below.
 
-Set the WPIDS_CVE_API_URL constant in your wp-config.php to configure the API endpoint.
+=== OSV.dev ===
 
-Terms of Service: https://github.com/adrianmikula/WPInsecureDependencyScanner
-Privacy Policy:   https://github.com/adrianmikula/WPInsecureDependencyScanner
+What it is: OSV.dev is an open-source vulnerability database maintained by Google. It is used to look up known vulnerabilities in Composer (Packagist) packages.
+
+Data sent: Composer package names and version numbers are sent as JSON in a batch query.
+
+When: On every scheduled scan and when a manual scan is triggered from the admin dashboard.
+
+Terms of Service: https://google.github.io/osv.dev/
+Privacy Policy:   https://policies.google.com/privacy
+
+=== National Vulnerability Database (NVD) ===
+
+What it is: The NVD is a public vulnerability database maintained by NIST (U.S. National Institute of Standards and Technology). It is used to search for CVEs related to WordPress plugins by keyword.
+
+Data sent: The WordPress plugin name is sent as a keyword search query parameter. No personal data is transmitted.
+
+When: On every scheduled scan and when a manual scan is triggered from the admin dashboard.
+
+Terms of Service: https://nvd.nist.gov/developers/terms-of-use
+Privacy Policy:   https://www.nist.gov/privacy-policy
+
+Note: This product uses data from the NVD API but is not endorsed or certified by the NVD.
+
+=== WPVulnerability.net ===
+
+What it is: WPVulnerability.net is an open-source WordPress vulnerability database. It provides aggregated vulnerability data for WordPress core, plugins, and themes.
+
+Data sent: The WordPress plugin slug is sent as part of the API URL path. No personal data is transmitted.
+
+When: On every scheduled scan and when a manual scan is triggered from the admin dashboard.
+
+Terms of Service: https://www.wpvulnerability.com/license/
+Privacy Policy:   https://www.wpvulnerability.com/privacy/
+
+=== WordPress.org Plugin API ===
+
+What it is: The official WordPress.org plugin information API. It is used to retrieve plugin metadata (such as the current stable version and last updated date) to calculate patch velocity metrics.
+
+Data sent: The WordPress plugin slug is sent as a query parameter. No personal data is transmitted.
+
+When: On every scheduled scan and when a manual scan is triggered from the admin dashboard.
+
+Terms of Service: https://wordpress.org/about/privacy/
+Privacy Policy:   https://wordpress.org/about/privacy/
 
 == Installation ==
 
-1. Upload the `wp-insecure-dependency-scanner` folder to the `/wp-content/plugins/` directory.
+1. Upload the `codemedic-supplyscope` folder to the `/wp-content/plugins/` directory.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
 3. The plugin begins scanning hourly for vulnerable dependencies. Review findings from Tools > Dep Scanner.
 

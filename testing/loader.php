@@ -1,28 +1,28 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'WPIDS_TESTING_VERSION', '1.0.0' );
+define( 'CMSS_TESTING_VERSION', '1.0.0' );
 
-if ( file_exists( WPIDS_PLUGIN_DIR . 'config.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'config.php';
+if ( file_exists( CMSS_PLUGIN_DIR . 'config.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'config.php';
 }
 
-function wpids_testing_init() {
-    if ( defined( 'WPIDS_CVE_API_URL_DRAFT' ) ) {
-        define( 'WPIDS_CVE_API_URL', WPIDS_CVE_API_URL_DRAFT );
+function cmss_testing_init() {
+    if ( defined( 'CMSS_CVE_API_URL_DRAFT' ) ) {
+        define( 'CMSS_CVE_API_URL', CMSS_CVE_API_URL_DRAFT );
     }
 
-    add_action( 'wpids_patch_applied', array( 'WPIDS_Testing_Outcome_Reporter', 'report' ), 10, 3 );
+    add_action( 'cmss_patch_applied', array( 'CMSS_Testing_Outcome_Reporter', 'report' ), 10, 3 );
 }
-add_action( 'init', 'wpids_testing_init' );
+add_action( 'init', 'cmss_testing_init' );
 
-class WPIDS_Testing_Outcome_Reporter {
+class CMSS_Testing_Outcome_Reporter {
 
     private static $report_url = null;
 
     private static function get_report_url(): string {
         if ( self::$report_url === null ) {
-            $base = defined( 'WPIDS_PREMIUM_API_URL' ) ? rtrim( WPIDS_PREMIUM_API_URL, '/' ) : '';
+            $base = defined( 'CMSS_PREMIUM_API_URL' ) ? rtrim( CMSS_PREMIUM_API_URL, '/' ) : '';
             self::$report_url = $base . '/report-outcome';
         }
         return self::$report_url;
@@ -34,7 +34,7 @@ class WPIDS_Testing_Outcome_Reporter {
             return;
         }
 
-        if ( ! get_option( 'wpids_telemetry_enabled', 1 ) ) {
+        if ( ! get_option( 'cmss_telemetry_enabled', 1 ) ) {
             return;
         }
 
@@ -46,7 +46,7 @@ class WPIDS_Testing_Outcome_Reporter {
             'wp_version'       => get_bloginfo( 'version' ),
             'php_version'      => PHP_VERSION,
             'is_draft'         => true,
-            'site_env_hash'    => wpids_hash( home_url() ),
+            'site_env_hash'    => cmss_hash( home_url() ),
             'rollback_triggered' => in_array( $result['status'], array( 'rolled_back', 'manually_rolled_back' ), true ),
             'http_check_ms'    => 0,
         );

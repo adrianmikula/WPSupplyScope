@@ -72,12 +72,12 @@ Create:
 - Update `scripts/build.sh`:
   - New target `testing` (after premium).
   - Injection of premium block + testing block into main plugin file.
-  - Read `WPIDS_CVE_API_URL_DRAFT` from `.env`; inject `define( 'WPIDS_CVE_API_URL_DRAFT', ... )` into testing build (used by `cve-client.php` when testing module loads). Or set `WPIDS_CVE_API_URL` directly to the draft edge function URL in the build.
+  - Read `CMSS_CVE_API_URL_DRAFT` from `.env`; inject `define( 'CMSS_CVE_API_URL_DRAFT', ... )` into testing build (used by `cve-client.php` when testing module loads). Or set `CMSS_CVE_API_URL` directly to the draft edge function URL in the build.
 - `testing/loader.php`:
   - On `init`: load testing module.
-  - Override `WPIDS_CVE_API_URL` to the `get-patches-draft` Edge Function URL (provided at build time via `.env`).
-  - Hook `wpids_patch_applied` to additionally report outcome to `report-outcome` with `is_draft: true` payload.
-- Build artifacts: `build/wp-insecure-dependency-scanner-testing.zip`.
+  - Override `CMSS_CVE_API_URL` to the `get-patches-draft` Edge Function URL (provided at build time via `.env`).
+  - Hook `cmss_patch_applied` to additionally report outcome to `report-outcome` with `is_draft: true` payload.
+- Build artifacts: `build/codemedic-supplyscope-testing.zip`.
 
 ### 8. Outcome reporting integration
 - `premium/telemetry.php` already reports outcomes; ensure it sends `is_draft` derived from a filter/hook so the testing build can override it.

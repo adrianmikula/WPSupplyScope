@@ -40,7 +40,7 @@ $result = wp_remote_get( $api_url );
 process_result( $result );
 
 // Use:
-as_enqueue_async_action( 'wpids_fetch_cve_manifest', [ $api_url ] );
+as_enqueue_async_action( 'cmss_fetch_cve_manifest', [ $api_url ] );
 // Response returns immediately; processing happens in background
 ```
 
@@ -76,7 +76,7 @@ Implement batch queue processing:
 ```php
 // Enqueue one job per plugin
 foreach ( $active_plugins as $plugin ) {
-    as_enqueue_async_action( 'wpids_scan_plugin', [
+    as_enqueue_async_action( 'cmss_scan_plugin', [
         'slug'    => $plugin['slug'],
         'version' => $plugin['version'],
     ] );
@@ -149,9 +149,9 @@ For each classified CVE, the premium patching flow makes up to three sequential 
 
 | File | Lines | Call |
 |------|-------|------|
-| `premium/soak-timer.php` | 22–23 | `wp_remote_get( WPIDS_PREMIUM_API_URL . '/patch-age/' ... )` |
-| `premium/stability-gate.php` | 18–19 | `wp_remote_get( WPIDS_PREMIUM_API_URL . '/stability/' ... )` |
-| `premium/canary.php` | 29–30 | `wp_remote_get( WPIDS_PREMIUM_API_URL . '/canary/' ... )` |
+| `premium/soak-timer.php` | 22–23 | `wp_remote_get( CMSS_PREMIUM_API_URL . '/patch-age/' ... )` |
+| `premium/stability-gate.php` | 18–19 | `wp_remote_get( CMSS_PREMIUM_API_URL . '/stability/' ... )` |
+| `premium/canary.php` | 29–30 | `wp_remote_get( CMSS_PREMIUM_API_URL . '/canary/' ... )` |
 
 ### Recommended Fix
 
@@ -209,18 +209,18 @@ Each walk issues thousands of `stat()` calls and string operations. On sites wit
 
 ### Description
 
-`free/wp-insecure-dependency-scanner.php:26-36` calls `require_once` for the AST scanner, JS scanner, source scanner, impact classifier, manifest, CVE client, and admin UI on every single request — frontend and admin. None of these are needed unless the cron job runs or the admin page is loaded.
+`free/codemedic-supplyscope.php:26-36` calls `require_once` for the AST scanner, JS scanner, source scanner, impact classifier, manifest, CVE client, and admin UI on every single request — frontend and admin. None of these are needed unless the cron job runs or the admin page is loaded.
 
 ### Affected Code
 
-- `free/wp-insecure-dependency-scanner.php:26-36` — top-level `require_once` calls
+- `free/codemedic-supplyscope.php:26-36` — top-level `require_once` calls
 - `premium/loader.php:10-19` — same pattern for premium includes
 
 ### Recommended Fix
 
 1. Move requires inside the functions / classes that actually use them.
 2. Use Composer's autoloader instead of manual `require_once` for class files.
-3. For premium: check `defined('WPIDS_PREMIUM_ACTIVE')` or load via a late `init` hook rather than unconditional `require_once`.
+3. For premium: check `defined('CMSS_PREMIUM_ACTIVE')` or load via a late `init` hook rather than unconditional `require_once`.
 
 ---
 
@@ -249,7 +249,7 @@ Each walk issues thousands of `stat()` calls and string operations. On sites wit
 
 ### Description
 
-`admin/ui.php` calls `get_option()` for `wpids_available_patches`, `wpids_source_findings`, `wpids_js_findings`, `wpids_ast_findings`, and `wpids_scan_log` in `render_page()`, `render_plugin_vulnerabilities()`, `render_business_impact_view()`, and `render_scan_log()`. Each call deserializes the full option from the database. For `wpids_scan_log` this includes multiple raw request/response bodies.
+`admin/ui.php` calls `get_option()` for `cmss_available_patches`, `cmss_source_findings`, `cmss_js_findings`, `cmss_ast_findings`, and `cmss_scan_log` in `render_page()`, `render_plugin_vulnerabilities()`, `render_business_impact_view()`, and `render_scan_log()`. Each call deserializes the full option from the database. For `cmss_scan_log` this includes multiple raw request/response bodies.
 
 ### Affected Code
 
@@ -261,7 +261,7 @@ Each walk issues thousands of `stat()` calls and string operations. On sites wit
 ### Recommended Fix
 
 1. Load all options once at the top of `render_page()` and pass them to sub-renderers.
-2. Split `wpids_scan_log` from the heavy raw-response data — store raw payloads in a separate transient or file to avoid bloating the main option.
+2. Split `cmss_scan_log` from the heavy raw-response data — store raw payloads in a separate transient or file to avoid bloating the main option.
 
 ---
 
@@ -291,10 +291,10 @@ Each walk issues thousands of `stat()` calls and string operations. On sites wit
 
 ### Description
 
-`WPIDS_Manifest::get_packages()` is invoked independently in:
-- `wpids_do_discovery()` (`free/wp-insecure-dependency-scanner.php:113`)
-- `WPIDS_Patcher::run()` (`premium/includes/patcher.php:38`)
-- `wpids_premium_do_patch_check()` (`premium/loader.php:38`)
+`CMSS_Manifest::get_packages()` is invoked independently in:
+- `cmss_do_discovery()` (`free/codemedic-supplyscope.php:113`)
+- `CMSS_Patcher::run()` (`premium/includes/patcher.php:38`)
+- `cmss_premium_do_patch_check()` (`premium/loader.php:38`)
 
 Each call re-reads `installed.json` from every active plugin directory and reparses JSON. The file contents do not change during a single scan.
 
@@ -310,7 +310,7 @@ Each call re-reads `installed.json` from every active plugin directory and repar
 
 ### Description
 
-`wpids_scan_log` is capped at 10 entries (`free/wp-insecure-dependency-scanner.php:379`), but each entry stores full raw request bodies, per-file findings, and classification detail strings. Over time the options table row grows large enough to noticeably slow every `get_option()` call, including calls by unrelated plugins using autoloaded options.
+`cmss_scan_log` is capped at 10 entries (`free/codemedic-supplyscope.php:379`), but each entry stores full raw request bodies, per-file findings, and classification detail strings. Over time the options table row grows large enough to noticeably slow every `get_option()` call, including calls by unrelated plugins using autoloaded options.
 
 ### Recommended Fix
 
@@ -342,7 +342,7 @@ Each call re-reads `installed.json` from every active plugin directory and repar
 
 ### Description
 
-`wpids_do_discovery()` runs four independent scanner types sequentially in a single PHP request:
+`cmss_do_discovery()` runs four independent scanner types sequentially in a single PHP request:
 
 1. OSV.dev batch query + classification (`cve-client.php` + `impact-classifier.php`)
 2. Source scanner (`impact-classifier.php::classify_source_findings()` — regex over every PHP file)
@@ -354,7 +354,7 @@ On a site with 20 active plugins, steps 2–4 each walk the same directories ind
 ### Current Flow
 
 ```
-wpids_do_discovery()
+cmss_do_discovery()
   ├── manifest + OSV batch     ~3s
   ├── classify_patches()       ~1s
   ├── source scan (all plugins) ~8s
@@ -366,7 +366,7 @@ wpids_do_discovery()
 ### Proposed Flow
 
 ```
-wpids_do_discovery()
+cmss_do_discovery()
   ├── manifest + OSV batch     ~3s
   ├── classify_patches()       ~1s
   ├── [async] source scan      ~8s ─┐
@@ -388,7 +388,7 @@ PHP in a WordPress context has no native thread support. True parallelism requir
 
 ### Recommended Path
 
-1. **Short term:** Refactor `wpids_do_discovery()` to split scanner phases into discrete functions that can be called independently. This is prerequisite for any parallelism strategy and also improves testability.
+1. **Short term:** Refactor `cmss_do_discovery()` to split scanner phases into discrete functions that can be called independently. This is prerequisite for any parallelism strategy and also improves testability.
 
 2. **Medium term:** Add an Action Scheduler-based implementation where each scanner phase is a separate action. The admin UI shows per-phase progress. Fall back to sequential if Action Scheduler is unavailable.
 
@@ -408,7 +408,7 @@ PHP in a WordPress context has no native thread support. True parallelism requir
 
 ### Description
 
-The current scan trigger in `free/admin/ui.php:135-187` calls `wpids_do_discovery()` synchronously inside `ajax_scan_plugin()`. The AJAX request does not return until the entire scan completes. For a 30-second scan, the browser shows a loading spinner for 30 seconds, and the PHP worker is blocked for the same duration.
+The current scan trigger in `free/admin/ui.php:135-187` calls `cmss_do_discovery()` synchronously inside `ajax_scan_plugin()`. The AJAX request does not return until the entire scan completes. For a 30-second scan, the browser shows a loading spinner for 30 seconds, and the PHP worker is blocked for the same duration.
 
 If the user navigates away or closes the tab, the scan continues server-side but there is no way to reattach to its progress or retrieve partial results.
 
@@ -418,7 +418,7 @@ If the user navigates away or closes the tab, the scan continues server-side but
 User clicks "Run Scan Now"
   │
   ▼
-AJAX POST → wpids_do_discovery()
+AJAX POST → cmss_do_discovery()
   │           ├── manifest + OSV (~3s)
   │           ├── source scan (~8s)
   │           ├── AST scan (~12s)
@@ -437,19 +437,19 @@ Spinner hidden, success notice shown
 User clicks "Run Scan Now"
   │
   ▼
-AJAX POST → wpids_enqueue_scan_job()
+AJAX POST → cmss_enqueue_scan_job()
   │           └── returns immediately with job_id
   │
   ▼
 Browser shows "Scan queued" + progress via polling
   │
-  ├── GET /wp-json/wpids/v1/scan-status?job=123
+  ├── GET /wp-json/cmss/v1/scan-status?job=123
   │     └── returns: { status: "running", phase: "ast_scan", progress: 45% }
   │
   └── (repeats every 2s)
         │
         ▼ (when complete)
-  GET /wp-json/wpids/v1/scan-status?job=123
+  GET /wp-json/cmss/v1/scan-status?job=123
     └── returns: { status: "complete", patches: 12, source: 5, ast: 3 }
 ```
 
@@ -459,28 +459,28 @@ Browser shows "Scan queued" + progress via polling
 
 ```php
 // 1. Register REST route
-register_rest_route( 'wpids/v1', '/scan', array(
+register_rest_route( 'cmss/v1', '/scan', array(
     'methods'  => 'POST',
-    'callback' => 'wpids_rest_start_scan',
+    'callback' => 'cmss_rest_start_scan',
 ) );
 
-register_rest_route( 'wpids/v1', '/scan-status', array(
+register_rest_route( 'cmss/v1', '/scan-status', array(
     'methods'  => 'GET',
-    'callback' => 'wpids_rest_scan_status',
+    'callback' => 'cmss_rest_scan_status',
 ) );
 
 // 2. Start scan — enqueue as cron job
-function wpids_rest_start_scan( $request ) {
-    $job_id = wp_schedule_single_event( time(), 'wpids_run_scan_job', array(
+function cmss_rest_start_scan( $request ) {
+    $job_id = wp_schedule_single_event( time(), 'cmss_run_scan_job', array(
         'user_id' => get_current_user_id(),
     ) );
     return rest_ensure_response( array( 'job_id' => $job_id ) );
 }
 
 // 3. Poll status — read from transient
-function wpids_rest_scan_status( $request ) {
+function cmss_rest_scan_status( $request ) {
     $job_id = $request['job_id'];
-    $status = get_transient( 'wpids_scan_job_' . $job_id );
+    $status = get_transient( 'cmss_scan_job_' . $job_id );
     return rest_ensure_response( $status ?: array( 'status' => 'unknown' ) );
 }
 ```
@@ -489,18 +489,18 @@ function wpids_rest_scan_status( $request ) {
 
 ```php
 // 1. Enqueue scan as async action
-function wpids_rest_start_scan( $request ) {
-    $job_id = as_enqueue_async_action( 'wpids_run_scan_job', array(
+function cmss_rest_start_scan( $request ) {
+    $job_id = as_enqueue_async_action( 'cmss_run_scan_job', array(
         'user_id' => get_current_user_id(),
     ) );
     return rest_ensure_response( array( 'job_id' => $job_id ) );
 }
 
 // 2. Action handler
-add_action( 'wpids_run_scan_job', 'wpids_run_scan_job', 10, 1 );
-function wpids_run_scan_job( $args ) {
-    $result = wpids_do_discovery();
-    set_transient( 'wpids_scan_job_' . $args['job_id'], array(
+add_action( 'cmss_run_scan_job', 'cmss_run_scan_job', 10, 1 );
+function cmss_run_scan_job( $args ) {
+    $result = cmss_do_discovery();
+    set_transient( 'cmss_scan_job_' . $args['job_id'], array(
         'status'   => 'complete',
         'result'   => $result,
     ), HOUR_IN_SECONDS );

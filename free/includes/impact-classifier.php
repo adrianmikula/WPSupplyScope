@@ -2,11 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * WPIDS_Impact_Classifier class.
+ * CMSS_Impact_Classifier class.
  *
  * @since 1.0.0
  */
-class WPIDS_Impact_Classifier {
+class CMSS_Impact_Classifier {
 
     const IMPACT_CATEGORIES = array(
         'account_access' => array(
@@ -107,7 +107,7 @@ class WPIDS_Impact_Classifier {
      */
     public function classify_source_findings( string $plugin_dir, string $plugin_slug ): array {
         $findings = array();
-        $scanner  = new WPIDS_Source_Scanner();
+        $scanner  = new CMSS_Source_Scanner();
         $results  = $scanner->scan_directory( $plugin_dir );
 
         foreach ( $results as $result ) {
@@ -190,11 +190,11 @@ class WPIDS_Impact_Classifier {
 
 
 /**
- * WPIDS_Source_Scanner class.
+ * CMSS_Source_Scanner class.
  *
  * @since 1.0.0
  */
-class WPIDS_Source_Scanner {
+class CMSS_Source_Scanner {
 
     const SCAN_PATTERNS = array(
         'secrets' => array(
@@ -283,6 +283,6 @@ class WPIDS_Source_Scanner {
     }
 
     private function find_php_files( string $dir, int $max_depth ): array {
-        return wpids_find_files( $dir, $max_depth, array( 'php' ), true );
+        return cmss_find_files( $dir, $max_depth, array( 'php' ), true );
     }
 }

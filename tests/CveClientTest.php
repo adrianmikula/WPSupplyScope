@@ -31,7 +31,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
 
     public function test_fetch_patches_returns_empty_array_for_empty_packages()
     {
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([]);
 
         $this->assertIsArray($result);
@@ -78,7 +78,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $packages = [
             ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
         ];
@@ -86,7 +86,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
 
         $this->assertIsArray($result);
         $this->assertCount(1, $result);
-        $this->assertSame(WPIDS_CVE_Client::OSV_API_URL, $captured_url);
+        $this->assertSame(CMSS_CVE_Client::OSV_API_URL, $captured_url);
         $this->assertSame('CVE-2024-0001', $result[0]['cve_id']);
         $this->assertSame('guzzlehttp/guzzle', $result[0]['library']);
         $this->assertSame('woocommerce/woocommerce.php', $result[0]['plugin']);
@@ -101,7 +101,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $packages = [
             ['name' => 'guzzlehttp/guzzle', 'version' => '6.5.2.0', 'plugin' => 'woocommerce/woocommerce.php'],
         ];
@@ -160,7 +160,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([
             ['name' => 'acme/lib', 'version' => '1.1.0', 'plugin' => 'acme/acme.php'],
         ]);
@@ -203,7 +203,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([
             ['name' => 'test/lib', 'version' => '2.0.0', 'plugin' => 'test/test.php'],
         ]);
@@ -262,7 +262,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([
             ['name' => 'acme/db', 'version' => '3.0.0', 'plugin' => 'acme/db.php'],
         ]);
@@ -304,7 +304,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $packages = [
             ['name' => 'monolog/monolog', 'version' => '2.0.0', 'plugin' => 'some-plugin/some-plugin.php'],
         ];
@@ -347,7 +347,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([
             ['name' => 'test/lib', 'version' => '1.0.0', 'plugin' => 'test/test.php'],
         ]);
@@ -379,12 +379,12 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $client->fetch_patches_for_channel([
             ['name' => 'test/lib', 'version' => '1.0.0', 'plugin' => 'test/test.php'],
         ], 'stable');
 
-        $this->assertSame(WPIDS_CVE_Client::OSV_API_URL, $captured_url);
+        $this->assertSame(CMSS_CVE_Client::OSV_API_URL, $captured_url);
     }
 
     public function test_batch_response_enriched_with_individual_vuln_details()
@@ -472,7 +472,7 @@ class CveClientTest extends PHPUnit\Framework\TestCase
             return new WP_Error( 'not_found', 'Vuln not found' );
         });
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
         $result = $client->fetch_patches([
             ['name' => 'firebase/php-jwt', 'version' => '7.0.2', 'plugin' => 'jwt-auth/jwt-auth.php'],
         ]);

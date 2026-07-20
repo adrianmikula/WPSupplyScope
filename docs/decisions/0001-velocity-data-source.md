@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The velocity score (`WPIDS_Patch_Velocity`) calculates time-to-patch per plugin by
+The velocity score (`CMSS_Patch_Velocity`) calculates time-to-patch per plugin by
 comparing **CVE published date** → **fixed version release date**.
 
 Current data sources:

@@ -41,7 +41,7 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
                 }
                 return false;
             });
-            require dirname(__DIR__) . '/free/wp-insecure-dependency-scanner.php';
+            require dirname(__DIR__) . '/free/codemedic-supplyscope.php';
             restore_error_handler();
             self::$loaded = true;
         }
@@ -53,7 +53,7 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
         parent::tearDown();
     }
 
-    public function test_wpids_activation_schedules_cron_when_not_scheduled()
+    public function test_cmss_activation_schedules_cron_when_not_scheduled()
     {
         Functions\when('wp_next_scheduled')->justReturn(false);
         $scheduled = [];
@@ -61,13 +61,13 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             $scheduled = ['freq' => $freq, 'hook' => $hook];
         });
 
-        wpids_activation();
+        cmss_activation();
 
         $this->assertSame('hourly', $scheduled['freq']);
-        $this->assertSame('wpids_hourly_discovery', $scheduled['hook']);
+        $this->assertSame('cmss_hourly_discovery', $scheduled['hook']);
     }
 
-    public function test_wpids_activation_skips_if_already_scheduled()
+    public function test_cmss_activation_skips_if_already_scheduled()
     {
         Functions\when('wp_next_scheduled')->justReturn(123456789);
         $called = false;
@@ -75,12 +75,12 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             $called = true;
         });
 
-        wpids_activation();
+        cmss_activation();
 
         $this->assertFalse($called);
     }
 
-    public function test_wpids_deactivation_unschedules_cron()
+    public function test_cmss_deactivation_unschedules_cron()
     {
         Functions\when('wp_next_scheduled')->justReturn(123456789);
         $unscheduled = null;
@@ -88,13 +88,13 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             $unscheduled = ['time' => $time, 'hook' => $hook];
         });
 
-        wpids_deactivation();
+        cmss_deactivation();
 
         $this->assertSame(123456789, $unscheduled['time']);
-        $this->assertSame('wpids_hourly_discovery', $unscheduled['hook']);
+        $this->assertSame('cmss_hourly_discovery', $unscheduled['hook']);
     }
 
-    public function test_wpids_deactivation_handles_no_scheduled_event()
+    public function test_cmss_deactivation_handles_no_scheduled_event()
     {
         Functions\when('wp_next_scheduled')->justReturn(false);
         $called = false;
@@ -102,28 +102,28 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             $called = true;
         });
 
-        wpids_deactivation();
+        cmss_deactivation();
 
         $this->assertFalse($called);
     }
 
-    public function test_wpids_do_discovery_returns_early_on_empty_packages()
+    public function test_cmss_do_discovery_returns_early_on_empty_packages()
     {
-        Functions\when('wpids_get_active_plugins')->justReturn([]);
+        Functions\when('cmss_get_active_plugins')->justReturn([]);
         Functions\when('__')->alias(function ($text) {
             return $text;
         });
 
-        wpids_do_discovery();
+        cmss_do_discovery();
 
-        $this->assertArrayNotHasKey('wpids_available_patches', $this->option_store);
-        $this->assertArrayNotHasKey('wpids_last_run', $this->option_store);
+        $this->assertArrayNotHasKey('cmss_available_patches', $this->option_store);
+        $this->assertArrayNotHasKey('cmss_last_run', $this->option_store);
     }
 
-    public function test_wpids_do_discovery_fetches_and_stores_patches()
+    public function test_cmss_do_discovery_fetches_and_stores_patches()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
 
@@ -156,19 +156,19 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_json_encode')->justReturn($osv_body);
         Functions\when('wp_remote_get')->justReturn(new WP_Error( 'osv_detail_error', 'Failed to fetch vuln detail' ));
 
-        wpids_do_discovery();
+        cmss_do_discovery();
 
-        $this->assertArrayHasKey('wpids_available_patches', $this->option_store);
-        $this->assertArrayHasKey('wpids_last_run', $this->option_store);
-        $patches = $this->option_store['wpids_available_patches'];
+        $this->assertArrayHasKey('cmss_available_patches', $this->option_store);
+        $this->assertArrayHasKey('cmss_last_run', $this->option_store);
+        $patches = $this->option_store['cmss_available_patches'];
         $this->assertCount(1, $patches);
         $this->assertSame('CVE-2024-TEST', $patches[0]['patch_id']);
     }
 
-    public function test_wpids_do_discovery_handles_api_error()
+    public function test_cmss_do_discovery_handles_api_error()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
         Functions\when('wp_remote_post')->justReturn(new WP_Error('api_error', 'API unavailable'));
@@ -176,9 +176,9 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        wpids_do_discovery();
+        cmss_do_discovery();
 
-        $this->assertArrayNotHasKey('wpids_available_patches', $this->option_store);
+        $this->assertArrayNotHasKey('cmss_available_patches', $this->option_store);
     }
 
 }

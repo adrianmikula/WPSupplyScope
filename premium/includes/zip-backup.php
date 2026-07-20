@@ -1,12 +1,12 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_ZipBackup {
+class CMSS_ZipBackup {
 
     private $backup_dir;
 
     public function __construct() {
-        $this->backup_dir = WP_CONTENT_DIR . '/wpids-backups/';
+        $this->backup_dir = WP_CONTENT_DIR . '/cmss-backups/';
     }
 
     public function create_backup() {
@@ -30,13 +30,13 @@ class WPIDS_ZipBackup {
 
         $this->cleanup_old();
 
-        update_option( 'wpids_plugins_backup', $file );
+        update_option( 'cmss_plugins_backup', $file );
 
         return $file;
     }
 
     public function restore_backup() {
-        $file = get_option( 'wpids_plugins_backup', '' );
+        $file = get_option( 'cmss_plugins_backup', '' );
         if ( ! $file || ! file_exists( $file ) ) {
             return false;
         }
@@ -57,7 +57,7 @@ class WPIDS_ZipBackup {
         $zip->extractTo( WP_PLUGIN_DIR );
         $zip->close();
 
-        delete_option( 'wpids_plugins_backup' );
+        delete_option( 'cmss_plugins_backup' );
 
         return true;
     }

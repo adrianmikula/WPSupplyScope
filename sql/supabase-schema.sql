@@ -1,4 +1,4 @@
--- Supabase PostgreSQL schema for WP Insecure Dependency Scanner
+-- Supabase PostgreSQL schema for CodeMedic SupplyScope
 -- Apply via Supabase Studio SQL editor
 
 -- 1) Create ingest tables

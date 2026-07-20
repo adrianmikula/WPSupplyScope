@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-PLUGIN_SLUG="wp-insecure-dependency-scanner"
+PLUGIN_SLUG="codemedic-supplyscope"
 DIR="build/$PLUGIN_SLUG"
 HAS_ERROR=0
 
@@ -57,8 +57,8 @@ check "premium option names registered in free code" \
 
 echo ""
 echo "=== is_premium stub ==="
-check "is_premium|IS_PREMIUM|MYPLUGIN_PREMIUM|WPIDS_PREMIUM" \
-    "$(grep -r "is_premium\|IS_PREMIUM\|WPIDS_PREMIUM" "$DIR" || true)"
+check "is_premium|IS_PREMIUM|MYPLUGIN_PREMIUM|CMSS_PREMIUM" \
+    "$(grep -r "is_premium\|IS_PREMIUM\|CMSS_PREMIUM" "$DIR" || true)"
 
 echo ""
 echo "=== Premium folder present ==="

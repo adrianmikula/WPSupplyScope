@@ -9,7 +9,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
     {
         parent::setUp();
         Monkey\setUp();
-        require_once WPIDS_SHARED_DIR . 'wp-compat.php';
+        require_once CMSS_SHARED_DIR . 'wp-compat.php';
     }
 
     protected function tearDown(): void
@@ -25,7 +25,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             $x = $_GET["q"];
             echo $x;
         }';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $xss = array_values( array_filter( $findings, function ( $f ) {
@@ -43,7 +43,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             $x = $_GET["q"];
             echo esc_html( $x );
         }';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $xss = array_values( array_filter( $findings, function ( $f ) {
@@ -62,7 +62,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             $r = $wpdb->query( "SELECT * FROM t WHERE id = $id" );
             return $r;
         }';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $sqli = array_values( array_filter( $findings, function ( $f ) {
@@ -81,7 +81,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             $r = $wpdb->query( $wpdb->prepare( "SELECT * FROM t WHERE id = %d", $id ) );
             return $r;
         }';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $sqli = array_values( array_filter( $findings, function ( $f ) {
@@ -101,7 +101,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         }
         add_action( "wp_ajax_my_action", "ajax_handler" );
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $csrf = array_values( array_filter( $findings, function ( $f ) {
@@ -122,7 +122,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         }
         add_action( "wp_ajax_my_action", "ajax_handler" );
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $csrf = array_values( array_filter( $findings, function ( $f ) {
@@ -142,7 +142,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             wp_die();
         }
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $bypass = array_values( array_filter( $findings, function ( $f ) {
@@ -162,7 +162,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         }
         add_action( "wp_ajax_delete_post", "ajax_handler" );
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $auth = array_values( array_filter( $findings, function ( $f ) {
@@ -185,7 +185,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         }
         add_action( "wp_ajax_delete_post", "ajax_handler" );
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $auth = array_values( array_filter( $findings, function ( $f ) {
@@ -203,7 +203,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
             echo esc_html( $x );
         }
         ';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'safe.php' );
 
         $this->assertEmpty( $findings );
@@ -212,7 +212,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
     public function test_scan_detects_findings_in_fixture_plugin()
     {
         $plugin_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_plugin( $plugin_dir, 'ast-vuln-test' );
 
         $this->assertNotEmpty( $findings );
@@ -232,7 +232,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
     {
         $plugin_slug = 'ast-vuln-test';
         $plugin_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_plugin( $plugin_dir, $plugin_slug );
 
         $this->assertNotEmpty( $findings );
@@ -249,7 +249,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
     public function test_scan_returns_empty_for_safe_plugin()
     {
         $plugin_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_plugin( $plugin_dir, 'ast-vuln-test' );
 
         $this->assertNotEmpty( $findings );
@@ -261,7 +261,7 @@ class AstScannerTest extends PHPUnit\Framework\TestCase
         function test() {
             echo $_GET["x"];
         }';
-        $scanner = new WPIDS_AST_Scanner();
+        $scanner = new CMSS_AST_Scanner();
         $findings = $scanner->scan_file( $code, 'test.php' );
 
         $this->assertNotEmpty( $findings );

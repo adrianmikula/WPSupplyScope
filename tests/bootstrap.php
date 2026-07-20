@@ -5,12 +5,12 @@ define( 'ABSPATH', true );
 define( 'WP_PLUGIN_DIR', __DIR__ . '/_fixtures/plugins' );
 define( 'WP_CONTENT_DIR', __DIR__ . '/_fixtures' );
 define( 'DAY_IN_SECONDS', 86400 );
-define( 'WPIDS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
-define( 'WPIDS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
-define( 'WPIDS_VERSION', '1.0.0' );
-require_once WPIDS_SHARED_DIR . 'file-hash.php';
-define( 'WPIDS_CVE_API_URL', 'https://api.test/v1/patch-manifest' );
-define( 'WPIDS_PLUGIN_FILE', dirname( __DIR__ ) . '/free/wp-insecure-dependency-scanner.php' );
+define( 'CMSS_PLUGIN_DIR', dirname( __DIR__ ) . '/free/' );
+define( 'CMSS_SHARED_DIR', dirname( __DIR__ ) . '/shared/' );
+define( 'CMSS_VERSION', '1.0.0' );
+require_once CMSS_SHARED_DIR . 'file-hash.php';
+define( 'CMSS_CVE_API_URL', 'https://api.test/v1/patch-manifest' );
+define( 'CMSS_PLUGIN_FILE', dirname( __DIR__ ) . '/free/codemedic-supplyscope.php' );
 define( 'WP_DEBUG', true );
 
 class WP_Error
@@ -38,18 +38,18 @@ if ( ! function_exists( 'wp_unslash' ) ) {
     }
 }
 
-require_once WPIDS_SHARED_DIR . 'file-hash.php';
-require_once WPIDS_SHARED_DIR . 'http.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/manifest.php';
+require_once CMSS_SHARED_DIR . 'file-hash.php';
+require_once CMSS_SHARED_DIR . 'http.php';
+require_once CMSS_PLUGIN_DIR . 'includes/manifest.php';
 require_once dirname( __DIR__ ) . '/premium/includes/rollback.php';
 require_once dirname( __DIR__ ) . '/premium/includes/health-check.php';
 require_once dirname( __DIR__ ) . '/premium/includes/zip-backup.php';
 require_once dirname( __DIR__ ) . '/premium/includes/patcher.php';
 require_once dirname( __DIR__ ) . '/premium/includes/package-patcher.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/cve-client.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/js-scanner.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/ast-scanner.php';
-require_once WPIDS_PLUGIN_DIR . 'includes/patch-velocity.php';
+require_once CMSS_PLUGIN_DIR . 'includes/cve-client.php';
+require_once CMSS_PLUGIN_DIR . 'includes/impact-classifier.php';
+require_once CMSS_PLUGIN_DIR . 'includes/js-scanner.php';
+require_once CMSS_PLUGIN_DIR . 'includes/ast-scanner.php';
+require_once CMSS_PLUGIN_DIR . 'includes/patch-velocity.php';
 require_once dirname( __DIR__ ) . '/premium/stability-gate.php';
 require_once __DIR__ . '/../scripts/lib/diff.php';

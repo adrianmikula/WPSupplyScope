@@ -47,7 +47,7 @@ wp-content/plugins/woocommerce/
 Key characteristics:
 
 - `vendor/` is **static, version-pinned, and committed**. There is no `composer install` step on the production site.
-- `vendor/composer/installed.json` is the **runtime ground truth** for what package versions are present. The patch agent reads this via `WPIDS_Manifest::get_packages()` to discover vulnerable dependencies.
+- `vendor/composer/installed.json` is the **runtime ground truth** for what package versions are present. The patch agent reads this via `CMSS_Manifest::get_packages()` to discover vulnerable dependencies.
 - Autoload files (`autoload_psr4.php`, `autoload_classmap.php`, `autoload_static.php`) are **generated at build time** by Composer and may contain version checksums (`743445c...`) in `autoload_static.php`.
 - If a file inside `vendor/guzzlehttp/guzzle/src/` is patched, all references to that file in the autoload files remain valid — unless a class is renamed or moved.
 - If the **entire vendor subtree** is replaced (upgrade path), the autoload files must be regenerated or the new ones restored.
@@ -248,7 +248,7 @@ For `vendor_replace_archive`:
 
 ### 4. `manifest.php` must track per-package package boundaries
 
-`WPIDS_Manifest` already reads `installed.json`. It can be extended to return:
+`CMSS_Manifest` already reads `installed.json`. It can be extended to return:
 
 ```php
 [
@@ -330,7 +330,7 @@ CREATE TABLE IF NOT EXISTS public.patch_applied_registry (
 $registry = [
     'patch_id'            => $patch['patch_id'],
     'plugin_slug'         => dirname($plugin),
-    'plugin_version'      => get_option('wpids_current_plugin_version', ''),
+    'plugin_version'      => get_option('cmss_current_plugin_version', ''),
     'library_name'        => $patch['library_name'],
     'applied_by'          => 'auto',
     'file_hashes'         => $this->buildAppliedSnapshot($plugin_slug, $patch),
@@ -351,7 +351,7 @@ $registry = [
 ### Runtime Read Flow (on cron start)
 
 ```php
-$applied = get_option('wpids_applied_patches', []);
+$applied = get_option('cmss_applied_patches', []);
 // Check local cache first
 if (in_array($patch_id, $applied)) {
     continue; // Skip, already applied
@@ -359,16 +359,16 @@ if (in_array($patch_id, $applied)) {
 
 // For belt-and-suspenders, verify a sample of file hashes
 // against the Supabase registry for this patch_id + plugin_slug
-$registry_record = wpids_fetch_registry($patch_id, $plugin_slug);
-if ($registry_record && wpids_verify_file_hashes($plugin_slug, $registry_record['file_hashes'])) {
-    update_option('wpids_applied_patches', array_merge($applied, [$patch_id]));
+$registry_record = cmss_fetch_registry($patch_id, $plugin_slug);
+if ($registry_record && cmss_verify_file_hashes($plugin_slug, $registry_record['file_hashes'])) {
+    update_option('cmss_applied_patches', array_merge($applied, [$patch_id]));
     continue;
 }
 
 // If registry says rolled_back_at is set, treat as not-applied
 ```
 
-A local option key `wpids_applied_patches` caches the list of applied patch IDs between cron runs (with a TTL of 1 hour). Supabase is the durable source of truth; local cache is for speed.
+A local option key `cmss_applied_patches` caches the list of applied patch IDs between cron runs (with a TTL of 1 hour). Supabase is the durable source of truth; local cache is for speed.
 
 ---
 
@@ -417,7 +417,7 @@ if ($patch['remediation_type'] === 'vendor_replace_archive') {
 
 #### 2. Manual: User Clicks "Rollback" in Admin UI
 
-The admin patch history table shows each applied patch with a Rollback button. POSTing to `admin-post.php?action=wpids_rollback_patch` triggers:
+The admin patch history table shows each applied patch with a Rollback button. POSTing to `admin-post.php?action=cmss_rollback_patch` triggers:
 
 ```php
 public function admin_rollback_patch() {
@@ -429,15 +429,15 @@ public function admin_rollback_patch() {
     }
 
     // Check nonce
-    check_admin_referer('wpids_rollback_' . $patch_id);
+    check_admin_referer('cmss_rollback_' . $patch_id);
 
     // Look up the registry entry
-    $registry = wpids_fetch_registry($patch_id, $plugin_slug);
-    $patch = wpids_load_patch_definition($patch_id);
+    $registry = cmss_fetch_registry($patch_id, $plugin_slug);
+    $patch = cmss_load_patch_definition($patch_id);
 
     $msg = '';
     if ($patch['remediation_type'] === 'vendor_replace_archive') {
-        $archive = get_option("wpids_rollback_archive_{$plugin_slug}_{$patch_id}");
+        $archive = get_option("cmss_rollback_archive_{$plugin_slug}_{$patch_id}");
         $msg = $this->restore_archive($archive, WP_PLUGIN_DIR . '/' . $plugin_slug . '/' . $package_path);
     } else {
         foreach ($registry['file_hashes'] as $entry) {
@@ -447,17 +447,17 @@ public function admin_rollback_patch() {
     }
 
     // Update registry
-    wpids_update_registry($patch_id, $plugin_slug, [
+    cmss_update_registry($patch_id, $plugin_slug, [
         'rolled_back_at'  => current_time('mysql'),
         'rollback_reason' => 'manual_user',
     ]);
 
     // Update local applied cache
-    $applied = get_option('wpids_applied_patches', []);
+    $applied = get_option('cmss_applied_patches', []);
     $applied = array_diff($applied, [$patch_id]);
-    update_option('wpids_applied_patches', array_values($applied));
+    update_option('cmss_applied_patches', array_values($applied));
 
-    wp_redirect(add_query_arg(['page' => 'wpids-patches', 'msg' => urlencode($msg)], admin_url('admin.php')));
+    wp_redirect(add_query_arg(['page' => 'cmss-patches', 'msg' => urlencode($msg)], admin_url('admin.php')));
 }
 ```
 
@@ -469,14 +469,14 @@ When a plugin is updated, WordPress fires `upgrader_process_complete`. The patch
 add_action('upgrader_process_complete', function($upgrader, $options) {
     if ($options['action'] === 'update' && $options['type'] === 'plugin') {
         // Find all patches applied to this plugin
-        $applied = wpids_get_applied_patches_for_plugin($options['plugins'][0]);
+        $applied = cmss_get_applied_patches_for_plugin($options['plugins'][0]);
         foreach ($applied as $patch_id) {
             // Re-evaluate: are the patched files still present and matching expected hashes?
-            $registry = wpids_fetch_registry($patch_id, $options['plugins'][0]);
-            if (!wpids_verify_file_hashes($plugin_slug, $registry['file_hashes'])) {
+            $registry = cmss_fetch_registry($patch_id, $options['plugins'][0]);
+            if (!cmss_verify_file_hashes($plugin_slug, $registry['file_hashes'])) {
                 // Files overwritten by update — auto-rollback and re-evaluate
-                wpids_auto_rollback($patch_id, $plugin_slug);
-                wpids_log_manual_reapply($patch_id, $plugin_slug, 'plugin_update');
+                cmss_auto_rollback($patch_id, $plugin_slug);
+                cmss_log_manual_reapply($patch_id, $plugin_slug, 'plugin_update');
             }
         }
     }
@@ -546,14 +546,14 @@ public function restore_patch(string $patch_id, string $plugin_slug, string $rea
             break;
     }
 
-    wpids_update_registry($patch_id, $plugin_slug, [
+    cmss_update_registry($patch_id, $plugin_slug, [
         'rolled_back_at'  => current_time('mysql'),
         'rollback_reason' => $reason,
     ]);
 
-    $applied = get_option('wpids_applied_patches', []);
+    $applied = get_option('cmss_applied_patches', []);
     $applied = array_diff($applied, [$patch_id]);
-    update_option('wpids_applied_patches', $applied);
+    update_option('cmss_applied_patches', $applied);
 
     return [
         'status' => empty($errors) ? 'rolled_back' : 'partial',
@@ -564,7 +564,7 @@ public function restore_patch(string $patch_id, string $plugin_slug, string $rea
 
 ### Rollback Storage Constraints
 
-- **Local option**: `wpids_rollback_snapshots` stores an array of snapshot objects. Each snapshot is roughly the size of the patched files. A typical single-file patch snapshot is < 50 KB. A `vendor_replace_archive` snapshot is the size of the extracted subtree (typically < 1 MB for one package).
+- **Local option**: `cmss_rollback_snapshots` stores an array of snapshot objects. Each snapshot is roughly the size of the patched files. A typical single-file patch snapshot is < 50 KB. A `vendor_replace_archive` snapshot is the size of the extracted subtree (typically < 1 MB for one package).
 - **Supabase**: A new table `patch_rollback_snapshots` mirrors the local store. This enables the premium Admin UI to present a Rollback button even when the local WP instance is unreachable (e.g., site down but user accesses remote dashboard).
 - **Expiry**: Both local and remote snapshots are purged after 30 days via `wp_cron`. Once purged, manual rollback is no longer possible for that patch attempt.
 
@@ -688,8 +688,8 @@ The patch history screen (`admin/ui.php`) renders a table with one row per appli
 Each row has a **Rollback** button (if `rolled_back_at` is null and `applied_at` is within the last 30 days). Clicking it:
 
 1. Confirms with a JS dialog: "Rolling back CVE-2022-29248 will restore original vendor files. Continue?"
-2. Submits a POST to `admin-post.php?action=wpids_rollback_patch` with `patch_id`, `plugin_slug`, and `_wpnonce`.
-3. Calls `WPIDS_Patcher::restore_patch()`.
+2. Submits a POST to `admin-post.php?action=cmss_rollback_patch` with `patch_id`, `plugin_slug`, and `_wpnonce`.
+3. Calls `CMSS_Patcher::restore_patch()`.
 4. On success, shows a WP admin notice: "Patch rolled back successfully."
 5. On failure, shows: "Partial rollback. Some files could not be restored. Full plugins directory backup restored. Please contact support."
 6. After rollback, re-runs CVE discovery and offers to re-apply the patch if a newer version is available.
@@ -710,7 +710,7 @@ hourly wp_cron
     ▼
 3. For each patch:
     │
-    ├── check wpids_applied_patches (local cache)
+    ├── check cmss_applied_patches (local cache)
     │       └── hit → skip this patch for this plugin
     │
     ├── check patch_applied_registry (Supabase)
@@ -727,13 +727,13 @@ hourly wp_cron
     │       │       │
     │       │       ├── PASS:
     │       │       │       insert into patch_applied_registry (applied, not rolled_back)
-    │       │       │       add to wpids_applied_patches cache
+    │       │       │       add to cmss_applied_patches cache
     │       │       │       log outcome 'applied'
     │       │       │
     │       │       └── FAIL:
     │       │               restore_patch() (auto-rollback)
     │       │               insert into patch_applied_registry (rolled_back_at = now, rollback_reason)
-    │       │               remove from wpids_applied_patches cache
+    │       │               remove from cmss_applied_patches cache
     │       │               log outcome 'rolled_back'
     │       │
     │       └── purge_old_snapshots(30d)

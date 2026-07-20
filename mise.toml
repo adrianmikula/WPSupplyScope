@@ -20,7 +20,7 @@ run = "vendor/bin/phpunit"
 
 [tasks.integration-test]
 description = "Run integration tests against real public APIs (NVD + WordPress.org)"
-run = "WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/PatchVelocityIntegrationTest.php"
+run = "CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/PatchVelocityIntegrationTest.php"
 
 [tasks.ci]
 description = "Run full test suite (unit + integration)"
@@ -30,7 +30,7 @@ run = "composer test:all"
 
 [tasks.lint]
 description = "Run PHP linter"
-run = "php -l free/wp-insecure-dependency-scanner.php free/includes/*.php"
+run = "php -l free/codemedic-supplyscope.php free/includes/*.php"
 
 # 4. BUILD / PACKAGE
 
@@ -42,4 +42,4 @@ run = "echo 'Run build script if present'"
 
 [tasks.scan]
 description = "Trigger a scan on LocalWP (if running)"
-run = "wp plugin trigger-scan wp-insecure-dependency-scanner 2>/dev/null || echo 'No scan trigger available'"
+run = "wp plugin trigger-scan codemedic-supplyscope 2>/dev/null || echo 'No scan trigger available'"

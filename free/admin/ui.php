@@ -2,11 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * WPIDS_Admin class.
+ * CMSS_Admin class.
  *
  * @since 1.0.0
  */
-class WPIDS_Admin {
+class CMSS_Admin {
 
     private $available_patches = array();
     private $source_findings = array();
@@ -21,9 +21,9 @@ class WPIDS_Admin {
     public function __construct() {
         add_action( 'admin_menu', array( $this, 'add_menu_page' ) );
         add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
-        add_action( 'wp_ajax_wpids_set_view', array( $this, 'ajax_set_view' ) );
-        add_action( 'wp_ajax_wpids_scan_plugin', array( $this, 'ajax_scan_plugin' ) );
-        add_action( 'wp_ajax_wpids_scan_status', array( $this, 'ajax_scan_status' ) );
+        add_action( 'wp_ajax_cmss_set_view', array( $this, 'ajax_set_view' ) );
+        add_action( 'wp_ajax_cmss_scan_plugin', array( $this, 'ajax_scan_plugin' ) );
+        add_action( 'wp_ajax_cmss_scan_status', array( $this, 'ajax_scan_status' ) );
         add_filter( 'plugin_action_links', array( $this, 'add_plugin_scan_link' ), 10, 2 );
         add_action( 'admin_notices', array( $this, 'render_scan_notice' ) );
     }
@@ -33,27 +33,27 @@ class WPIDS_Admin {
             return;
         }
 
-        $this->available_patches = get_option( 'wpids_available_patches', array() );
+        $this->available_patches = get_option( 'cmss_available_patches', array() );
         if ( ! is_array( $this->available_patches ) ) {
             $this->available_patches = array();
         }
 
-        $this->source_findings = get_option( 'wpids_source_findings', array() );
+        $this->source_findings = get_option( 'cmss_source_findings', array() );
         if ( ! is_array( $this->source_findings ) ) {
             $this->source_findings = array();
         }
 
-        $this->ast_findings = get_option( 'wpids_ast_findings', array() );
+        $this->ast_findings = get_option( 'cmss_ast_findings', array() );
         if ( ! is_array( $this->ast_findings ) ) {
             $this->ast_findings = array();
         }
 
-        $this->js_findings = get_option( 'wpids_js_findings', array() );
+        $this->js_findings = get_option( 'cmss_js_findings', array() );
         if ( ! is_array( $this->js_findings ) ) {
             $this->js_findings = array();
         }
 
-        $this->scan_log = get_option( 'wpids_scan_log', array() );
+        $this->scan_log = get_option( 'cmss_scan_log', array() );
         if ( ! is_array( $this->scan_log ) ) {
             $this->scan_log = array();
         }
@@ -66,35 +66,51 @@ class WPIDS_Admin {
     }
 
     /**
+     * Normalize a plugin file path to a slug.
+     *
+     * @since 1.0.0
+     *
+     * @param string $plugin_file Plugin file relative to plugins dir, e.g. "everest-forms/everest-forms.php".
+     * @return string Plugin slug, e.g. "everest-forms".
+     */
+    private static function normalize_slug( string $plugin_file ): string {
+        $slug = dirname( $plugin_file );
+        if ( $slug === '.' || $slug === '' ) {
+            return basename( $plugin_file, '.php' );
+        }
+        return $slug;
+    }
+
+    /**
      * @since 1.0.0
      */
     public function enqueue_assets( $hook ) {
-        if ( $hook !== 'plugins_page_wp-insecure-dependency-scanner' ) {
+        if ( $hook !== 'plugins_page_codemedic-supplyscope' ) {
             return;
         }
 
         wp_enqueue_style(
-            'wpids-admin',
-            plugins_url( 'admin/css/admin.css', WPIDS_PLUGIN_FILE ),
+            'cmss-admin',
+            plugins_url( 'admin/css/admin.css', CMSS_PLUGIN_FILE ),
             array(),
-            WPIDS_VERSION
+            CMSS_VERSION
         );
 
         wp_enqueue_script(
-            'wpids-admin',
-            plugins_url( 'admin/js/admin.js', WPIDS_PLUGIN_FILE ),
+            'cmss-admin',
+            plugins_url( 'admin/js/admin.js', CMSS_PLUGIN_FILE ),
             array( 'jquery' ),
-            WPIDS_VERSION,
+            CMSS_VERSION,
             true
         );
 
-        $current_view = get_user_meta( get_current_user_id(), 'wpids_view', true ) ?: 'technical';
-        wp_localize_script( 'wpids-admin', 'wpidsL10n', array(
-            'noPatches'   => __( 'No vulnerabilities found. Your dependencies appear to be up to date.', 'wp-insecure-dependency-scanner' ),
+        $current_view = get_user_meta( get_current_user_id(), 'cmss_view', true ) ?: 'technical';
+        wp_localize_script( 'cmss-admin', 'cmssL10n', array(
+            'noPatches'   => __( 'No vulnerabilities found. Your dependencies appear to be up to date.', 'codemedic-supplyscope' ),
             'currentView' => $current_view,
-            'nonce'       => wp_create_nonce( 'wpids_set_view' ),
-            'scanNonce'   => wp_create_nonce( 'wpids_scan_plugin' ),
-            'statusNonce' => wp_create_nonce( 'wpids_scan_status' ),
+            'nonce'       => wp_create_nonce( 'cmss_set_view' ),
+            'scanNonce'   => wp_create_nonce( 'cmss_scan_plugin' ),
+            'statusNonce' => wp_create_nonce( 'cmss_scan_status' ),
         ) );
     }
 
@@ -104,10 +120,10 @@ class WPIDS_Admin {
     public function add_menu_page() {
         add_submenu_page(
             'plugins.php',
-            __( 'Scan Plugin Vulnerabilities', 'wp-insecure-dependency-scanner' ),
-            __( 'Scan Plugin Vulnerabilities', 'wp-insecure-dependency-scanner' ),
+            __( 'Scan Plugin Vulnerabilities', 'codemedic-supplyscope' ),
+            __( 'Scan Plugin Vulnerabilities', 'codemedic-supplyscope' ),
             'manage_options',
-            'wp-insecure-dependency-scanner',
+            'codemedic-supplyscope',
             array( $this, 'render_page' )
         );
     }
@@ -116,14 +132,14 @@ class WPIDS_Admin {
      * @since 1.0.0
      */
     public function add_plugin_scan_link( $actions, $plugin_file ) {
-        if ( $plugin_file !== plugin_basename( WPIDS_PLUGIN_FILE ) ) {
+        if ( $plugin_file !== plugin_basename( CMSS_PLUGIN_FILE ) ) {
             return $actions;
         }
 
-        $actions['wpids_scan'] = sprintf(
+        $actions['cmss_scan'] = sprintf(
             '<a href="%s">%s</a>',
-            admin_url( 'plugins.php?page=wp-insecure-dependency-scanner&scan=1' ),
-            esc_html__( 'Scan', 'wp-insecure-dependency-scanner' )
+            admin_url( 'plugins.php?page=codemedic-supplyscope&scan=1' ),
+            esc_html__( 'Scan', 'codemedic-supplyscope' )
         );
 
         return $actions;
@@ -133,19 +149,19 @@ class WPIDS_Admin {
      * @since 1.0.0
      */
     public function ajax_scan_plugin() {
-        check_ajax_referer( 'wpids_scan_plugin', '_wpnonce' );
+        check_ajax_referer( 'cmss_scan_plugin', '_wpnonce' );
 
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_send_json_error( array(
-                'message' => __( 'Unauthorized.', 'wp-insecure-dependency-scanner' ),
+                'message' => __( 'Unauthorized.', 'codemedic-supplyscope' ),
             ) );
         }
 
-        $result = wpids_do_discovery();
+        $result = cmss_do_discovery();
 
         if ( is_wp_error( $result ) ) {
             $type = $result->get_error_code() === 'no_vulnerabilities' ? 'success' : 'error';
-            set_transient( 'wpids_scan_notice', array(
+            set_transient( 'cmss_scan_notice', array(
                 'type'    => $type,
                 'message' => $result->get_error_message(),
             ), 30 );
@@ -165,13 +181,13 @@ class WPIDS_Admin {
         $ast_count      = isset( $result['ast_count'] ) ? $result['ast_count'] : 0;
         /* translators: %1$d = CVE count, %2$d = source finding count, %3$d = AST finding count */
         $message = sprintf(
-            __( 'Scan complete. Found %1$d CVE(s), %2$d source finding(s), and %3$d AST finding(s).', 'wp-insecure-dependency-scanner' ),
+            __( 'Scan complete. Found %1$d CVE(s), %2$d source finding(s), and %3$d AST finding(s).', 'codemedic-supplyscope' ),
             $count,
             $source_count,
             $ast_count
         );
 
-        set_transient( 'wpids_scan_notice', array(
+        set_transient( 'cmss_scan_notice', array(
             'type'    => 'success',
             'message' => $message,
         ), 30 );
@@ -191,15 +207,15 @@ class WPIDS_Admin {
      */
     public function render_scan_notice() {
         $screen = get_current_screen();
-        if ( ! $screen || strpos( $screen->id, 'wp-insecure-dependency-scanner' ) === false ) {
+        if ( ! $screen || strpos( $screen->id, 'codemedic-supplyscope' ) === false ) {
             return;
         }
 
-        $notice = get_transient( 'wpids_scan_notice' );
+        $notice = get_transient( 'cmss_scan_notice' );
         if ( ! $notice || ! isset( $notice['type'], $notice['message'] ) ) {
             return;
         }
-        delete_transient( 'wpids_scan_notice' );
+        delete_transient( 'cmss_scan_notice' );
 
         $class = $notice['type'] === 'error' ? 'notice-error' : 'notice-success';
         printf(
@@ -213,9 +229,9 @@ class WPIDS_Admin {
      * @since 1.0.0
      */
     public function ajax_set_view() {
-        check_ajax_referer( 'wpids_set_view', '_wpnonce' );
+        check_ajax_referer( 'cmss_set_view', '_wpnonce' );
         $view = isset( $_POST['view'] ) && $_POST['view'] === 'business' ? 'business' : 'technical';
-        update_user_meta( get_current_user_id(), 'wpids_view', $view );
+        update_user_meta( get_current_user_id(), 'cmss_view', $view );
         wp_send_json_success();
     }
 
@@ -223,15 +239,15 @@ class WPIDS_Admin {
      * @since 1.0.0
      */
     public function ajax_scan_status() {
-        check_ajax_referer( 'wpids_scan_status', '_wpnonce' );
+        check_ajax_referer( 'cmss_scan_status', '_wpnonce' );
 
         if ( ! current_user_can( 'manage_options' ) ) {
             wp_send_json_error( array(
-                'message' => __( 'Unauthorized.', 'wp-insecure-dependency-scanner' ),
+                'message' => __( 'Unauthorized.', 'codemedic-supplyscope' ),
             ) );
         }
 
-        $status = get_transient( 'wpids_scan_status' );
+        $status = get_transient( 'cmss_scan_status' );
 
         if ( ! $status || ! is_array( $status ) ) {
             wp_send_json_success( array(
@@ -251,10 +267,10 @@ class WPIDS_Admin {
             <table class="wp-list-table widefat fixed striped">
                 <thead>
                     <tr>
-                        <th><?php esc_html_e( 'CVE', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'Library', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'Plugin', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'Severity', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'CVE', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'Library', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'Plugin', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'Severity', 'codemedic-supplyscope' ); ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -281,10 +297,10 @@ class WPIDS_Admin {
             <table class="wp-list-table widefat fixed striped">
                 <thead>
                     <tr>
-                        <th><?php esc_html_e( 'Type', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'Description', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'File', 'wp-insecure-dependency-scanner' ); ?></th>
-                        <th><?php esc_html_e( 'Risk', 'wp-insecure-dependency-scanner' ); ?></th>
+                        <th><?php esc_html_e( 'Type', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'Description', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'File', 'codemedic-supplyscope' ); ?></th>
+                        <th><?php esc_html_e( 'Risk', 'codemedic-supplyscope' ); ?></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -302,24 +318,24 @@ class WPIDS_Admin {
     }
 
     private function render_business_impact_view( array $patches, array $source_findings ) {
-        require_once WPIDS_PLUGIN_DIR . 'includes/impact-classifier.php';
-        $classifier  = new WPIDS_Impact_Classifier();
-        $categories  = WPIDS_Impact_Classifier::IMPACT_CATEGORIES;
+        require_once CMSS_PLUGIN_DIR . 'includes/impact-classifier.php';
+        $classifier  = new CMSS_Impact_Classifier();
+        $categories  = CMSS_Impact_Classifier::IMPACT_CATEGORIES;
         $classified_patches = array_map( array( $classifier, 'classify_single' ), $patches );
 
         $all_findings = array_merge( $classified_patches, $source_findings );
 
-        $js_findings = get_option( 'wpids_js_findings', array() );
+        $js_findings = get_option( 'cmss_js_findings', array() );
         if ( ! is_array( $js_findings ) ) {
             $js_findings = array();
         }
 
-        $ast_findings = get_option( 'wpids_ast_findings', array() );
+        $ast_findings = get_option( 'cmss_ast_findings', array() );
         if ( ! is_array( $ast_findings ) ) {
             $ast_findings = array();
         }
 
-        $logs = get_option( 'wpids_scan_log', array() );
+        $logs = get_option( 'cmss_scan_log', array() );
         $plugin_data = array();
         if ( ! empty( $logs ) ) {
             $latest = end( $logs );
@@ -357,27 +373,27 @@ class WPIDS_Admin {
         }
 
         if ( empty( $plugin_data ) ) {
-            echo '<p>' . esc_html__( 'No business impact data available. Run a scan to generate a business impact assessment.', 'wp-insecure-dependency-scanner' ) . '</p>';
+            echo '<p>' . esc_html__( 'No business impact data available. Run a scan to generate a business impact assessment.', 'codemedic-supplyscope' ) . '</p>';
             return;
         }
 
         $business_descriptions = array(
-            'account_access'    => __( 'Stolen passwords let hackers take over accounts.', 'wp-insecure-dependency-scanner' ),
-            'data_leak'         => __( 'Customer data could be exposed publicly.', 'wp-insecure-dependency-scanner' ),
-            'financial_theft'   => __( 'Payments and funds could be stolen.', 'wp-insecure-dependency-scanner' ),
-            'ransomware'        => __( 'Your site could be locked and held for ransom.', 'wp-insecure-dependency-scanner' ),
-            'outage'            => __( 'Your site could crash and go offline.', 'wp-insecure-dependency-scanner' ),
-            'defacement'        => __( 'Hackers could vandalise your site and brand.', 'wp-insecure-dependency-scanner' ),
-            'supply_chain'      => __( 'Vulnerable third-party libraries could compromise your site.', 'wp-insecure-dependency-scanner' ),
+            'account_access'    => __( 'Stolen passwords let hackers take over accounts.', 'codemedic-supplyscope' ),
+            'data_leak'         => __( 'Customer data could be exposed publicly.', 'codemedic-supplyscope' ),
+            'financial_theft'   => __( 'Payments and funds could be stolen.', 'codemedic-supplyscope' ),
+            'ransomware'        => __( 'Your site could be locked and held for ransom.', 'codemedic-supplyscope' ),
+            'outage'            => __( 'Your site could crash and go offline.', 'codemedic-supplyscope' ),
+            'defacement'        => __( 'Hackers could vandalise your site and brand.', 'codemedic-supplyscope' ),
+            'supply_chain'      => __( 'Vulnerable third-party libraries could compromise your site.', 'codemedic-supplyscope' ),
         );
         ?>
         <table class="wp-list-table widefat fixed striped">
             <thead>
                 <tr>
-                    <th><?php esc_html_e( 'Plugin', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Status', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Potential Risks', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'What This Means', 'wp-insecure-dependency-scanner' ); ?></th>
+                    <th><?php esc_html_e( 'Plugin', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Status', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Potential Risks', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'What This Means', 'codemedic-supplyscope' ); ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -388,7 +404,7 @@ class WPIDS_Admin {
                     }
 
                     $name = isset( $plugin_info['name'] ) ? $plugin_info['name'] : $plugin_file;
-                    $slug = dirname( $plugin_file );
+                    $slug = self::normalize_slug( $plugin_file );
 
                     $base_status = isset( $plugin_info['status'] ) ? $plugin_info['status'] : 'green';
                     $vulns = isset( $plugin_info['vulnerabilities'] ) ? $plugin_info['vulnerabilities'] : 0;
@@ -435,6 +451,18 @@ class WPIDS_Admin {
                         }
                     }
 
+                    if ( $composer_high || $js_high || $source_high || $ast_high ) {
+                        $status = 'red';
+                    } elseif ( $composer_any || $js_any || $source_any || $ast_any || $base_status === 'yellow' || $base_status === 'red' ) {
+                        $status = 'yellow';
+                    } else {
+                        $status = $base_status;
+                    }
+
+                    $label = $status === 'red'
+                        ? __( 'High/Critical', 'codemedic-supplyscope' )
+                        : ( $status === 'yellow' ? __( 'Medium/Low', 'codemedic-supplyscope' ) : __( 'Secure', 'codemedic-supplyscope' ) );
+
                     $risk_labels = array();
                     $desc_labels = array();
                     foreach ( array_keys( $plugin_cats ) as $cat_key ) {
@@ -449,8 +477,8 @@ class WPIDS_Admin {
                     <tr>
                         <td><?php echo esc_html( $name ); ?></td>
                         <td>
-                            <span class="wpids-plugin-status">
-                                <span class="wpids-traffic-light wpids-light-<?php echo esc_attr( $status ); ?>"></span>
+                            <span class="cmss-plugin-status">
+                                <span class="cmss-traffic-light cmss-light-<?php echo esc_attr( $status ); ?>"></span>
                                 <?php echo esc_html( $label ); ?>
                             </span>
                         </td>
@@ -504,7 +532,7 @@ class WPIDS_Admin {
                 $highest_risk = 'high';
             }
 
-            $slug = dirname( $plugin_file );
+            $slug = self::normalize_slug( $plugin_file );
             foreach ( $plugin_source[ $slug ] ?? array() as $sf ) {
                 $r = isset( $sf['risk'] ) ? $sf['risk'] : '';
                 if ( $r === 'critical' ) {
@@ -547,71 +575,74 @@ class WPIDS_Admin {
      */
     public function render_page() {
         if ( isset( $_GET['scan'] ) && $_GET['scan'] === '1' ) {
-            wpids_do_discovery();
+            cmss_do_discovery();
         }
 
         $this->load_scan_data();
 
-        $last_run    = get_option( 'wpids_last_run', 0 );
-        $current_view = get_user_meta( get_current_user_id(), 'wpids_view', true ) ?: 'technical';
+        $available       = $this->available_patches;
+        $source_findings = $this->source_findings;
+
+        $last_run    = get_option( 'cmss_last_run', 0 );
+        $current_view = get_user_meta( get_current_user_id(), 'cmss_view', true ) ?: 'technical';
         $highest_risk = $this->calculate_highest_risk();
         ?>
-        <div class="wrap wpids-wrap">
-            <h1><?php esc_html_e( 'WP Insecure Dependency Scanner', 'wp-insecure-dependency-scanner' ); ?></h1>
+        <div class="wrap cmss-wrap">
+            <h1><?php esc_html_e( 'CodeMedic SupplyScope', 'codemedic-supplyscope' ); ?></h1>
             <p>
-                <?php esc_html_e( 'Last scan:', 'wp-insecure-dependency-scanner' ); ?>
+                <?php esc_html_e( 'Last scan:', 'codemedic-supplyscope' ); ?>
                 <?php
                 if ( $last_run ) {
                     echo esc_html( wp_date( 'Y-m-d H:i:s', $last_run ) );
                 } else {
-                    esc_html_e( 'Never', 'wp-insecure-dependency-scanner' );
+                    esc_html_e( 'Never', 'codemedic-supplyscope' );
                 }
                 ?>
-                <button class="button wpids-scan-now" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wpids_scan_plugin' ) ); ?>">
+                <button class="button cmss-scan-now" data-nonce="<?php echo esc_attr( wp_create_nonce( 'cmss_scan_plugin' ) ); ?>">
                     <span class="dashicons dashicons-update"></span>
-                    <?php esc_html_e( 'Run Scan Now', 'wp-insecure-dependency-scanner' ); ?>
+                    <?php esc_html_e( 'Run Scan Now', 'codemedic-supplyscope' ); ?>
                 </button>
-                <span class="wpids-scan-spinner" style="display:none;"><?php esc_html_e( 'Scanning...', 'wp-insecure-dependency-scanner' ); ?></span>
-                <span class="wpids-scan-progress" style="display:none;"></span>
+                <span class="cmss-scan-spinner" style="display:none;"><?php esc_html_e( 'Scanning...', 'codemedic-supplyscope' ); ?></span>
+                <span class="cmss-scan-progress" style="display:none;"></span>
             </p>
 
-            <div class="wpids-impact-summary">
-                <div class="wpids-impact-badge wpids-risk-<?php echo esc_attr( $highest_risk ); ?>">
-                    <span class="wpids-risk-label"><?php esc_html_e( 'Overall Risk:', 'wp-insecure-dependency-scanner' ); ?></span>
-                    <span class="wpids-risk-value"><?php echo esc_html( ucfirst( $highest_risk ) ); ?></span>
+            <div class="cmss-impact-summary">
+                <div class="cmss-impact-badge cmss-risk-<?php echo esc_attr( $highest_risk ); ?>">
+                    <span class="cmss-risk-label"><?php esc_html_e( 'Overall Risk:', 'codemedic-supplyscope' ); ?></span>
+                    <span class="cmss-risk-value"><?php echo esc_html( ucfirst( $highest_risk ) ); ?></span>
                 </div>
             </div>
 
-            <h2 class="nav-tab-wrapper wpids-view-tabs">
-                <a href="#wpids-view-technical" class="nav-tab <?php echo $current_view === 'technical' ? 'nav-tab-active' : ''; ?>" data-view="technical">
+            <h2 class="nav-tab-wrapper cmss-view-tabs">
+                <a href="#cmss-view-technical" class="nav-tab <?php echo $current_view === 'technical' ? 'nav-tab-active' : ''; ?>" data-view="technical">
                     <span class="dashicons dashicons-editor-code"></span>
-                    <?php esc_html_e( 'Technical Details', 'wp-insecure-dependency-scanner' ); ?>
+                    <?php esc_html_e( 'Technical Details', 'codemedic-supplyscope' ); ?>
                 </a>
-                <a href="#wpids-view-business" class="nav-tab <?php echo $current_view === 'business' ? 'nav-tab-active' : ''; ?>" data-view="business">
+                <a href="#cmss-view-business" class="nav-tab <?php echo $current_view === 'business' ? 'nav-tab-active' : ''; ?>" data-view="business">
                     <span class="dashicons dashicons-chart-area"></span>
-                    <?php esc_html_e( 'Business Impact', 'wp-insecure-dependency-scanner' ); ?>
+                    <?php esc_html_e( 'Business Impact', 'codemedic-supplyscope' ); ?>
                 </a>
             </h2>
 
             <!-- Technical Details View -->
-            <div class="wpids-view-panel <?php echo $current_view === 'technical' ? '' : 'hidden'; ?>" id="wpids-view-technical">
-                <h2><?php esc_html_e( 'Plugin Vulnerabilities', 'wp-insecure-dependency-scanner' ); ?></h2>
+            <div class="cmss-view-panel <?php echo $current_view === 'technical' ? '' : 'hidden'; ?>" id="cmss-view-technical">
+                <h2><?php esc_html_e( 'Plugin Vulnerabilities', 'codemedic-supplyscope' ); ?></h2>
                 <?php $this->render_plugin_vulnerabilities(); ?>
             </div>
 
             <!-- Business Impact View -->
             <?php if ( ! empty( $available ) || ! empty( $source_findings ) ) : ?>
-                <div class="wpids-view-panel <?php echo $current_view === 'business' ? '' : 'hidden'; ?>" id="wpids-view-business">
-                    <h2><?php esc_html_e( 'Business Impact Summary', 'wp-insecure-dependency-scanner' ); ?></h2>
-                    <p><?php esc_html_e( 'Business impact risks per plugin.', 'wp-insecure-dependency-scanner' ); ?></p>
+                <div class="cmss-view-panel <?php echo $current_view === 'business' ? '' : 'hidden'; ?>" id="cmss-view-business">
+                    <h2><?php esc_html_e( 'Business Impact Summary', 'codemedic-supplyscope' ); ?></h2>
+                    <p><?php esc_html_e( 'Business impact risks per plugin.', 'codemedic-supplyscope' ); ?></p>
 
                     <?php $this->render_business_impact_view( $available, $source_findings ); ?>
                 </div>
             <?php endif; ?>
 
-            <details class="wpids-scan-log">
+            <details class="cmss-scan-log">
                 <summary>
-                    <?php esc_html_e( 'Scan Log', 'wp-insecure-dependency-scanner' ); ?>
+                    <?php esc_html_e( 'Scan Log', 'codemedic-supplyscope' ); ?>
                 </summary>
                 <?php $this->render_scan_log(); ?>
             </details>
@@ -620,36 +651,36 @@ class WPIDS_Admin {
     }
 
     private function render_plugin_vulnerabilities() {
-        $logs = get_option( 'wpids_scan_log', array() );
+        $logs = get_option( 'cmss_scan_log', array() );
         if ( empty( $logs ) ) {
-            echo '<p>' . esc_html__( 'No scan data yet. Run a scan to see plugin vulnerability status.', 'wp-insecure-dependency-scanner' ) . '</p>';
+            echo '<p>' . esc_html__( 'No scan data yet. Run a scan to see plugin vulnerability status.', 'codemedic-supplyscope' ) . '</p>';
             return;
         }
 
         $latest = end( $logs );
         $plugin_data = isset( $latest['plugins'] ) && is_array( $latest['plugins'] ) ? $latest['plugins'] : array();
         if ( empty( $plugin_data ) ) {
-            echo '<p>' . esc_html__( 'No plugins were scanned.', 'wp-insecure-dependency-scanner' ) . '</p>';
+            echo '<p>' . esc_html__( 'No plugins were scanned.', 'codemedic-supplyscope' ) . '</p>';
             return;
         }
 
-        $js_findings = get_option( 'wpids_js_findings', array() );
+        $js_findings = get_option( 'cmss_js_findings', array() );
         if ( ! is_array( $js_findings ) ) {
             $js_findings = array();
         }
 
-        $source_findings = get_option( 'wpids_source_findings', array() );
+        $source_findings = get_option( 'cmss_source_findings', array() );
         if ( ! is_array( $source_findings ) ) {
             $source_findings = array();
         }
 
-        $ast_findings = get_option( 'wpids_ast_findings', array() );
+        $ast_findings = get_option( 'cmss_ast_findings', array() );
         if ( ! is_array( $ast_findings ) ) {
             $ast_findings = array();
         }
 
-        require_once WPIDS_PLUGIN_DIR . 'includes/patch-velocity.php';
-        $velocity = new WPIDS_Patch_Velocity();
+        require_once CMSS_PLUGIN_DIR . 'includes/patch-velocity.php';
+        $velocity = new CMSS_Patch_Velocity();
 
         $plugin_js_vulns = array();
         foreach ( $js_findings as $f ) {
@@ -681,13 +712,13 @@ class WPIDS_Admin {
         <table class="wp-list-table widefat fixed striped">
             <thead>
                 <tr>
-                    <th><?php esc_html_e( 'Plugin', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Status', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Patch Velocity', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Composer Vulns', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'JS Vulns', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'Source Findings', 'wp-insecure-dependency-scanner' ); ?></th>
-                    <th><?php esc_html_e( 'AST Findings', 'wp-insecure-dependency-scanner' ); ?></th>
+                    <th><?php esc_html_e( 'Plugin', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Status', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Patch Velocity', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Composer Vulns', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'JS Vulns', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'Source Findings', 'codemedic-supplyscope' ); ?></th>
+                    <th><?php esc_html_e( 'AST Findings', 'codemedic-supplyscope' ); ?></th>
                 </tr>
             </thead>
             <tbody>
@@ -704,7 +735,7 @@ class WPIDS_Admin {
                     $vulns     = isset( $plugin_info['vulnerabilities'] ) ? $plugin_info['vulnerabilities'] : 0;
                     $has_composer = isset( $plugin_info['has_composer'] ) && $plugin_info['has_composer'];
 
-                    $plugin_slug = dirname( $plugin_file );
+                    $plugin_slug = self::normalize_slug( $plugin_file );
                     $js_vuln_count = isset( $plugin_js_vulns[ $plugin_slug ] ) ? count( $plugin_js_vulns[ $plugin_slug ] ) : 0;
                     $source_entries = isset( $plugin_source[ $plugin_slug ] ) ? $plugin_source[ $plugin_slug ] : array();
                     $source_count = count( $source_entries );
@@ -764,8 +795,8 @@ class WPIDS_Admin {
                     }
 
                     $label     = $status === 'red'
-                        ? __( 'High/Critical', 'wp-insecure-dependency-scanner' )
-                        : ( $status === 'yellow' ? __( 'Medium/Low', 'wp-insecure-dependency-scanner' ) : __( 'Secure', 'wp-insecure-dependency-scanner' ) );
+                        ? __( 'High/Critical', 'codemedic-supplyscope' )
+                        : ( $status === 'yellow' ? __( 'Medium/Low', 'codemedic-supplyscope' ) : __( 'Secure', 'codemedic-supplyscope' ) );
 
                     $risk_map = array( 'red' => '#d63638', 'yellow' => '#f0ad4e' );
 
@@ -776,13 +807,13 @@ class WPIDS_Admin {
                             <?php echo esc_html( $name ); ?>
                         </td>
                         <td>
-                            <span class="wpids-plugin-status">
-                                <span class="wpids-traffic-light wpids-light-<?php echo esc_attr( $status ); ?>"></span>
+                            <span class="cmss-plugin-status">
+                                <span class="cmss-traffic-light cmss-light-<?php echo esc_attr( $status ); ?>"></span>
                                 <?php echo esc_html( $label ); ?>
                             </span>
                         </td>
                         <td>
-                            <span class="wpids-velocity-badge wpids-velocity-<?php echo esc_attr( $velocity_badge['color'] ); ?>"
+                            <span class="cmss-velocity-badge cmss-velocity-<?php echo esc_attr( $velocity_badge['color'] ); ?>"
                                   title="<?php echo esc_attr( $velocity_badge['title'] ); ?>">
                                 <?php echo esc_html( $velocity_badge['label'] ); ?>
                             </span>
@@ -790,7 +821,7 @@ class WPIDS_Admin {
                         <td style="<?php echo $col_colors['composer'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['composer'] ] ) ) : ''; ?>"><?php echo $composer_any ? esc_html( $vulns ) : '—'; ?></td>
                         <td style="<?php echo $col_colors['js'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['js'] ] ) ) : ''; ?>">
                             <?php if ( $js_any ) : ?>
-                                <details class="wpids-inline-details">
+                                <details class="cmss-inline-details">
                                     <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                                         <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
                                         <?php echo esc_html( $js_vuln_count ); ?>
@@ -818,7 +849,7 @@ class WPIDS_Admin {
                         </td>
                         <td style="<?php echo $col_colors['source'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['source'] ] ) ) : ''; ?>">
                             <?php if ( $source_any ) : ?>
-                                <details class="wpids-inline-details">
+                                <details class="cmss-inline-details">
                                     <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                                         <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
                                         <?php echo esc_html( $source_count ); ?>
@@ -843,7 +874,7 @@ class WPIDS_Admin {
                         </td>
                         <td style="<?php echo $col_colors['ast'] ? esc_attr( sprintf( 'font-weight:700;color:%s;', $risk_map[ $col_colors['ast'] ] ) ) : ''; ?>">
                             <?php if ( $ast_any ) : ?>
-                                <details class="wpids-inline-details">
+                                <details class="cmss-inline-details">
                                     <summary style="cursor:pointer;display:inline-flex;align-items:center;gap:4px;">
                                         <span class="dashicons dashicons-arrow-right-alt2" style="font-size:16px;"></span>
                                         <?php echo esc_html( $ast_count ); ?>
@@ -877,7 +908,7 @@ class WPIDS_Admin {
                 <?php endforeach; ?>
                 <?php if ( ! $any_structured ) : ?>
                     <tr>
-                        <td colspan="7"><?php esc_html_e( 'No plugin status data available.', 'wp-insecure-dependency-scanner' ); ?></td>
+                        <td colspan="7"><?php esc_html_e( 'No plugin status data available.', 'codemedic-supplyscope' ); ?></td>
                     </tr>
                 <?php endif; ?>
             </tbody>
@@ -886,14 +917,14 @@ class WPIDS_Admin {
     }
 
     private function render_scan_log() {
-        $logs = get_option( 'wpids_scan_log', array() );
+        $logs = get_option( 'cmss_scan_log', array() );
         if ( empty( $logs ) ) {
-            echo '<p>' . esc_html__( 'No scan logs yet.', 'wp-insecure-dependency-scanner' ) . '</p>';
+            echo '<p>' . esc_html__( 'No scan logs yet.', 'codemedic-supplyscope' ) . '</p>';
             return;
         }
 
         ?>
-        <div class="wpids-debug-log">
+        <div class="cmss-debug-log">
             <?php foreach ( array_reverse( $logs ) as $i => $entry ) : ?>
                 <details <?php echo $i === 0 ? 'open' : ''; ?>>
                     <summary>
@@ -906,7 +937,7 @@ class WPIDS_Admin {
                             &mdash; <strong><?php echo esc_html( $entry['vulnerabilities'] . ' vuln(s)' ); ?></strong>
                         <?php endif; ?>
                     </summary>
-                    <pre class="wpids-debug-pre">
+                    <pre class="cmss-debug-pre">
 <?php
 $out = '';
 

@@ -8,8 +8,8 @@ class SecurityFixVerificationTest extends PHPUnit\Framework\TestCase
 
         $this->assertStringContainsString('if [ ! -f "$ROOT_DIR/.env" ]; then', $source);
         $this->assertStringContainsString('SKIPPED (no .env file', $source);
-        $this->assertStringContainsString('if [ -z "$WPIDS_PREMIUM_API_URL" ]; then', $source);
-        $this->assertStringContainsString('WPIDS_PREMIUM_API_URL must be set in .env for premium build', $source);
+        $this->assertStringContainsString('if [ -z "$CMSS_PREMIUM_API_URL" ]; then', $source);
+        $this->assertStringContainsString('CMSS_PREMIUM_API_URL must be set in .env for premium build', $source);
         $this->assertStringContainsString('ERROR: Premium build aborted.', $source);
     }
 
@@ -22,7 +22,7 @@ class SecurityFixVerificationTest extends PHPUnit\Framework\TestCase
 
     public function test_existing_premium_zip_does_not_contain_config_php()
     {
-        $zip = dirname(__DIR__) . '/build/wp-insecure-dependency-scanner-premium.zip';
+        $zip = dirname(__DIR__) . '/build/codemedic-supplyscope-premium.zip';
         if (!is_file($zip)) {
             $this->markTestSkipped('Premium ZIP has not been built yet.');
         }

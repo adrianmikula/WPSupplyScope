@@ -2,17 +2,17 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * WPIDS_Manifest class.
+ * CMSS_Manifest class.
  *
  * @since 1.0.0
  */
-class WPIDS_Manifest {
+class CMSS_Manifest {
 
     /**
      * @since 1.0.0
      */
     public function get_packages() {
-        $plugins = wpids_get_active_plugins();
+        $plugins = cmss_get_active_plugins();
         $packages = array();
 
         foreach ( $plugins as $plugin ) {
@@ -37,7 +37,7 @@ class WPIDS_Manifest {
                     continue;
                 }
 
-                if ( strpos( $package['name'], 'wp-insecure-dependency-scanner' ) !== false ) {
+                if ( strpos( $package['name'], 'codemedic-supplyscope' ) !== false ) {
                     continue;
                 }
 

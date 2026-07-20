@@ -123,14 +123,14 @@ Nightly / manual → wp-phpunit integration (Layer 2, for draft + trial patches)
 ## Implementation Plan
 
 ### Step 1: AST validation test utilities (`tests/lib/ast-validator.php`)
-- `wpids_validate_patch_ast(string $originalContent, string $patchedContent, string $filePath): AstValidationResult`
+- `cmss_validate_patch_ast(string $originalContent, string $patchedContent, string $filePath): AstValidationResult`
 - Parses both files with `PhpParser\ParserFactory`
 - Uses `PhpParser\NodeDumper` for structured comparison
 - Checks: parse success, node count delta within bounds, critical nodes (class/function) preserved, no syntax errors
 
 ### Step 2: Source code fetcher (`scripts/lib/source-fetcher.php`)
-- `wpids_fetch_plugin_source(string $slug, string $version = 'trunk'): string` — SVN checkout
-- `wpids_fetch_packagist_source(string $vendor, string $package, string $version): string` — wraps existing `fetch_packagist_dist_tarball`
+- `cmss_fetch_plugin_source(string $slug, string $version = 'trunk'): string` — SVN checkout
+- `cmss_fetch_packagist_source(string $vendor, string $package, string $version): string` — wraps existing `fetch_packagist_dist_tarball`
 - Returns extracted source directory path, or throws on failure
 
 ### Step 3: AST integration test suite (`tests/PatchAstValidationTest.php`)

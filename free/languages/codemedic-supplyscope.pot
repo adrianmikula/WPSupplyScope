@@ -1,10 +1,10 @@
-# WP Insecure Dependency Scanner — translation template
+# CodeMedic SupplyScope — translation template
 # Copyright (C) 2026 Adrian M
 # This file is distributed under GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: WP Insecure Dependency Scanner 1.0.0\n"
-"Report-Msgid-Bugs-To: https://github.com/adrianmikula/WPInsecureDependencyScanner/issues\n"
+"Project-Id-Version: CodeMedic SupplyScope 1.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/adrianmikula/WPSupplyScope/issues\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
@@ -26,7 +26,7 @@ msgid "Dep Scanner"
 msgstr ""
 
 #: admin/ui.php:55
-msgid "WP Insecure Dependency Scanner: WPIDS_CVE_API_URL must be defined in wp-config.php for the plugin to function."
+msgid "CodeMedic SupplyScope: CMSS_CVE_API_URL must be defined in wp-config.php for the plugin to function."
 msgstr ""
 
 #: admin/ui.php:88
@@ -94,7 +94,7 @@ msgid "File"
 msgstr ""
 
 #: admin/ui.php:80 admin/ui.php:80
-msgid "WP Insecure Dependency Scanner"
+msgid "CodeMedic SupplyScope"
 msgstr ""
 
 #: admin/ui.php:82

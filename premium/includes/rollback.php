@@ -1,11 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Rollback {
+class CMSS_Rollback {
 
-    const STORE_KEY = 'wpids_rollback_store';
+    const STORE_KEY = 'cmss_rollback_store';
     const RETENTION_DAYS = 30;
-    const PACKAGE_ARCHIVE_KEY = 'wpids_package_archive_store';
+    const PACKAGE_ARCHIVE_KEY = 'cmss_package_archive_store';
 
     private $pending_store = array();
     private $pending_archives = array();
@@ -16,7 +16,7 @@ class WPIDS_Rollback {
         $key = $plugin_slug . ':' . $relative_path . ':' . $patch_id;
 
         $record = array(
-            'sha256'    => wpids_content_sha256( $content ),
+            'sha256'    => cmss_content_sha256( $content ),
             'content'   => $content,
             'timestamp' => time(),
         );
@@ -104,7 +104,7 @@ class WPIDS_Rollback {
             return false;
         }
 
-        $tmp_file = sys_get_temp_dir() . '/wpids_restore_' . uniqid() . '.zip';
+        $tmp_file = sys_get_temp_dir() . '/cmss_restore_' . uniqid() . '.zip';
         file_put_contents( $tmp_file, $data );
 
         if ( ! class_exists( 'ZipArchive' ) ) {

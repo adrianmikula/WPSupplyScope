@@ -53,21 +53,21 @@ class CveClientIntegrationTest extends PHPUnit\Framework\TestCase
      * Integration test against real OSV.dev API.
      *
      * Run manually with:
-     *   WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php --filter=test_real_osv_api_returns_parsed_cves
+     *   CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php --filter=test_real_osv_api_returns_parsed_cves
      *
      * Skipped by default so it does not gate CI.
      */
     public function test_real_osv_api_returns_parsed_cves()
     {
-        if ( ! getenv( 'WPIDS_RUN_INTEGRATION_TESTS' ) ) {
-            $this->markTestSkipped( 'Set WPIDS_RUN_INTEGRATION_TESTS=1 to run OSV integration tests' );
+        if ( ! getenv( 'CMSS_RUN_INTEGRATION_TESTS' ) ) {
+            $this->markTestSkipped( 'Set CMSS_RUN_INTEGRATION_TESTS=1 to run OSV integration tests' );
         }
 
         if ( ! function_exists( 'curl_init' ) ) {
             $this->markTestSkipped( 'curl_init() not available; install PHP curl extension to run OSV integration tests' );
         }
 
-        $client = new WPIDS_CVE_Client();
+        $client = new CMSS_CVE_Client();
 
         $packages = [
             [

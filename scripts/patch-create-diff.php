@@ -79,7 +79,7 @@ if (!$sourceVersion) {
     exit(1);
 }
 
-$tmpDir = sys_get_temp_dir() . '/wpids_create_diff_' . preg_replace('/[^a-z0-9_-]/i', '_', $cveId) . '_' . uniqid();
+$tmpDir = sys_get_temp_dir() . '/cmss_create_diff_' . preg_replace('/[^a-z0-9_-]/i', '_', $cveId) . '_' . uniqid();
 
 try {
     $vulnExtractDir = fetch_packagist_dist_tarball($vendor, $package, $sourceVersion, $tmpDir . '/vuln');
@@ -98,7 +98,7 @@ $vulnPhpFiles = packagist_php_files($vulnExtractDir);
 
 if (empty($vulnPhpFiles)) {
     fwrite(STDERR, "No PHP files found in tarball for $cveId\n");
-    wpids_cleanup_dir($tmpDir);
+    cmss_cleanup_dir($tmpDir);
     exit(1);
 }
 
@@ -138,9 +138,9 @@ foreach ($vulnPhpFiles as $phpFile) {
     $isFallback       = false;
 
     if (!empty($patchedPhpMap[$filePath])) {
-        $fullDiff = wpids_diff_from_strings($fileContent, $patchedPhpMap[$filePath], $filePath);
+        $fullDiff = cmss_diff_from_strings($fileContent, $patchedPhpMap[$filePath], $filePath);
 
-        $lineRatio = wpids_diff_line_ratio($fullDiff, $sourceLineCount);
+        $lineRatio = cmss_diff_line_ratio($fullDiff, $sourceLineCount);
 
         if ($lineRatio <= $maxDiffLineRatio) {
             $generatedContent = $fullDiff;
@@ -178,7 +178,7 @@ PROMPT;
 
         try {
             $securityDiff = openrouter_chat($prompt, $model);
-            $securityDiff = wpids_normalize_diff_output($securityDiff, $filePath);
+            $securityDiff = cmss_normalize_diff_output($securityDiff, $filePath);
 
             if (!empty($securityDiff)) {
                 $secLineCount = count(explode("\n", $securityDiff));
@@ -220,7 +220,7 @@ PROMPT;
 
         try {
             $generatedContent = openrouter_chat($prompt, $model);
-            $generatedContent = wpids_normalize_diff_output($generatedContent, $filePath);
+            $generatedContent = cmss_normalize_diff_output($generatedContent, $filePath);
         } catch (Exception $e) {
             fwrite(STDERR, "OpenRouter error for $filePath (fallback): " . $e->getMessage() . "\n");
             continue;
@@ -251,7 +251,7 @@ PROMPT;
 
 if (empty($files)) {
     fwrite(STDERR, "No diffs generated for $cveId\n");
-    wpids_cleanup_dir($tmpDir);
+    cmss_cleanup_dir($tmpDir);
     exit(1);
 }
 
@@ -269,15 +269,15 @@ $updateResult = sb_update('security_patches', 'cve_id', $cveId, $updateData);
 
 if ($updateResult['code'] !== 200 && $updateResult['code'] !== 204) {
     fwrite(STDERR, "Failed to update patch: " . print_r($updateResult, true) . "\n");
-    wpids_cleanup_dir($tmpDir);
+    cmss_cleanup_dir($tmpDir);
     exit(1);
 }
 
 fwrite(STDOUT, "Draft updated for $cveId: " . count($files) . " diff files\n");
-wpids_cleanup_dir($tmpDir);
+cmss_cleanup_dir($tmpDir);
 exit(0);
 
-function wpids_normalize_diff_output(string $content, string $filePath): string
+function cmss_normalize_diff_output(string $content, string $filePath): string
 {
     $content = preg_replace('/^```diff\s*/', '', $content);
     $content = preg_replace('/^```patch\s*/', '', $content);

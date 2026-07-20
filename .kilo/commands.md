@@ -1,6 +1,6 @@
 # Mise-en-place command catalogue
 
-Mise-en-place for the WP Insecure Dependency Scanner project.
+Mise-en-place for the CodeMedic SupplyScope project.
 Add the missing entries below to `permission.bash` in `~/.config/kilo/kilo.jsonc`
 to auto-approve these commands during agent sessions.
 

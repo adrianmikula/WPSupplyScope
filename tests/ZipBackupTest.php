@@ -19,12 +19,12 @@ class ZipBackupTest extends PHPUnit\Framework\TestCase
 
     public function test_constructor_sets_backup_dir()
     {
-        $backup = new WPIDS_ZipBackup();
+        $backup = new CMSS_ZipBackup();
         $ref = new ReflectionClass($backup);
         $prop = $ref->getProperty('backup_dir');
         $prop->setAccessible(true);
 
-        $expected = WP_CONTENT_DIR . '/wpids-backups/';
+        $expected = WP_CONTENT_DIR . '/cmss-backups/';
         $this->assertSame($expected, $prop->getValue($backup));
     }
 
@@ -34,7 +34,7 @@ class ZipBackupTest extends PHPUnit\Framework\TestCase
             return $class === 'ZipArchive' ? false : \class_exists($class);
         });
 
-        $backup = new WPIDS_ZipBackup();
+        $backup = new CMSS_ZipBackup();
         $this->assertFalse($backup->create_backup());
     }
 
@@ -42,7 +42,7 @@ class ZipBackupTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn('');
 
-        $backup = new WPIDS_ZipBackup();
+        $backup = new CMSS_ZipBackup();
         $this->assertFalse($backup->restore_backup());
     }
 
@@ -58,14 +58,14 @@ class ZipBackupTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('file_exists')->justReturn(false);
 
-        $backup = new WPIDS_ZipBackup();
+        $backup = new CMSS_ZipBackup();
         $this->assertFalse($backup->restore_backup());
     }
 
     /** @dataProvider traversalPaths */
     public function test_is_traversal_path_detects_traversal($path, $expected)
     {
-        $backup = new WPIDS_ZipBackup();
+        $backup = new CMSS_ZipBackup();
         $ref = new ReflectionClass($backup);
         $method = $ref->getMethod('is_traversal_path');
         $method->setAccessible(true);

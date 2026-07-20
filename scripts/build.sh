@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-PLUGIN_SLUG="wp-insecure-dependency-scanner"
+PLUGIN_SLUG="codemedic-supplyscope"
 ROOT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." && pwd )"
 BUILD_DIR="$ROOT_DIR/build"
 
@@ -22,7 +22,7 @@ mv "$BUILD_DIR/_free/$PLUGIN_SLUG.zip" "$BUILD_DIR/$PLUGIN_SLUG.zip" 2>/dev/null
 
 # ---- Premium build ----
 if [ ! -f "$ROOT_DIR/.env" ]; then
-    echo "  -> Premium version: SKIPPED (no .env file — set WPIDS_PREMIUM_API_URL to build)"
+    echo "  -> Premium version: SKIPPED (no .env file — set CMSS_PREMIUM_API_URL to build)"
 else
     echo "  -> Premium version"
     cp -r "$BUILD_DIR/_free/$PLUGIN_SLUG/"* "$BUILD_DIR/_premium/$PLUGIN_SLUG/"
@@ -33,8 +33,8 @@ else
     cat >> "$MAIN_FILE" << 'PREMIUM_EOF'
 
 // Premium module — injected by build process
-if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'premium/loader.php';
+if ( file_exists( CMSS_PLUGIN_DIR . 'premium/loader.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'premium/loader.php';
 }
 PREMIUM_EOF
 
@@ -43,14 +43,14 @@ PREMIUM_EOF
     source "$ROOT_DIR/.env"
     set +a
 
-    if [ -z "$WPIDS_PREMIUM_API_URL" ]; then
-        echo "  ERROR: WPIDS_PREMIUM_API_URL must be set in .env for premium build"
+    if [ -z "$CMSS_PREMIUM_API_URL" ]; then
+        echo "  ERROR: CMSS_PREMIUM_API_URL must be set in .env for premium build"
         echo "  ERROR: Premium build aborted."
     else
         cat > "$BUILD_DIR/_premium/$PLUGIN_SLUG/config.php" << CONFIG_EOF
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
-define( 'WPIDS_PREMIUM_API_URL', '${WPIDS_PREMIUM_API_URL}' );
+define( 'CMSS_PREMIUM_API_URL', '${CMSS_PREMIUM_API_URL}' );
 CONFIG_EOF
 
         cd "$BUILD_DIR/_premium"
@@ -73,10 +73,10 @@ else
     source "$ROOT_DIR/.env"
     set +a
 
-    DRAFT_URL="${WPIDS_CVE_API_URL_DRAFT:-}"
+    DRAFT_URL="${CMSS_CVE_API_URL_DRAFT:-}"
 
     if [ -z "$DRAFT_URL" ]; then
-        echo "  WARNING: WPIDS_CVE_API_URL_DRAFT not set; testing build will use WPIDS_CVE_API_URL"
+        echo "  WARNING: CMSS_CVE_API_URL_DRAFT not set; testing build will use CMSS_CVE_API_URL"
     fi
 
     MAIN_FILE="$BUILD_DIR/_testing/$PLUGIN_SLUG/$PLUGIN_SLUG.php"
@@ -85,23 +85,23 @@ else
         cat >> "$MAIN_FILE" << TESTING_EOF
 
 // Testing module — injected by build process
-define( 'WPIDS_CVE_API_URL_DRAFT', '${DRAFT_URL}' );
-if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'premium/loader.php';
+define( 'CMSS_CVE_API_URL_DRAFT', '${DRAFT_URL}' );
+if ( file_exists( CMSS_PLUGIN_DIR . 'premium/loader.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'premium/loader.php';
 }
-if ( file_exists( WPIDS_PLUGIN_DIR . 'testing/loader.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'testing/loader.php';
+if ( file_exists( CMSS_PLUGIN_DIR . 'testing/loader.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'testing/loader.php';
 }
 TESTING_EOF
     else
         cat >> "$MAIN_FILE" << TESTING_EOF
 
 // Testing module — injected by build process
-if ( file_exists( WPIDS_PLUGIN_DIR . 'premium/loader.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'premium/loader.php';
+if ( file_exists( CMSS_PLUGIN_DIR . 'premium/loader.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'premium/loader.php';
 }
-if ( file_exists( WPIDS_PLUGIN_DIR . 'testing/loader.php' ) ) {
-    require_once WPIDS_PLUGIN_DIR . 'testing/loader.php';
+if ( file_exists( CMSS_PLUGIN_DIR . 'testing/loader.php' ) ) {
+    require_once CMSS_PLUGIN_DIR . 'testing/loader.php';
 }
 TESTING_EOF
     fi

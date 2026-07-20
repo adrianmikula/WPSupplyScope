@@ -14,7 +14,7 @@ $secretKeyB64 = base64_encode($secretKey);
 
 fwrite(STDOUT, "=== Ed25519 Keypair Generated ===\n\n");
 fwrite(STDOUT, "Public key (shared/signature-verification.php):\n");
-fwrite(STDOUT, "define('WPIDS_SIGNATURE_PUBLIC_KEY', '$publicKeyB64');\n\n");
+fwrite(STDOUT, "define('CMSS_SIGNATURE_PUBLIC_KEY', '$publicKeyB64');\n\n");
 fwrite(STDOUT, "Private key (Edge Function secret):\n");
 fwrite(STDOUT, "ED25519_PRIVATE_KEY=$secretKeyB64\n\n");
 fwrite(STDOUT, "Private key (CLI scripts, if needed):\n");

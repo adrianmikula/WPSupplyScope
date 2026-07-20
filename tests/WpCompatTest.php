@@ -35,7 +35,7 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
             return rtrim($path, '/') . '/';
         });
 
-        $result = wpids_get_active_plugins();
+        $result = cmss_get_active_plugins();
         $this->assertIsArray($result);
         $this->assertCount(0, $result);
     }
@@ -58,7 +58,7 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
             return rtrim($path, '/') . '/';
         });
 
-        $result = wpids_get_active_plugins();
+        $result = cmss_get_active_plugins();
         $this->assertCount(2, $result);
         $this->assertSame('akismet/akismet.php', $result[0]['file']);
         $this->assertSame('WooCommerce', $result[1]['name']);
@@ -67,13 +67,13 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
     public function test_get_active_plugins_skips_self()
     {
         Functions\when('get_plugins')->justReturn([
-            'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php' => ['Name' => 'WP Insecure Dependency Scanner'],
+            'codemedic-supplyscope/codemedic-supplyscope.php' => ['Name' => 'CodeMedic SupplyScope'],
             'akismet/akismet.php'                                               => ['Name' => 'Akismet'],
         ]);
         Functions\when('get_option')->alias(function ($key, $default = false) {
             if ($key === 'active_plugins') {
                 return [
-                    'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php',
+                    'codemedic-supplyscope/codemedic-supplyscope.php',
                     'akismet/akismet.php',
                 ];
             }
@@ -84,7 +84,7 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
             return rtrim($path, '/') . '/';
         });
 
-        $result = wpids_get_active_plugins();
+        $result = cmss_get_active_plugins();
         $this->assertCount(1, $result);
         $this->assertSame('akismet/akismet.php', $result[0]['file']);
     }
@@ -113,7 +113,7 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
             return rtrim($path, '/') . '/';
         });
 
-        $result = wpids_get_active_plugins();
+        $result = cmss_get_active_plugins();
         $this->assertCount(2, $result);
         $files = array_column($result, 'file');
         $this->assertContains('akismet/akismet.php', $files);
@@ -136,7 +136,7 @@ class WpCompatTest extends PHPUnit\Framework\TestCase
             return rtrim($path, '/') . '/';
         });
 
-        $result = wpids_get_active_plugins();
+        $result = cmss_get_active_plugins();
         $plugin = $result[0];
 
         $this->assertArrayHasKey('file', $plugin);

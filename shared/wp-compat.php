@@ -1,8 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-if ( ! function_exists( 'wpids_get_active_plugins' ) ) {
-    function wpids_get_active_plugins() {
+if ( ! function_exists( 'cmss_get_active_plugins' ) ) {
+    function cmss_get_active_plugins() {
         if ( ! function_exists( 'get_plugins' ) ) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
@@ -21,7 +21,7 @@ if ( ! function_exists( 'wpids_get_active_plugins' ) ) {
         foreach ( $active as $plugin_file ) {
             $plugin_dir = WP_PLUGIN_DIR . '/' . dirname( $plugin_file );
 
-            if ( dirname( $plugin_file ) === 'wp-insecure-dependency-scanner' ) {
+            if ( dirname( $plugin_file ) === 'codemedic-supplyscope' ) {
                 continue;
             }
 
@@ -38,8 +38,8 @@ if ( ! function_exists( 'wpids_get_active_plugins' ) ) {
     }
 }
 
-if ( ! function_exists( 'wpids_find_files' ) ) {
-    function wpids_find_files( string $dir, int $max_depth = 3, array $exts = array(), bool $skip_vendor = false ): array {
+if ( ! function_exists( 'cmss_find_files' ) ) {
+    function cmss_find_files( string $dir, int $max_depth = 3, array $exts = array(), bool $skip_vendor = false ): array {
         static $cache = array();
         $dir = rtrim( $dir, '/' );
         $vendor = $dir . '/vendor';

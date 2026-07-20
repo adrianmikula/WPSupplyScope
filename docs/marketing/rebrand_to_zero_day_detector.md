@@ -2,7 +2,7 @@
 
 ## Why This Is Worth Discussing
 
-The current name — **"WP Insecure Dependency Scanner"** — has three problems that
+The current name — **"CodeMedic SupplyScope"** — has three problems that
 Phase 0b (AST scanning) makes urgent to fix:
 
 1. **It describes only Layer 1.** The name says "dependency scanner" but the
@@ -39,7 +39,7 @@ the CVE databases don't know about.
 
 ## Current Name vs "Zero Day Detector"
 
-| Dimension | Current ("WP Insecure Dependency Scanner") | Proposed ("Zero Day Detector") |
+| Dimension | Current ("CodeMedic SupplyScope") | Proposed ("Zero Day Detector") |
 |-----------|-------------------------------------------|-------------------------------|
 | Memorability | Generic, forgettable | Distinctive, sticky |
 | What it does | "Scans dependencies" | "Detects zero-days" |
@@ -59,7 +59,7 @@ the CVE databases don't know about.
 | **"Zero day" is technically imprecise.** AST findings aren't confirmed zero-days — they're potential vulnerabilities requiring triage. Some are false positives. Calling every finding a "zero day" overpromises. | High | Subtitle clarifies: "Finds potential zero-day vulnerabilities in your plugins — before they're in any CVE database." UI distinguishes "Known CVEs" from "AST Detected" findings. Never call individual findings "zero days" in the UI. |
 | **Perceived as hype/buzzword.** "Zero day" is overused in marketing. Security professionals may roll their eyes. | Medium | Back it with the three-layer architecture document. The claim is defensible — no other WP plugin does AST taint analysis. Let the open-source code prove the claim. |
 | **WordPress.org slug collision.** `zero-day-detector` may be taken or violate naming guidelines. | Low | Check availability. Alternatives: `code-taint-scanner`, `wp-code-analyzer`, `vuln-forge`. |
-| **Existing users lose recognition.** Current users searching for "insecure dependency scanner" won't find the new name. | Medium | Keep old slug as a redirect/alias. Post migration notice in the old plugin page. Keep the text domain (`wp-insecure-dependency-scanner`) unchanged to preserve translations. |
+| **Existing users lose recognition.** Current users searching for "insecure dependency scanner" won't find the new name. | Medium | Keep old slug as a redirect/alias. Post migration notice in the old plugin page. Keep the text domain (`codemedic-supplyscope`) unchanged to preserve translations. |
 | **Legal risk if a zero-day is missed.** If the plugin misses a vulnerability that later becomes a CVE, "Zero Day Detector" sounds like a false guarantee. | Medium | Never claim "detects all zero-days". Always use qualified language: "detects potential zero-day vulnerabilities." Include a transparent methodology page that explains what it can and cannot find. |
 | **"Zero day" has a specific security community meaning.** It means "vendor is unaware." An AST finding in plugin code discovered by a scanner isn't a zero-day in the traditional sense — the vendor may be aware and working on a fix. | Medium | Use "zero-day" in the brand name but "pre-CVE vulnerabilities" or "undisclosed vulnerabilities" in technical documentation. The brand name sets the vibe; the docs set the expectations. |
 
@@ -72,27 +72,26 @@ the CVE databases don't know about.
 ```php
 /**
  * Plugin Name: Zero Day Detector
- * Plugin URI:  https://github.com/adrianmikula/WPInsecureDependencyScanner
+ * Plugin URI:  https://github.com/adrianmikula/WPSupplyScope
  * Description: Finds zero-day vulnerabilities in your WordPress plugins by scanning
  *              source code for unsafe patterns — before any CVE database knows about them.
  *              Also checks known CVEs across WPScan, Patchstack, and NVD databases.
  * Version:     2.0.0
  * ...
- * Text Domain: wp-insecure-dependency-scanner   // unchanged for i18n
+ * Text Domain: codemedic-supplyscope   // unchanged for i18n
  */
 ```
 
 ### WordPress.org slug
 
-- **Current:** `wp-insecure-dependency-scanner`
+- **Current:** `codemedic-supplyscope`
 - **Proposed:** `zero-day-detector`
 - **Migration:** Add a redirect notice pointing to the new slug. Keep old slug active
   for one release cycle with a banner: "This plugin has moved to Zero Day Detector."
 
 ### Repository name
 
-- Keep `WPInsecureDependencyScanner` as the GitHub repo name (changing it breaks
-  all existing links, CI, and contributor references). Update the README description.
+- The GitHub repo has been renamed to `WPSupplyScope`. Update all references accordingly.
 
 ### Tagline options
 
@@ -150,7 +149,7 @@ for known CVEs.
 | **Current name + subtitle** | Lowest friction | Still anchors on "insecure"; still sounds limited |
 
 A compromise path: **keep the plugin name but rebrand the project/freemium tier.**
-The free WordPress.org plugin stays "WP Insecure Dependency Scanner" (known slug,
+The free WordPress.org plugin stays "CodeMedic SupplyScope" (known slug,
 existing users). The premium tier rebrands as "Zero Day Detector" with its own
 landing page and marketing materials. This avoids WordPress.org migration hassle
 while capturing the bold positioning for new users discovering the premium product.

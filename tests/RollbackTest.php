@@ -39,7 +39,7 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
     public function test_store_pre_patch_saves_content()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $key = $rollback->store_pre_patch(
             'sample-plugin',
             'vendor/guzzlehttp/guzzle/src/Client.php',
@@ -49,7 +49,7 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
         $this->assertEquals('sample-plugin:vendor/guzzlehttp/guzzle/src/Client.php:patch-123', $key);
 
-        $data = $this->option_store[WPIDS_Rollback::STORE_KEY];
+        $data = $this->option_store[CMSS_Rollback::STORE_KEY];
         $this->assertArrayHasKey($key, $data);
         $this->assertEquals('original content', $data[$key]['content']);
         $this->assertEquals(hash('sha256', 'original content'), $data[$key]['sha256']);
@@ -58,17 +58,17 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
     public function test_store_pre_patch_multiple_entries()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $rollback->store_pre_patch('plugin-a', 'file-a.php', 'patch-1', 'content a');
         $rollback->store_pre_patch('plugin-b', 'file-b.php', 'patch-2', 'content b');
 
-        $data = $this->option_store[WPIDS_Rollback::STORE_KEY];
+        $data = $this->option_store[CMSS_Rollback::STORE_KEY];
         $this->assertCount(2, $data);
     }
 
     public function test_restore_returns_content_and_removes_entry()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
 
         $plugin_slug   = 'test-plugin';
         $relative_path = 'tmp-restore-test.txt';
@@ -91,7 +91,7 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
         $this->assertEquals( $original, file_get_contents( $target_path ) );
 
-        $data = $this->option_store[WPIDS_Rollback::STORE_KEY];
+        $data = $this->option_store[CMSS_Rollback::STORE_KEY];
         $this->assertArrayNotHasKey(
             $plugin_slug . ':' . $relative_path . ':patch-restore',
             $data
@@ -103,14 +103,14 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
     public function test_restore_nonexistent_returns_false()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $result = $rollback->restore('nope', 'nope.txt', 'no-such-patch');
         $this->assertFalse($result);
     }
 
     public function test_get_rollback_data_filters_by_patch_id()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $rollback->store_pre_patch('plugin-a', 'file-a.php', 'patch-aaa', 'content a');
         $rollback->store_pre_patch('plugin-b', 'file-b.php', 'patch-bbb', 'content b');
 
@@ -123,32 +123,32 @@ class RollbackTest extends PHPUnit\Framework\TestCase
 
     public function test_purge_expired_removes_old_entries()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $rollback->store_pre_patch('plugin-a', 'file-a.php', 'patch-1', 'content a');
 
-        $store = &$this->option_store[WPIDS_Rollback::STORE_KEY];
+        $store = &$this->option_store[CMSS_Rollback::STORE_KEY];
         foreach ($store as $key => &$data) {
             $data['timestamp'] = 1;
         }
 
         $rollback->purge_expired();
 
-        $this->assertEmpty($this->option_store[WPIDS_Rollback::STORE_KEY]);
+        $this->assertEmpty($this->option_store[CMSS_Rollback::STORE_KEY]);
     }
 
     public function test_purge_expired_keeps_recent_entries()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
         $rollback->store_pre_patch('plugin-a', 'file-a.php', 'patch-1', 'content a');
 
         $rollback->purge_expired();
 
-        $this->assertCount(1, $this->option_store[WPIDS_Rollback::STORE_KEY]);
+        $this->assertCount(1, $this->option_store[CMSS_Rollback::STORE_KEY]);
     }
 
     public function test_empty_store_does_not_cause_errors()
     {
-        $rollback = new WPIDS_Rollback();
+        $rollback = new CMSS_Rollback();
 
         $this->assertIsArray($rollback->get_rollback_data());
         $this->assertCount(0, $rollback->get_rollback_data());

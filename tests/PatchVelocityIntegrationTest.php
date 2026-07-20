@@ -63,7 +63,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
         curl_setopt_array( $ch, array(
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 30,
-            CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+            CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
         ) );
         $body = curl_exec( $ch );
         $code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
@@ -109,7 +109,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
                 CURLOPT_NOBODY         => true,
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT        => 15,
-                CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+                CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
             ) );
             curl_exec( $ch );
             $code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
@@ -121,7 +121,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
             curl_setopt_array( $ch, array(
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT        => 15,
-                CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+                CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
                 CURLOPT_NOBODY         => true,
                 CURLOPT_HEADER         => true,
             ) );
@@ -156,7 +156,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
         curl_setopt_array( $ch, array(
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 30,
-            CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+            CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
         ) );
         $nvd_body = curl_exec( $ch );
         curl_close( $ch );
@@ -211,7 +211,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
             CURLOPT_NOBODY         => true,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 15,
-            CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+            CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
         ) );
         curl_exec( $ch );
         $code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
@@ -223,7 +223,7 @@ class PatchVelocityIntegrationTest extends PHPUnit\Framework\TestCase
         curl_setopt_array( $ch, array(
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT        => 15,
-            CURLOPT_HTTPHEADER     => array( 'User-Agent: wp-insecure-dependency-scanner' ),
+            CURLOPT_HTTPHEADER     => array( 'User-Agent: codemedic-supplyscope' ),
             CURLOPT_NOBODY         => true,
             CURLOPT_HEADER         => true,
         ) );

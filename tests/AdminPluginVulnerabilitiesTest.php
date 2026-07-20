@@ -16,7 +16,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $this->option_store = array();
 
         if ( ! self::$loaded ) {
-            if ( ! class_exists( 'WPIDS_Admin' ) ) {
+            if ( ! class_exists( 'CMSS_Admin' ) ) {
                 require_once dirname( __DIR__ ) . '/free/admin/ui.php';
             }
             self::$loaded = true;
@@ -75,7 +75,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $plugin_file = 'ultimate-auction/ultimate-auction.php';
         $plugin_slug = 'ultimate-auction';
 
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -114,7 +114,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'         => 'ast_auth_missing',
                 'ast_category' => 'auth_missing',
@@ -201,12 +201,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -238,7 +238,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $plugin_file = 'download-manager/download-manager.php';
         $plugin_slug = 'download-manager';
 
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -263,7 +263,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'         => 'ast_sqli',
                 'ast_category' => 'sqli',
@@ -294,12 +294,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -325,7 +325,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $plugin_file = 'safe-plugin/safe-plugin.php';
         $plugin_slug = 'safe-plugin';
 
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -350,13 +350,13 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array();
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_ast_findings'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -373,7 +373,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
 
     public function test_multiple_plugins_with_different_ast_counts(): void
     {
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -406,7 +406,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'   => 'ast_xss',
                 'ast_category' => 'xss',
@@ -451,12 +451,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -472,7 +472,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
 
     public function test_mixed_findings_all_contribute_to_status(): void
     {
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -497,7 +497,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'   => 'ast_xss',
                 'ast_category' => 'xss',
@@ -514,12 +514,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -539,7 +539,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $plugin_file_with_subdir = 'vendor/plugin/plugin.php';
         $plugin_slug = 'vendor/plugin';
 
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -564,7 +564,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'   => 'ast_xss',
                 'ast_category' => 'xss',
@@ -581,12 +581,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_plugin_vulnerabilities' );
         $ref_method->setAccessible( true );
 
@@ -606,7 +606,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         $plugin_file = 'vuln-plugin/vuln-plugin.php';
         $plugin_slug = 'vuln-plugin';
 
-        $this->option_store['wpids_scan_log'] = array(
+        $this->option_store['cmss_scan_log'] = array(
             array(
                 'timestamp'        => time(),
                 'duration'         => 1.0,
@@ -631,7 +631,7 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_ast_findings'] = array(
+        $this->option_store['cmss_ast_findings'] = array(
             array(
                 'type'   => 'ast_xss',
                 'ast_category' => 'xss',
@@ -648,12 +648,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
             ),
         );
 
-        $this->option_store['wpids_js_findings'] = array();
-        $this->option_store['wpids_source_findings'] = array();
-        $this->option_store['wpids_available_patches'] = array();
-        $this->option_store['wpids_patch_velocity'] = array();
+        $this->option_store['cmss_js_findings'] = array();
+        $this->option_store['cmss_source_findings'] = array();
+        $this->option_store['cmss_available_patches'] = array();
+        $this->option_store['cmss_patch_velocity'] = array();
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $ref_method = new ReflectionMethod( $admin, 'render_page' );
         $ref_method->setAccessible( true );
 

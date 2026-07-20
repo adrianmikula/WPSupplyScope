@@ -54,7 +54,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('is_wp_error')->justReturn(false);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -100,7 +100,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -114,7 +114,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('is_wp_error')->justReturn(false);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_stored_patch('nonexistent-patch');
 
         $this->assertEquals('failed', $result['status']);
@@ -123,12 +123,12 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
 
     public function test_apply_stored_patch_patch_not_found()
     {
-        $this->option_store['wpids_available_patches'] = [
+        $this->option_store['cmss_available_patches'] = [
             ['patch_id' => 'existing-patch', 'files' => []],
         ];
         Functions\when('is_wp_error')->justReturn(false);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_stored_patch('nonexistent-patch');
 
         $this->assertEquals('failed', $result['status']);
@@ -149,7 +149,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('is_wp_error')->justReturn(false);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -188,7 +188,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result  = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -200,12 +200,12 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
 
     public function test_run_returns_early_on_empty_packages()
     {
-        Functions\when('wpids_get_active_plugins')->justReturn([]);
+        Functions\when('cmss_get_active_plugins')->justReturn([]);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $patcher->run();
 
-        $this->assertArrayHasKey('wpids_last_run', $this->option_store);
+        $this->assertArrayHasKey('cmss_last_run', $this->option_store);
     }
 
     public function test_apply_single_patch_with_composer_update_remediation()
@@ -227,7 +227,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('file_put_contents')->justReturn(4);
 
-        $package_patcher = $this->createMock(WPIDS_Package_Patcher::class);
+        $package_patcher = $this->createMock(CMSS_Package_Patcher::class);
         $package_patcher->method('apply_composer_update')
             ->willReturn([
                 'status'        => 'applied',
@@ -248,7 +248,7 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
             'files'            => [],
         ];
 
-        $patcher = new WPIDS_Patcher(false, $package_patcher);
+        $patcher = new CMSS_Patcher(false, $package_patcher);
         $result  = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('applied', $result['status']);
@@ -261,9 +261,9 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
     public function test_run_handles_non_array_applied_cache()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
-        $this->option_store['wpids_applied_patches'] = 'invalid';
+        $this->option_store['cmss_applied_patches'] = 'invalid';
 
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
         Functions\when('wp_remote_post')->justReturn([
@@ -275,11 +275,11 @@ class PatcherEdgeCasesTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_headers')->justReturn(['x-signature-ed25519' => 'test-sig']);
         Functions\when('wp_remote_retrieve_body')->justReturn(json_encode(['patches' => []]));
         Functions\when('wp_json_encode')->alias(function ($v) { return json_encode($v); });
-        Functions\when('wpids_verify_response')->justReturn(true);
+        Functions\when('cmss_verify_response')->justReturn(true);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $patcher->run();
 
-        $this->assertIsArray($this->option_store['wpids_applied_patches']);
+        $this->assertIsArray($this->option_store['cmss_applied_patches']);
     }
 }

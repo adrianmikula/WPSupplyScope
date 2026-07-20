@@ -1,8 +1,8 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-if ( ! function_exists( 'wpids_http_post' ) ) {
-    function wpids_http_post( $url, $body, $timeout = 30 ) {
+if ( ! function_exists( 'cmss_http_post' ) ) {
+    function cmss_http_post( $url, $body, $timeout = 30 ) {
         $response = wp_remote_post( $url, array(
             'headers' => array(
                 'Content-Type' => 'application/json',
@@ -34,8 +34,8 @@ if ( ! function_exists( 'wpids_http_post' ) ) {
     }
 }
 
-if ( ! function_exists( 'wpids_http_get' ) ) {
-    function wpids_http_get( $url, $timeout = 15 ) {
+if ( ! function_exists( 'cmss_http_get' ) ) {
+    function cmss_http_get( $url, $timeout = 15 ) {
         $response = wp_remote_get( $url, array(
             'timeout' => $timeout,
         ) );

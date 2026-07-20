@@ -32,17 +32,17 @@ foreach ( $file_findings as $f ) {
 
 PHP `foreach` creates a **copy** of each array element. The assignments to `$f['plugin']` and `$f['source']` only modified the local copy — the original `$file_findings` array was never updated.
 
-The unmodified findings (without `'plugin'`) were then merged into `$findings` and saved to the `wpids_ast_findings` option.
+The unmodified findings (without `'plugin'`) were then merged into `$findings` and saved to the `cmss_ast_findings` option.
 
 When `render_plugin_vulnerabilities()` later grouped AST findings by `$f['plugin']`, all findings fell under an empty string key (`$plugin_ast['']`), and lookups by actual plugin slug (e.g., `'ultimate-auction'`) returned nothing.
 
 ### Why the scan log was correct
 
-The scan log (`$log_entry['ast_scan_detail']`) stores a **separate copy** of the finding data built inline in `wpids_do_discovery()` — it copies fields one-by-one from `$ast_results`. So even though the AST scanner's own `$findings` array was missing the `plugin` field, the scan log's copy was unaffected because it stored its own data structure directly.
+The scan log (`$log_entry['ast_scan_detail']`) stores a **separate copy** of the finding data built inline in `cmss_do_discovery()` — it copies fields one-by-one from `$ast_results`. So even though the AST scanner's own `$findings` array was missing the `plugin` field, the scan log's copy was unaffected because it stored its own data structure directly.
 
 ### Why the source scanner was correct
 
-`WPIDS_Impact_Classifier::classify_source_findings()` appends the modified `$result` to `$findings[]` after setting `$result['plugin']`:
+`CMSS_Impact_Classifier::classify_source_findings()` appends the modified `$result` to `$findings[]` after setting `$result['plugin']`:
 
 ```php
 foreach ( $results as $result ) {

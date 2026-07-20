@@ -11,8 +11,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
     {
         parent::setUp();
         Monkey\setUp();
-        require_once WPIDS_SHARED_DIR . 'wp-compat.php';
-        $this->classifier = new WPIDS_Impact_Classifier();
+        require_once CMSS_SHARED_DIR . 'wp-compat.php';
+        $this->classifier = new CMSS_Impact_Classifier();
     }
 
     protected function tearDown(): void
@@ -277,7 +277,7 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
 
     public function test_classify_source_findings_adds_business_impact(): void
     {
-        $tmp_dir = sys_get_temp_dir() . '/wpids-test-source-' . uniqid();
+        $tmp_dir = sys_get_temp_dir() . '/cmss-test-source-' . uniqid();
         mkdir( $tmp_dir, 0755, true );
         file_put_contents(
             $tmp_dir . '/plugin.php',
@@ -319,7 +319,7 @@ class SourceScannerTest extends PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->scanner = new WPIDS_Source_Scanner();
+        $this->scanner = new CMSS_Source_Scanner();
     }
 
     public function test_detects_hardcoded_api_key(): void
@@ -458,7 +458,7 @@ class SourceScannerTest extends PHPUnit\Framework\TestCase
 
     public function test_empty_directory_returns_empty(): void
     {
-        $tmp_dir = sys_get_temp_dir() . '/wpids-test-empty-' . uniqid();
+        $tmp_dir = sys_get_temp_dir() . '/cmss-test-empty-' . uniqid();
         mkdir( $tmp_dir, 0755, true );
 
         $findings = $this->scanner->scan_directory( $tmp_dir );
@@ -490,7 +490,7 @@ class SourceScannerTest extends PHPUnit\Framework\TestCase
 
     private function create_scan_fixture( array $files ): string
     {
-        $tmp_dir = sys_get_temp_dir() . '/wpids-test-scan-' . uniqid();
+        $tmp_dir = sys_get_temp_dir() . '/cmss-test-scan-' . uniqid();
         foreach ( $files as $relative => $content ) {
             $path = $tmp_dir . '/' . $relative;
             $dir  = dirname( $path );

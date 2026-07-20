@@ -2,11 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * WPIDS_AST_Scanner class.
+ * CMSS_AST_Scanner class.
  *
  * @since 1.0.0
  */
-class WPIDS_AST_Scanner {
+class CMSS_AST_Scanner {
 
     private $scan_timeout = 60;
     private $max_depth = 3;
@@ -409,7 +409,7 @@ class WPIDS_AST_Scanner {
     }
 
     private function find_php_files( string $dir ): array {
-        return wpids_find_files( $dir, $this->max_depth, array( 'php' ), true );
+        return cmss_find_files( $dir, $this->max_depth, array( 'php' ), true );
     }
 
     private function make_finding(

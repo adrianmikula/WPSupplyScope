@@ -27,14 +27,14 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
 
     public function test_php_log_check_fails_when_recent_errors_exist()
     {
-        $log_file = sys_get_temp_dir() . '/wpids-test-php-errors-' . uniqid() . '.log';
+        $log_file = sys_get_temp_dir() . '/cmss-test-php-errors-' . uniqid() . '.log';
         file_put_contents($log_file, 'PHP Fatal error:  Uncaught Exception');
         touch($log_file, time() - 60);
 
         $orig = ini_get('error_log');
         ini_set('error_log', $log_file);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         ini_set('error_log', $orig);
@@ -47,14 +47,14 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
 
     public function test_php_log_check_passes_when_log_is_old()
     {
-        $log_file = sys_get_temp_dir() . '/wpids-test-old-errors-' . uniqid() . '.log';
+        $log_file = sys_get_temp_dir() . '/cmss-test-old-errors-' . uniqid() . '.log';
         file_put_contents($log_file, 'PHP Fatal error');
         touch($log_file, time() - 600);
 
         $orig = ini_get('error_log');
         ini_set('error_log', $log_file);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         ini_set('error_log', $orig);
@@ -66,14 +66,14 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
 
     public function test_php_log_check_passes_when_log_is_empty()
     {
-        $log_file = sys_get_temp_dir() . '/wpids-test-empty.log';
+        $log_file = sys_get_temp_dir() . '/cmss-test-empty.log';
         file_put_contents($log_file, '');
         touch($log_file, time() - 60);
 
         $orig = ini_get('error_log');
         ini_set('error_log', $log_file);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         ini_set('error_log', $orig);
@@ -88,7 +88,7 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_get')->justReturn(['response' => ['code' => 200]]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run(['probe' => [
             'type'     => 'function_call',
             'function' => 'is_array',
@@ -103,7 +103,7 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_get')->justReturn(['response' => ['code' => 200]]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run(['probe' => [
             'type'     => 'function_call',
             'function' => 'does_not_exist_xyz',
@@ -117,7 +117,7 @@ class HealthCheckEdgeTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_get')->justReturn(['response' => ['code' => 200]]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run(['probe' => [
             'type' => 'function_call',
             'function' => 'is_array',

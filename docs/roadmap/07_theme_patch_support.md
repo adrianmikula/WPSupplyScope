@@ -9,7 +9,7 @@
 
 ## Problem Statement
 
-The current patch deployment engine targets **plugins** exclusively. `WPIDS_Manifest::get_packages()` only scans active plugins, and the patch payload schema keys everything to a `plugin` file path (e.g., `woocommerce/woocommerce.php`). WordPress themes, however, can also bundle Composer dependencies in their own `vendor/` directories and are equally susceptible to CVEs in bundled libraries. A site running a vulnerable theme with no plugin-level exposure receives no protection today.
+The current patch deployment engine targets **plugins** exclusively. `CMSS_Manifest::get_packages()` only scans active plugins, and the patch payload schema keys everything to a `plugin` file path (e.g., `woocommerce/woocommerce.php`). WordPress themes, however, can also bundle Composer dependencies in their own `vendor/` directories and are equally susceptible to CVEs in bundled libraries. A site running a vulnerable theme with no plugin-level exposure receives no protection today.
 
 Theme patch support requires addressing three concrete gaps:
 
@@ -129,9 +129,9 @@ For backwards compatibility, patches that omit `theme` and `asset_type` default 
 
 ## Runtime Changes Required
 
-### 1. `WPIDS_Manifest::get_packages()` must enumerate themes
+### 1. `CMSS_Manifest::get_packages()` must enumerate themes
 
-Current logic only scans `wpids_get_active_plugins()`. A new method (or an extended `get_packages()`) must also call `wp_get_themes()` and inspect each active theme's `vendor/composer/installed.json`.
+Current logic only scans `cmss_get_active_plugins()`. A new method (or an extended `get_packages()`) must also call `wp_get_themes()` and inspect each active theme's `vendor/composer/installed.json`.
 
 Decision point: **extend `get_packages()` or add a new method?**
 
@@ -174,9 +174,9 @@ Where `resolve_asset_root()` returns:
 - `WP_PLUGIN_DIR . '/' . dirname( $patch['plugin'] )` for `asset_type === 'plugin'`
 - `WP_CONTENT_DIR . '/themes/' . $patch['theme_slug']` for `asset_type === 'theme'`
 
-WP_CONTENT_DIR is `wpids_get_content_dir()` or a direct constant; `WP_PLUGIN_DIR` is already used throughout.
+WP_CONTENT_DIR is `cmss_get_content_dir()` or a direct constant; `WP_PLUGIN_DIR` is already used throughout.
 
-### 3. `WPIDS_Package_Patcher` must accept theme plugin_slugs
+### 3. `CMSS_Package_Patcher` must accept theme plugin_slugs
 
 The new `package-patcher.php` resolves the target directory from `WP_PLUGIN_DIR . '/' . $plugin_slug`. This must be generalized to accept an arbitrary asset root path, not assume `plugins/`:
 
@@ -188,22 +188,22 @@ For themes, the caller passes `WP_CONTENT_DIR . '/themes/my-theme'` as `$asset_r
 
 ### 4. Rollback paths must be asset-aware
 
-`WPIDS_Rollback::store_pre_patch()` keys entries as `{plugin_slug}:{relative_path}:{patch_id}`. For themes this becomes `{theme_slug}:{relative_path}:{patch_id}`. The key format already supports arbitrary slugs — no rename needed — but the admin UI and any display logic must not assume the slug is a plugin.
+`CMSS_Rollback::store_pre_patch()` keys entries as `{plugin_slug}:{relative_path}:{patch_id}`. For themes this becomes `{theme_slug}:{relative_path}:{patch_id}`. The key format already supports arbitrary slugs — no rename needed — but the admin UI and any display logic must not assume the slug is a plugin.
 
 ### 5. Discovery cron must include themes
 
-`wpids_do_discovery()` in `free/wp-insecure-dependency-scanner.php` calls `$manifest->get_packages()` with no type filter. Once `get_packages()` includes themes by default, discovery automatically picks up theme vulnerabilities. No cron change required if the manifest default is broadened.
+`cmss_do_discovery()` in `free/codemedic-supplyscope.php` calls `$manifest->get_packages()` with no type filter. Once `get_packages()` includes themes by default, discovery automatically picks up theme vulnerabilities. No cron change required if the manifest default is broadened.
 
 If a staggered rollout is preferred (themes after plugins are stable), use a filter:
 
 ```php
-$types = apply_filters( 'wpids_scan_asset_types', array( 'plugin', 'theme' ) );
+$types = apply_filters( 'cmss_scan_asset_types', array( 'plugin', 'theme' ) );
 $packages = $manifest->get_packages( $types );
 ```
 
 ### 6. Health check probes may need theme-specific targets
 
-The existing `WPIDS_Health_Check` checks the homepage and PHP error logs. A theme patch that touches template files or theme functions may require probes that exercise those templates. The `probe_spec` JSONB column already supports arbitrary probe configurations (path, function_call, expect_response_contains), so no schema change is needed — only payload enrichment by the patch authorship pipeline.
+The existing `CMSS_Health_Check` checks the homepage and PHP error logs. A theme patch that touches template files or theme functions may require probes that exercise those templates. The `probe_spec` JSONB column already supports arbitrary probe configurations (path, function_call, expect_response_contains), so no schema change is needed — only payload enrichment by the patch authorship pipeline.
 
 ---
 
@@ -212,7 +212,7 @@ The existing `WPIDS_Health_Check` checks the homepage and PHP error logs. A them
 Rollback semantics are identical for themes and plugins, with one caveat:
 
 - **Active theme switching**: if the patched theme is the active theme, a rollback that deletes or corrupts a template file could break the site's front-end. This is already true for plugins, but themes have a higher blast radius because template files are loaded on every page request.
-- Mitigation: the existing `WPIDS_ZipBackup` creates a full `wp-content/plugins/` backup before any patch. This should be broadened to `wp-content/` (or at least `wp-content/themes/`) when a theme patch is about to be applied. The simplest implementation is a flag on `WPIDS_ZipBackup::create_backup( $scope = 'plugins' )` that, when set to `'full'`, zips `wp-content/` instead.
+- Mitigation: the existing `CMSS_ZipBackup` creates a full `wp-content/plugins/` backup before any patch. This should be broadened to `wp-content/` (or at least `wp-content/themes/`) when a theme patch is about to be applied. The simplest implementation is a flag on `CMSS_ZipBackup::create_backup( $scope = 'plugins' )` that, when set to `'full'`, zips `wp-content/` instead.
 
 ```php
 public function create_backup( $scope = 'plugins' ) {
@@ -237,7 +237,7 @@ Both tables use the `plugin` column for display. The minimum viable change:
 
 - In Available Patches: if `asset_type === 'theme'`, display the theme name (from `wp_get_theme( $theme_slug )->get( 'Name' )`) instead of the plugin name.
 - In Patch Log: same substitution.
-- The Rollback button already works through `WPIDS_Rollback::restore()`, which is asset-agnostic. The package-archive rollback path in the updated `handle_rollback()` also works once it reads `theme_slug` instead of `plugin_slug`.
+- The Rollback button already works through `CMSS_Rollback::restore()`, which is asset-agnostic. The package-archive rollback path in the updated `handle_rollback()` also works once it reads `theme_slug` instead of `plugin_slug`.
 
 No changes to the Apply form are needed — it submits `patch_id` only, and the patcher resolves the asset at runtime.
 
@@ -312,7 +312,7 @@ These scripts operate on `security_patches` rows and do not care about asset typ
 
 ## Plugin Update Detection → Generalize to Asset Update Detection
 
-The `upgrader_process_complete` handler in `free/wp-insecure-dependency-scanner.php` currently clears the applied-patches cache for updated plugins. It must also handle theme updates:
+The `upgrader_process_complete` handler in `free/codemedic-supplyscope.php` currently clears the applied-patches cache for updated plugins. It must also handle theme updates:
 
 ```php
 add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
@@ -340,8 +340,8 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
         return;
     }
 
-    $patcher        = new WPIDS_Patcher();
-    $applied_cache  = get_option( 'wpids_applied_patches', array() );
+    $patcher        = new CMSS_Patcher();
+    $applied_cache  = get_option( 'cmss_applied_patches', array() );
     $changed        = false;
 
     foreach ( $asset_slugs as $slug ) {
@@ -354,7 +354,7 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
     }
 
     if ( $changed ) {
-        update_option( 'wpids_applied_patches', array_values( $applied_cache ) );
+        update_option( 'cmss_applied_patches', array_values( $applied_cache ) );
     }
 }, 10, 2 );
 ```
@@ -367,14 +367,14 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
 
 | Test | What it verifies |
 |---|---|
-| `scan_themes_returns_packages_with_asset_type_theme` | `WPIDS_Manifest::get_packages(['theme'])` populates `asset_type`, `theme_slug`, `dir` |
+| `scan_themes_returns_packages_with_asset_type_theme` | `CMSS_Manifest::get_packages(['theme'])` populates `asset_type`, `theme_slug`, `dir` |
 | `scan_themes_skips_themes_without_vendor` | Themes without `vendor/composer/installed.json` are excluded |
 | `resolve_asset_root_returns_plugins_dir_for_plugin` | Plugin patch resolves to `WP_PLUGIN_DIR . '/slug'` |
 | `resolve_asset_root_returns_themes_dir_for_theme` | Theme patch resolves to `WP_CONTENT_DIR . '/themes/slug'` |
 | `apply_single_patch_routes_to_correct_root` | A `file_replace` patch with `asset_type: theme` writes to the theme directory |
-| `apply_vendor_replace_archive_works_for_theme_dir` | `WPIDS_Package_Patcher` replaces subtree under `themes/my-theme/vendor/` |
+| `apply_vendor_replace_archive_works_for_theme_dir` | `CMSS_Package_Patcher` replaces subtree under `themes/my-theme/vendor/` |
 | `plugin_update_handler_clears_plugin_cache` | Existing behaviour preserved |
-| `theme_update_handler_clears_theme_cache` | New handler invalidates theme entries in `wpids_applied_patches` |
+| `theme_update_handler_clears_theme_cache` | New handler invalidates theme entries in `cmss_applied_patches` |
 
 ### Integration considerations
 
@@ -387,13 +387,13 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
 
 1. **Should theme scanning be on by default in `get_packages()`?**
    - Pro: zero-config, catches theme vulnerabilities immediately.
-   - Con: sites with many heavy themes may see longer discovery cycles and more false positives. An opt-in filter (`wpids_scan_asset_types`) is the safer default.
+   - Con: sites with many heavy themes may see longer discovery cycles and more false positives. An opt-in filter (`cmss_scan_asset_types`) is the safer default.
 
 2. **How does the patch authorship pipeline know whether a library is bundled in a plugin or a theme?**
    - The agent reports `asset_type` alongside the package manifest. The cloud uses this to group CVEs and target the correct remediation strategy. This is a data-pipeline change, not a schema change.
 
 3. **What is the rollback scope for a theme patch during an active theme update?**
-   - If a user updates a theme via `wp-admin`, WordPress first deletes the old theme directory and then extracts the new one. Our pre-patch snapshot (stored in `wpids_rollback_store` or `patch_rollback_snapshots`) survives this, but the files it references will be gone. The `upgrader_process_complete` hook must fire *before* we try to roll back, so we can detect the update and mark the patch as needing re-evaluation rather than attempting to restore files that no longer exist.
+   - If a user updates a theme via `wp-admin`, WordPress first deletes the old theme directory and then extracts the new one. Our pre-patch snapshot (stored in `cmss_rollback_store` or `patch_rollback_snapshots`) survives this, but the files it references will be gone. The `upgrader_process_complete` hook must fire *before* we try to roll back, so we can detect the update and mark the patch as needing re-evaluation rather than attempting to restore files that no longer exist.
 
 4. **Should `patch_plugin_versions` be renamed to `patch_asset_versions`?**
    - Renaming avoids confusion but requires a Supabase migration. Recommend keeping the old name and adding a comment: "plugin_slug means asset slug (plugin or theme slug)." A rename can be done in a later migration without data loss.
@@ -405,8 +405,8 @@ add_action( 'upgrader_process_complete', function( $upgrader, $options ) {
 
 ## Sequencing
 
-1. **Phase 0 (schema + manifest)** — Add `asset_type`/`asset_path` columns to `security_patches`. Extend `WPIDS_Manifest::get_packages()` with `scan_themes()`. Unit tests pass.
-2. **Phase 1 (patcher routing)** — Generalize path resolution in `WPIDS_Patcher` and `WPIDS_Package_Patcher`. Add theme fixture. Unit + integration tests pass.
-3. **Phase 2 (rollback + zip scope)** — Add `$scope` parameter to `WPIDS_ZipBackup::create_backup()`. Update `upgrader_process_complete` handler.
+1. **Phase 0 (schema + manifest)** — Add `asset_type`/`asset_path` columns to `security_patches`. Extend `CMSS_Manifest::get_packages()` with `scan_themes()`. Unit tests pass.
+2. **Phase 1 (patcher routing)** — Generalize path resolution in `CMSS_Patcher` and `CMSS_Package_Patcher`. Add theme fixture. Unit + integration tests pass.
+3. **Phase 2 (rollback + zip scope)** — Add `$scope` parameter to `CMSS_ZipBackup::create_backup()`. Update `upgrader_process_complete` handler.
 4. **Phase 3 (admin UI)** — Theme name display, rollback button parity.
 5. **Phase 4 (cloud pipeline)** — Update `patch-draft.php` and eligible views. Deploy with `asset_type` filter defaulting to `['plugin']`; flip to `['plugin', 'theme']` after one stable release.

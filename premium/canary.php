@@ -1,14 +1,14 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Canary {
+class CMSS_Canary {
 
     public function should_apply( $patch ) {
-        if ( ! get_option( 'wpids_canary_enabled', 0 ) ) {
+        if ( ! get_option( 'cmss_canary_enabled', 0 ) ) {
             return true;
         }
 
-        $site_hash    = wpids_hash( home_url() );
+        $site_hash    = cmss_hash( home_url() );
         $canary_group = $this->get_canary_group( $patch['patch_id'] );
 
         if ( empty( $canary_group ) ) {
@@ -28,11 +28,11 @@ class WPIDS_Canary {
             return $cache[ $patch_id ];
         }
 
-        if ( ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
+        if ( ! defined( 'CMSS_PREMIUM_API_URL' ) ) {
             return array();
         }
 
-        $api_url = WPIDS_PREMIUM_API_URL . '/canary/' . $patch_id;
+        $api_url = CMSS_PREMIUM_API_URL . '/canary/' . $patch_id;
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {

@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Patcher {
+class CMSS_Patcher {
 
     private $manifest;
     private $cve_client;
@@ -13,11 +13,11 @@ class WPIDS_Patcher {
     private $is_trial;
 
     public function __construct( $is_trial = false, $package_patcher = null, $api_url = null ) {
-        $this->manifest     = new WPIDS_Manifest();
-        $this->cve_client   = new WPIDS_CVE_Client( $api_url );
-        $this->rollback     = new WPIDS_Rollback();
-        $this->health_check = new WPIDS_Health_Check();
-        $this->zip_backup   = new WPIDS_ZipBackup();
+        $this->manifest     = new CMSS_Manifest();
+        $this->cve_client   = new CMSS_CVE_Client( $api_url );
+        $this->rollback     = new CMSS_Rollback();
+        $this->health_check = new CMSS_Health_Check();
+        $this->zip_backup   = new CMSS_ZipBackup();
         $this->package_patcher = $package_patcher;
         $this->is_trial     = (bool) $is_trial;
     }
@@ -25,7 +25,7 @@ class WPIDS_Patcher {
     private function get_package_patcher() {
         if ( $this->package_patcher === null ) {
             require_once __DIR__ . '/package-patcher.php';
-            $this->package_patcher = new WPIDS_Package_Patcher();
+            $this->package_patcher = new CMSS_Package_Patcher();
         }
         return $this->package_patcher;
     }
@@ -48,7 +48,7 @@ class WPIDS_Patcher {
             return;
         }
 
-        $applied_cache_raw = get_option( 'wpids_applied_patches', array() );
+        $applied_cache_raw = get_option( 'cmss_applied_patches', array() );
         if ( ! is_array( $applied_cache_raw ) ) {
             $applied_cache_raw = array();
         }
@@ -92,14 +92,14 @@ class WPIDS_Patcher {
             $this->report_outcome( $patch, $result );
 
             do_action(
-                'wpids_patch_applied',
+                'cmss_patch_applied',
                 $result['patch_id'],
                 dirname( $result['plugin'] ),
                 $result
             );
         }
 
-        update_option( 'wpids_applied_patches', array_keys( $applied_cache ) );
+        update_option( 'cmss_applied_patches', array_keys( $applied_cache ) );
 
         $this->rollback->purge_expired();
         $this->rollback->purge_package_archives();
@@ -290,7 +290,7 @@ class WPIDS_Patcher {
 
             try {
                 if ( $file_type === 'patch' && ! empty( $file['diff'] ) ) {
-                    $new_content = wpids_apply_unified_diff( $existing_content, $file['diff'], $path );
+                    $new_content = cmss_apply_unified_diff( $existing_content, $file['diff'], $path );
                 } elseif ( $file_type === 'replace' && isset( $file['content'] ) ) {
                     $decoded = base64_decode( $file['content'], true );
                     if ( $decoded === false ) {
@@ -307,7 +307,7 @@ class WPIDS_Patcher {
             }
 
             if ( isset( $file['expected_hash'] ) ) {
-                $actual_hash = wpids_content_sha256( $new_content );
+                $actual_hash = cmss_content_sha256( $new_content );
                 if ( $actual_hash !== $file['expected_hash'] ) {
                     $status = 'failed';
                     $error  = sprintf(
@@ -342,8 +342,8 @@ class WPIDS_Patcher {
             $applied_files[] = array(
                 'path'             => $path,
                 'remediation_type' => $file_type,
-                'pre_patch_hash'   => wpids_content_sha256( $existing_content ),
-                'post_patch_hash'  => wpids_content_sha256( $new_content ),
+                'pre_patch_hash'   => cmss_content_sha256( $existing_content ),
+                'post_patch_hash'  => cmss_content_sha256( $new_content ),
             );
         }
 
@@ -351,7 +351,7 @@ class WPIDS_Patcher {
     }
 
     public function apply_stored_patch( $patch_id, $is_trial = false ) {
-        $available = get_option( 'wpids_available_patches', array() );
+        $available = get_option( 'cmss_available_patches', array() );
         if ( empty( $available ) ) {
             return array(
                 'patch_id'  => $patch_id,
@@ -420,11 +420,11 @@ class WPIDS_Patcher {
     }
 
     private function report_outcome( $patch, $result ) {
-        if ( ! apply_filters( 'wpids_telemetry_enabled', true ) ) {
+        if ( ! apply_filters( 'cmss_telemetry_enabled', true ) ) {
             return;
         }
 
-        $api_url = apply_filters( 'wpids_telemetry_api_url', null );
+        $api_url = apply_filters( 'cmss_telemetry_api_url', null );
 
         if ( ! $api_url ) {
             return;
@@ -436,10 +436,10 @@ class WPIDS_Patcher {
             'patch_id'      => $result['patch_id'],
             'outcome'       => $result['status'],
             'plugin_slug'   => dirname( $result['plugin'] ),
-            'plugin_version'=> apply_filters( 'wpids_current_plugin_version', '' ),
+            'plugin_version'=> apply_filters( 'cmss_current_plugin_version', '' ),
             'wp_version'    => get_bloginfo( 'version' ),
             'php_version'   => PHP_VERSION,
-            'site_env_hash' => wpids_hash( home_url() ),
+            'site_env_hash' => cmss_hash( home_url() ),
             'failure_reason'=> $result['error'] ?: null,
             'was_trial'     => $this->is_trial,
             'http_check_ms' => 0,
@@ -454,15 +454,15 @@ class WPIDS_Patcher {
     }
 
     private function load_log() {
-        $this->log = get_option( 'wpids_patch_log', array() );
+        $this->log = get_option( 'cmss_patch_log', array() );
         if ( ! is_array( $this->log ) ) {
             $this->log = array();
         }
     }
 
     private function save_log() {
-        update_option( 'wpids_last_run', time() );
-        update_option( 'wpids_patch_log', $this->log );
+        update_option( 'cmss_last_run', time() );
+        update_option( 'cmss_patch_log', $this->log );
     }
 
     private function log_error( $type, $message ) {

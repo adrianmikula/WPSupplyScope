@@ -1,15 +1,15 @@
-.plugins_page_wp-insecure-dependency-scanner .wp-list-table .button-small {
+.plugins_page_codemedic-supplyscope .wp-list-table .button-small {
     margin: 0;
 }
 
-.plugins_page_wp-insecure-dependency-scanner small {
+.plugins_page_codemedic-supplyscope small {
     color: #777;
     display: block;
     margin-top: 2px;
 }
 
 /* View tabs */
-.wpids-view-tabs .dashicons {
+.cmss-view-tabs .dashicons {
     width: 18px;
     height: 18px;
     font-size: 18px;
@@ -17,16 +17,16 @@
     margin-right: 4px;
 }
 
-.wpids-view-panel.hidden {
+.cmss-view-panel.hidden {
     display: none;
 }
 
 /* Business impact */
-.wpids-impact-summary {
+.cmss-impact-summary {
     margin: 16px 0;
 }
 
-.wpids-impact-badge {
+.cmss-impact-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -35,37 +35,37 @@
     font-size: 14px;
 }
 
-.wpids-risk-critical {
+.cmss-risk-critical {
     background: #fcf0f1;
     border-left: 4px solid #d63638;
 }
 
-.wpids-risk-high {
+.cmss-risk-high {
     background: #fef8ee;
     border-left: 4px solid #f0ad4e;
 }
 
-.wpids-risk-medium {
+.cmss-risk-medium {
     background: #fef8ee;
     border-left: 4px solid #f0ad4e;
 }
 
-.wpids-risk-low {
+.cmss-risk-low {
     background: #f0f6f0;
     border-left: 4px solid #46b450;
 }
 
-.wpids-risk-label {
+.cmss-risk-label {
     color: #666;
 }
 
-.wpids-risk-value {
+.cmss-risk-value {
     font-weight: 700;
     text-transform: uppercase;
     font-size: 16px;
 }
 
-.wpids-impact-category {
+.cmss-impact-category {
     background: #fff;
     border: 1px solid #c3c4c7;
     border-radius: 4px;
@@ -73,43 +73,43 @@
     margin-bottom: 16px;
 }
 
-.wpids-cat-header {
+.cmss-cat-header {
     display: flex;
     align-items: center;
     gap: 8px;
     margin-bottom: 8px;
 }
 
-.wpids-cat-header .dashicons {
+.cmss-cat-header .dashicons {
     width: 24px;
     height: 24px;
     font-size: 24px;
     color: #2271b1;
 }
 
-.wpids-cat-header strong {
+.cmss-cat-header strong {
     font-size: 15px;
 }
 
-.wpids-cat-count {
+.cmss-cat-count {
     margin-left: auto;
     color: #777;
     font-size: 12px;
 }
 
-.wpids-cat-description {
+.cmss-cat-description {
     color: #555;
     margin: 4px 0 12px;
     padding-left: 32px;
 }
 
 /* Scan button */
-.wpids-scan-now {
+.cmss-scan-now {
     margin-left: 12px !important;
     vertical-align: middle;
 }
 
-.wpids-scan-now .dashicons {
+.cmss-scan-now .dashicons {
     width: 16px;
     height: 16px;
     font-size: 16px;
@@ -117,7 +117,7 @@
     margin-right: 2px;
 }
 
-.wpids-scan-spinner {
+.cmss-scan-spinner {
     color: #777;
     margin-left: 8px;
     vertical-align: middle;
@@ -125,7 +125,7 @@
 }
 
 /* Scan log */
-.wpids-scan-log {
+.cmss-scan-log {
     margin-top: 16px;
     background: #fff;
     border: 1px solid #c3c4c7;
@@ -133,48 +133,48 @@
     padding: 12px 16px;
 }
 
-.wpids-scan-log summary {
+.cmss-scan-log summary {
     cursor: pointer;
     font-weight: 600;
     font-size: 14px;
     padding: 4px 0;
 }
 
-.wpids-scan-log .wp-list-table {
+.cmss-scan-log .wp-list-table {
     margin-top: 12px;
 }
 
-.wpids-log-detail {
+.cmss-log-detail {
     background: #f6f7f7;
 }
 
-.wpids-log-detail details {
+.cmss-log-detail details {
     padding: 8px;
 }
 
-.wpids-log-detail details summary {
+.cmss-log-detail details summary {
     font-weight: 400;
     font-size: 13px;
     color: #555;
 }
 
-.wpids-log-detail ul {
+.cmss-log-detail ul {
     margin: 8px 0 0 16px;
     max-height: 200px;
     overflow-y: auto;
 }
 
-.wpids-log-detail ul li {
+.cmss-log-detail ul li {
     margin-bottom: 4px;
 }
 
 /* Traffic light plugin status */
-.wpids-plugin-status {
+.cmss-plugin-status {
     display: inline-block;
     line-height: 1.6;
 }
 
-.wpids-traffic-light {
+.cmss-traffic-light {
     display: inline-block;
     width: 10px;
     height: 10px;
@@ -183,29 +183,29 @@
     vertical-align: middle;
 }
 
-.wpids-light-green {
+.cmss-light-green {
     background: #46b450;
     box-shadow: 0 0 4px rgba(70, 180, 80, 0.4);
 }
 
-.wpids-light-yellow {
+.cmss-light-yellow {
     background: #dba617;
     box-shadow: 0 0 4px rgba(219, 166, 23, 0.4);
 }
 
-.wpids-light-red {
+.cmss-light-red {
     background: #d63638;
     box-shadow: 0 0 4px rgba(214, 54, 56, 0.4);
 }
 
-.wpids-vuln-count {
+.cmss-vuln-count {
     color: #777;
     font-size: 11px;
     margin-left: 2px;
 }
 
 /* Velocity badges */
-.wpids-velocity-badge {
+.cmss-velocity-badge {
     display: inline-block;
     padding: 2px 8px;
     border-radius: 3px;
@@ -217,42 +217,42 @@
     white-space: nowrap;
 }
 
-.wpids-velocity-green {
+.cmss-velocity-green {
     background: #4CAF50;
     color: #fff;
 }
 
-.wpids-velocity-yellow {
+.cmss-velocity-yellow {
     background: #FFC107;
     color: #000;
 }
 
-.wpids-velocity-red {
+.cmss-velocity-red {
     background: #F44336;
     color: #fff;
 }
 
-.wpids-velocity-gray {
+.cmss-velocity-gray {
     background: #9E9E9E;
     color: #fff;
 }
 
-.wpids-debug-log .wpids-velocity-badge {
+.cmss-debug-log .cmss-velocity-badge {
     display: none;
 }
 
 /* Debug log */
-.wpids-debug-log details {
+.cmss-debug-log details {
     margin-bottom: 8px;
 }
 
-.wpids-debug-log details summary {
+.cmss-debug-log details summary {
     cursor: pointer;
     padding: 4px 0;
     font-size: 13px;
 }
 
-.wpids-debug-pre {
+.cmss-debug-pre {
     background: #23282d;
     color: #e8e8e8;
     font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
@@ -269,22 +269,22 @@
 }
 
 /* Inline accordion details */
-.wpids-inline-details {
+.cmss-inline-details {
     display: inline;
 }
 
-.wpids-inline-details summary {
+.cmss-inline-details summary {
     list-style: none;
 }
 
-.wpids-inline-details summary::-webkit-details-marker {
+.cmss-inline-details summary::-webkit-details-marker {
     display: none;
 }
 
-.wpids-inline-details[open] summary .dashicons-arrow-right-alt2 {
+.cmss-inline-details[open] summary .dashicons-arrow-right-alt2 {
     transform: rotate(90deg);
 }
 
-.wpids-inline-details summary .dashicons-arrow-right-alt2 {
+.cmss-inline-details summary .dashicons-arrow-right-alt2 {
     transition: transform 0.2s ease;
 }

@@ -19,19 +19,19 @@
    - `zip-backup.php` — Full plugins directory ZIP backup/restore
    - `package-patcher.php` — Packagist dist archive download/subtree replace, composer update
 
-2. **Updated internal paths** in `premium/includes/patcher.php` — changed `require_once` from `WPIDS_PLUGIN_DIR . 'includes/package-patcher.php'` to `__DIR__ . '/package-patcher.php'`
+2. **Updated internal paths** in `premium/includes/patcher.php` — changed `require_once` from `CMSS_PLUGIN_DIR . 'includes/package-patcher.php'` to `__DIR__ . '/package-patcher.php'`
 
 3. **Updated `premium/loader.php`** — added 5 `require_once` lines for the moved files
 
-4. **Rewrote `free/wp-insecure-dependency-scanner.php`**:
+4. **Rewrote `free/codemedic-supplyscope.php`**:
    - Removed `require_once` lines for moved files
-   - Removed `wpids_handle_manual_apply()` function
-   - Removed `wpids_detect_plugin_updates()` function
-   - Kept discovery cron (`wpids_do_discovery`, `wpids_activation`, `wpids_deactivation`)
+   - Removed `cmss_handle_manual_apply()` function
+   - Removed `cmss_detect_plugin_updates()` function
+   - Kept discovery cron (`cmss_do_discovery`, `cmss_activation`, `cmss_deactivation`)
 
 5. **Refactored `free/admin/ui.php`**:
    - Removed `handle_rollback()` method
-   - Removed `admin_post_wpids_rollback` action registration
+   - Removed `admin_post_cmss_rollback` action registration
    - Removed Apply buttons, Rollback buttons, Actions column
    - Changed section header from "Available Patches" to "Vulnerable Dependencies"
 

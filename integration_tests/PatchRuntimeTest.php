@@ -16,7 +16,7 @@ class PatchRuntimeTest extends WP_UnitTestCase
         parent::setUp();
         Monkey\setUp();
 
-        $this->pluginDir = WP_PLUGIN_DIR . '/wp-insecure-dependency-scanner';
+        $this->pluginDir = WP_PLUGIN_DIR . '/codemedic-supplyscope';
     }
 
     protected function tearDown(): void
@@ -27,12 +27,12 @@ class PatchRuntimeTest extends WP_UnitTestCase
 
     public function test_plugin_loads_without_fatal_error()
     {
-        $this->assertTrue(function_exists('wpids_get_active_plugins'));
+        $this->assertTrue(function_exists('cmss_get_active_plugins'));
     }
 
     public function test_patcher_class_is_available()
     {
-        $this->assertTrue(class_exists('WPIDS_Patcher'));
+        $this->assertTrue(class_exists('CMSS_Patcher'));
     }
 
     public function test_apply_single_patch_with_replace_writes_file()
@@ -50,7 +50,7 @@ class PatchRuntimeTest extends WP_UnitTestCase
             'patch_id' => 'integration-test-CVE-2024-0001',
             'cve_id'   => 'CVE-2024-0001',
             'library'  => 'test/lib',
-            'plugin'   => 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php',
+            'plugin'   => 'codemedic-supplyscope/codemedic-supplyscope.php',
             'files'    => [
                 [
                     'path'    => 'vendor/test/lib/Example.php',
@@ -81,7 +81,7 @@ class PatchRuntimeTest extends WP_UnitTestCase
         Functions\when('ini_get')->justReturn('');
         Functions\when('home_url')->justReturn('http://example.org');
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('applied', $result['status'], $result['error'] ?? '');
@@ -108,7 +108,7 @@ class PatchRuntimeTest extends WP_UnitTestCase
             'patch_id' => 'integration-test-CVE-2024-0002',
             'cve_id'   => 'CVE-2024-0002',
             'library'  => 'test/lib',
-            'plugin'   => 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php',
+            'plugin'   => 'codemedic-supplyscope/codemedic-supplyscope.php',
             'files'    => [
                 [
                     'path'          => 'vendor/test/lib/DiffExample.php',
@@ -140,7 +140,7 @@ class PatchRuntimeTest extends WP_UnitTestCase
         Functions\when('ini_get')->justReturn('');
         Functions\when('home_url')->justReturn('http://example.org');
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('applied', $result['status'], $result['error'] ?? '');

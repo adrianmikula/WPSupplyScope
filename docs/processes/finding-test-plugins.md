@@ -1,7 +1,7 @@
 # Finding Test Plugins for Each Scan Type
 
 This document provides strategies for locating WordPress plugins that reliably exercise
-every scan channel in WP Insecure Dependency Scanner: CVE/OSV, source code, AST,
+every scan channel in CodeMedic SupplyScope: CVE/OSV, source code, AST,
 JS libraries, and patch velocity.
 
 Last refreshed: 2026-07-04
@@ -158,7 +158,7 @@ and matches known vulnerable libraries.
 **How to identify specific plugins right now (July 2026):**
 
 1. **Use the built-in test fixture** (fastest):
-   - `tests/_fixtures/plugins/js-enqueue-test/` — contains jQuery, lodash, React, Vue, and relative-path fixtures. Run `WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php`.
+   - `tests/_fixtures/plugins/js-enqueue-test/` — contains jQuery, lodash, React, Vue, and relative-path fixtures. Run `CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php`.
 
 2. **Find real plugins that enqueue vulnerable jQuery or other libs:**
    ```bash
@@ -180,7 +180,7 @@ and matches known vulnerable libraries.
    - **Jetpack** bundles React, jQuery, and other libraries.
 
 **Verification:** Check `js_scan_detail` shows libraries with versions, or run
-`WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php`.
+`CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php`.
 
 ---
 
@@ -232,7 +232,7 @@ Requires OSV entries with both `published` and `fixed` fields for the package ve
 Run the env-gated integration test to confirm the parser handles real OSV responses:
 
 ```bash
-WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php
+CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php
 ```
 
 This queries `guzzlehttp/guzzle@6.5.5` against `api.osv.dev` and asserts that
@@ -379,7 +379,7 @@ unzip -p /tmp/plugin.zip "plugin-slug/composer.json" | jq '.require'
 
 After adding a test plugin or updating dependencies, run these exact checks:
 
-- [ ] `wpids_do_discovery()` returns non-empty `--- PACKAGES ---`
+- [ ] `cmss_do_discovery()` returns non-empty `--- PACKAGES ---`
 - [ ] `--- OSV.dev RAW RESPONSE ---` shows non-empty `results[]`
 - [ ] `--- CLASSIFICATION ---` shows at least one line with `pub=DATE` and `fix=VERSION`
 - [ ] `--- PATCH VELOCITY ---` shows `Eligible > 0`, `Plugins > 0`, `CVE Analyzed > 0`
@@ -389,15 +389,15 @@ After adding a test plugin or updating dependencies, run these exact checks:
 **Automated check (July 2026):**
 ```bash
 # Run each test once. Do not use --watch, inotify, or tight cron loops.
-WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php
-WPIDS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php
+CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/JsScannerTest.php
+CMSS_RUN_INTEGRATION_TESTS=1 vendor/bin/phpunit tests/CveClientIntegrationTest.php
 ```
 
 **Interactive debug dashboard visit:**
 ```bash
 # Run the scan once and inspect the resulting log file directly.
 # Do NOT poll WordPress admin pages with headless browsers or curl loops.
-WPIDS_DEBUG=1 wp admin scan > /tmp/scan-debug.txt 2>&1
+CMSS_DEBUG=1 wp admin scan > /tmp/scan-debug.txt 2>&1
 grep -E "PACKAGES|OSV.dev RAW|CLASSIFICATION|PATCH VELOCITY" /tmp/scan-debug.txt
 ```
 

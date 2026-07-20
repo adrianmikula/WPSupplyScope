@@ -40,8 +40,8 @@ Update `shared/signature-verification.php` with the new public key. **Store the 
 ```
 
 Outputs:
-- `build/wp-insecure-dependency-scanner.zip` — free version
-- `build/wp-insecure-dependency-scanner-premium.zip` — premium version
+- `build/codemedic-supplyscope.zip` — free version
+- `build/codemedic-supplyscope-premium.zip` — premium version
 
 ### 5. Deploy
 
@@ -54,4 +54,4 @@ If a release causes issues:
 1. Revert the commit
 2. Rebuild and re-deploy
 3. The plugin's auto-rollback mechanism will restore pre-patch files on affected sites
-4. For API key compromise: rotate the signing key pair and update `WPIDS_SIGNATURE_PUBLIC_KEY` in a new plugin release
+4. For API key compromise: rotate the signing key pair and update `CMSS_SIGNATURE_PUBLIC_KEY` in a new plugin release

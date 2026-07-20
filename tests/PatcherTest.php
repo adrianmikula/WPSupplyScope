@@ -81,7 +81,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('test-CVE-2024-0001', $result['patch_id']);
@@ -109,11 +109,11 @@ class PatcherTest extends PHPUnit\Framework\TestCase
 
         $rollbackStore = [];
         Functions\when('get_option')->alias(function ($key, $default = false) use (&$rollbackStore) {
-            if ($key === 'wpids_rollback_store') return $rollbackStore;
+            if ($key === 'cmss_rollback_store') return $rollbackStore;
             return $this->option_store[$key] ?? $default;
         });
         Functions\when('update_option')->alias(function ($key, $value) use (&$rollbackStore) {
-            if ($key === 'wpids_rollback_store') { $rollbackStore = $value; return true; }
+            if ($key === 'cmss_rollback_store') { $rollbackStore = $value; return true; }
             $this->option_store[$key] = $value;
             return true;
         });
@@ -144,7 +144,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('rolled_back', $result['status']);
@@ -189,7 +189,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -216,7 +216,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('is_wp_error')->justReturn(false);
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('failed', $result['status']);
@@ -243,7 +243,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         Functions\when('file_get_contents')->justReturn('x');
         Functions\when('file_put_contents')->justReturn(strlen('x'));
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEmpty($result['patch_id']);
@@ -252,7 +252,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_run_logs_api_error()
     {
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             [
                 'file' => 'sample-plugin/sample-plugin.php',
                 'dir'  => __DIR__ . '/_fixtures/plugins/sample-plugin/',
@@ -265,10 +265,10 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $patcher->run();
 
-        $log = $this->option_store['wpids_patch_log'];
+        $log = $this->option_store['cmss_patch_log'];
         $this->assertIsArray($log);
         $this->assertCount(1, $log);
         $this->assertEquals('error', $log[0]['status']);
@@ -277,7 +277,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_run_processes_patches_successfully()
     {
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             [
                 'file' => 'sample-plugin/sample-plugin.php',
                 'dir'  => __DIR__ . '/_fixtures/plugins/sample-plugin/',
@@ -328,7 +328,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         ]);
         Functions\when('wp_remote_retrieve_body')->justReturn($expected_body);
         Functions\when('wp_json_encode')->justReturn($expected_body);
-        Functions\when('wpids_verify_response')->justReturn(true);
+        Functions\when('cmss_verify_response')->justReturn(true);
         Functions\when('wp_remote_get')->justReturn([
             'response' => ['code' => 200],
         ]);
@@ -340,16 +340,16 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('file_put_contents')->justReturn(strlen('post-patch content'));
 
-        $patcher = new WPIDS_Patcher( false, null, 'https://custom-api.example.com' );
+        $patcher = new CMSS_Patcher( false, null, 'https://custom-api.example.com' );
         $patcher->run();
 
-        $log = $this->option_store['wpids_patch_log'];
+        $log = $this->option_store['cmss_patch_log'];
         $this->assertCount(1, $log);
         $this->assertEquals('run-test-CVE-2024-9999', $log[0]['patch_id']);
         $this->assertEquals('applied', $log[0]['status']);
 
         $this->assertEquals('post-patch content', file_get_contents( $target_path ));
-        $this->assertArrayHasKey('wpids_last_run', $this->option_store);
+        $this->assertArrayHasKey('cmss_last_run', $this->option_store);
 
         unlink( $target_path );
         @rmdir( $dir );
@@ -401,7 +401,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertEquals('test-CVE-2024-0006', $result['patch_id']);
@@ -449,7 +449,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
             ],
         ];
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_single_patch($patch);
 
         $this->assertStringContainsString('Patch apply failed', $result['error']);
@@ -475,7 +475,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
                 ],
             ],
         ];
-        update_option('wpids_available_patches', $available);
+        update_option('cmss_available_patches', $available);
 
         Functions\when('wp_remote_get')->justReturn([
             'response' => ['code' => 200],
@@ -486,7 +486,7 @@ class PatcherTest extends PHPUnit\Framework\TestCase
         Functions\when('file_get_contents')->justReturn('x');
         Functions\when('file_put_contents')->justReturn(strlen('x'));
 
-        $patcher = new WPIDS_Patcher();
+        $patcher = new CMSS_Patcher();
         $result = $patcher->apply_stored_patch('test-CVE-2024-0008', true);
 
         $this->assertTrue($result['is_trial']);

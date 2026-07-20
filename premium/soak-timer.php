@@ -1,10 +1,10 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Soak_Timer {
+class CMSS_Soak_Timer {
 
     public function should_apply( $patch ) {
-        $soak_hours = (int) get_option( 'wpids_soak_hours', 48 );
+        $soak_hours = (int) get_option( 'cmss_soak_hours', 48 );
         $patch_age  = $this->get_patch_age( $patch['patch_id'] );
 
         if ( $patch_age < $soak_hours ) {
@@ -21,12 +21,12 @@ class WPIDS_Soak_Timer {
             return $cache[ $patch_id ];
         }
 
-        if ( ! defined( 'WPIDS_PREMIUM_API_URL' ) ) {
+        if ( ! defined( 'CMSS_PREMIUM_API_URL' ) ) {
             $cache[ $patch_id ] = PHP_INT_MAX;
             return $cache[ $patch_id ];
         }
 
-        $api_url = WPIDS_PREMIUM_API_URL . '/patch-age/' . $patch_id;
+        $api_url = CMSS_PREMIUM_API_URL . '/patch-age/' . $patch_id;
         $response = wp_remote_get( $api_url, array( 'timeout' => 10 ) );
 
         if ( is_wp_error( $response ) ) {

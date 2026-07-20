@@ -678,7 +678,7 @@ h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 700; }
         <div class="col-label">Technical</div>
         <h4>Health Check Hits Site Front Page With Predictable Timing</h4>
         <p>The health check calls <code>home_url()</code> without HTTP caching headers or User-Agent disguise. An observer monitoring plugin traffic patterns can detect when health checks are running and correlate with patch application events. The hourly cron schedule is predictable.</p>
-        <div class="evidence">health-check.php:18 — $url = home_url();<br>health-check.php:20 — wp_remote_get( $url, array( 'timeout' => 15 ) );<br>User-Agent: 'WPInsecureDependencyScanner/1.0.0' — identifiable</div>
+        <div class="evidence">health-check.php:18 — $url = home_url();<br>health-check.php:20 — wp_remote_get( $url, array( 'timeout' => 15 ) );<br>User-Agent: 'WPSupplyScope/1.0.0' — identifiable</div>
         <h4>Exploitation</h4>
         <ul>
           <li>Monitoring traffic patterns reveals which sites use the plugin → target list for attacker</li>

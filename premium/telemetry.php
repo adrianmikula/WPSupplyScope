@@ -1,15 +1,15 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Telemetry {
+class CMSS_Telemetry {
 
     private $api_url;
 
     public function __construct() {
-        $this->api_url = defined( 'WPIDS_PREMIUM_API_URL' ) ? WPIDS_PREMIUM_API_URL : null;
+        $this->api_url = defined( 'CMSS_PREMIUM_API_URL' ) ? CMSS_PREMIUM_API_URL : null;
 
         if ( $this->api_url !== null ) {
-            add_action( 'wpids_patch_applied', array( $this, 'report_outcome' ), 10, 3 );
+            add_action( 'cmss_patch_applied', array( $this, 'report_outcome' ), 10, 3 );
         }
     }
 
@@ -18,19 +18,19 @@ class WPIDS_Telemetry {
             return;
         }
 
-        if ( ! get_option( 'wpids_telemetry_enabled', 1 ) ) {
+        if ( ! get_option( 'cmss_telemetry_enabled', 1 ) ) {
             return;
         }
 
         $body = array(
             'patch_outcome'      => $result['status'],
             'patch_id'           => $patch_id,
-            'site_env_hash'      => wpids_hash( home_url() ),
+            'site_env_hash'      => cmss_hash( home_url() ),
             'rollback_triggered' => in_array( $result['status'], array( 'rolled_back', 'manually_rolled_back' ), true ),
             'http_check_ms'      => 0,
             'wp_version'         => get_bloginfo( 'version' ),
             'php_version'        => PHP_VERSION,
-            'is_draft'           => apply_filters( 'wpids_telemetry_is_draft', false ),
+            'is_draft'           => apply_filters( 'cmss_telemetry_is_draft', false ),
         );
 
         wp_remote_post( $this->api_url, array(

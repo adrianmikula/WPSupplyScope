@@ -82,7 +82,7 @@ if (!$libraryVersion) {
     exit(1);
 }
 
-$tmpDir = sys_get_temp_dir() . '/wpids_draft_' . preg_replace('/[^a-z0-9_-]/i', '_', $cveId) . '_' . uniqid();
+$tmpDir = sys_get_temp_dir() . '/cmss_draft_' . preg_replace('/[^a-z0-9_-]/i', '_', $cveId) . '_' . uniqid();
 
 try {
     $extractDir = fetch_packagist_dist_tarball($vendor, $package, $libraryVersion, $tmpDir);

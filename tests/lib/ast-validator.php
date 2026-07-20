@@ -33,7 +33,7 @@ class AstValidationResult
     }
 }
 
-function wpids_parse_php(string $code, string $filePath): ?Node\Stmt\Class_
+function cmss_parse_php(string $code, string $filePath): ?Node\Stmt\Class_
 {
     try {
         $parser = (new ParserFactory)->createForHostVersion();
@@ -53,7 +53,7 @@ function wpids_parse_php(string $code, string $filePath): ?Node\Stmt\Class_
     }
 }
 
-function wpids_count_nodes(Node $node, string $class): int
+function cmss_count_nodes(Node $node, string $class): int
 {
     $count = 0;
     $nodeFinder = new \PhpParser\NodeFinder();
@@ -62,7 +62,7 @@ function wpids_count_nodes(Node $node, string $class): int
     return count($found);
 }
 
-function wpids_validate_patch_ast(string $originalContent, string $patchedContent, string $filePath): AstValidationResult
+function cmss_validate_patch_ast(string $originalContent, string $patchedContent, string $filePath): AstValidationResult
 {
     $parser = (new ParserFactory)->createForHostVersion();
 
@@ -138,7 +138,7 @@ function wpids_validate_patch_ast(string $originalContent, string $patchedConten
     ]);
 }
 
-function wpids_get_function_node_names(Node\Stmt\Class_ $classNode): array
+function cmss_get_function_node_names(Node\Stmt\Class_ $classNode): array
 {
     $names = [];
     foreach ($classNode->stmts as $stmt) {
@@ -154,7 +154,7 @@ function wpids_get_function_node_names(Node\Stmt\Class_ $classNode): array
     return $names;
 }
 
-function wpids_find_function_by_name(Node\Stmt\Class_ $classNode, string $methodName): ?Node\Stmt\ClassMethod
+function cmss_find_function_by_name(Node\Stmt\Class_ $classNode, string $methodName): ?Node\Stmt\ClassMethod
 {
     foreach ($classNode->stmts as $stmt) {
         if ($stmt instanceof Node\Stmt\ClassMethod && $stmt->name->toString() === $methodName) {

@@ -15,16 +15,16 @@ The WordPress plugin already has a complete patch-consumption pipeline:
 
 | Component | File | Purpose |
 |---|---|---|
-| `WPIDS_CVE_Client` | `free/includes/cve-client.php` | POSTs package manifest to cloud API, receives patches, verifies Ed25519 signature |
-| `WPIDS_Patcher` | `free/includes/patcher.php` | Applies received patches to files, runs health checks, triggers rollback on failure |
-| `WPIDS_Rollback` | `free/includes/rollback.php` | Stores pre-patch file content in `wp_options`, restores on demand |
-| `WPIDS_Health_Check` | `free/includes/health-check.php` | HTTP 2xx/3xx assertion + PHP error log inspection post-patch |
-| `WPIDS_ZipBackup` | `free/includes/zip-backup.php` | Full `wp-content/plugins/` ZIP before any patching |
+| `CMSS_CVE_Client` | `free/includes/cve-client.php` | POSTs package manifest to cloud API, receives patches, verifies Ed25519 signature |
+| `CMSS_Patcher` | `free/includes/patcher.php` | Applies received patches to files, runs health checks, triggers rollback on failure |
+| `CMSS_Rollback` | `free/includes/rollback.php` | Stores pre-patch file content in `wp_options`, restores on demand |
+| `CMSS_Health_Check` | `free/includes/health-check.php` | HTTP 2xx/3xx assertion + PHP error log inspection post-patch |
+| `CMSS_ZipBackup` | `free/includes/zip-backup.php` | Full `wp-content/plugins/` ZIP before any patching |
 
 **API contract** (what the plugin expects from the cloud):
 
 ```
-POST {WPIDS_CVE_API_URL}
+POST {CMSS_CVE_API_URL}
 Content-Type: application/json
 
 {
@@ -451,7 +451,7 @@ CVE published (NVD, OSV.dev, GitHub Advisory, WPScan, Packagist)
 ┌─────────────────────────────────────────────┐
 │  4. Distribution                            │
 │     Edge Function: `get-patches`            │
-│     - Called by plugin's WPIDS_CVE_Client   │
+│     - Called by plugin's CMSS_CVE_Client   │
 │     - Matches submitted packages against    │
 │       published patches                     │
 │     - Signs response with Ed25519           │
@@ -1019,10 +1019,10 @@ The current codebase has both free and premium auto-patching via cron. The user 
 wp_cron (hourly)
     │
     ▼
-WPIDS_Manifest::get_packages()
+CMSS_Manifest::get_packages()
     │
     ▼
-WPIDS_CVE_Client::fetch_patches()
+CMSS_CVE_Client::fetch_patches()
     │
     ▼
 Store available patches in option (NOT apply them)
@@ -1034,7 +1034,7 @@ User visits admin page → sees table of available patches
 User clicks "Apply" on one patch
     │
     ▼
-WPIDS_Patcher::apply_single_patch() for that patch only
+CMSS_Patcher::apply_single_patch() for that patch only
     │
     ▼
 Health check + optional rollback
@@ -1047,7 +1047,7 @@ Changes needed to existing free code:
 
 | File | Change |
 |---|---|
-| `free/wp-insecure-dependency-scanner.php` | Remove `wpids_activation` cron schedule, remove `wpids_do_patch_check` action; add AJAX handler for manual Apply |
+| `free/codemedic-supplyscope.php` | Remove `cmss_activation` cron schedule, remove `cmss_do_patch_check` action; add AJAX handler for manual Apply |
 | `free/includes/patcher.php` | Add `apply_patch_by_id(patch_id)` method that fetches a single patch from the API and applies it; keep `apply_single_patch` as-is |
 | `free/admin/ui.php` | Add "Available patches" table with individual "Apply" buttons alongside the existing log/rollback table |
 | `free/admin/js/admin.js` | Add confirmation dialog for Apply (similar to existing rollback confirmation) |
@@ -1056,9 +1056,9 @@ The cron should still run to **discover** new vulnerabilities — it just should
 
 ```php
 // New free cron handler — discover only, no auto-apply
-function wpids_do_discovery() {
-    $manifest = new WPIDS_Manifest();
-    $cve_client = new WPIDS_CVE_Client();
+function cmss_do_discovery() {
+    $manifest = new CMSS_Manifest();
+    $cve_client = new CMSS_CVE_Client();
 
     $packages = $manifest->get_packages();
     if ( empty( $packages ) ) {
@@ -1071,9 +1071,9 @@ function wpids_do_discovery() {
     }
 
     // Store available patches for the admin UI to display
-    update_option( 'wpids_available_patches', $patches );
+    update_option( 'cmss_available_patches', $patches );
 }
-add_action( 'wpids_hourly_discovery', 'wpids_do_discovery' );
+add_action( 'cmss_hourly_discovery', 'cmss_do_discovery' );
 ```
 
 ### New Premium Auto-Apply Rules
@@ -1082,17 +1082,17 @@ The premium `loader.php` already gates patches through stability, soak, canary, 
 
 | Gate | What it checks | Config option | Default |
 |---|---|---|---|
-| Stability | `failure_rate < threshold` | `wpids_stability_threshold` | 2% |
-| Severity (NEW) | `severity >= min_severity` | `wpids_severity_threshold` | `high` |
-| Soak | `hours_since_publish >= soak_hours` | `wpids_soak_hours` | 48 |
-| Canary | `site_hash % 100 < canary_percent` | `wpids_canary_percent` | 10 |
-| Schedule | `current_time within window` | `wpids_patch_window_start/end` | 08:00-18:00 |
+| Stability | `failure_rate < threshold` | `cmss_stability_threshold` | 2% |
+| Severity (NEW) | `severity >= min_severity` | `cmss_severity_threshold` | `high` |
+| Soak | `hours_since_publish >= soak_hours` | `cmss_soak_hours` | 48 |
+| Canary | `site_hash % 100 < canary_percent` | `cmss_canary_percent` | 10 |
+| Schedule | `current_time within window` | `cmss_patch_window_start/end` | 08:00-18:00 |
 
 #### Severity Gate Implementation
 
 ```php
 // premium/severity-gate.php
-class WPIDS_Severity_Gate {
+class CMSS_Severity_Gate {
 
     private $severity_order = array(
         'critical' => 4,
@@ -1102,7 +1102,7 @@ class WPIDS_Severity_Gate {
     );
 
     public function should_apply( $patch ) {
-        $min_severity = get_option( 'wpids_severity_threshold', 'high' );
+        $min_severity = get_option( 'cmss_severity_threshold', 'high' );
         $patch_severity = isset( $patch['severity'] ) ? $patch['severity'] : 'low';
 
         $min_level = isset( $this->severity_order[ $min_severity ] )
@@ -1137,14 +1137,14 @@ A Settings subpage (or the main admin page extended in premium) with:
 
 | Setting | Control | Maps to |
 |---|---|---|
-| Auto-apply enabled | Toggle | `wpids_auto_apply_enabled` |
-| Min severity | Select (Low/Medium/High/Critical) | `wpids_severity_threshold` |
-| Max failure rate | Number input (%) | `wpids_stability_threshold` |
-| Soak hours | Number input | `wpids_soak_hours` |
-| Canary % | Range slider (0-100) | `wpids_canary_percent` |
-| Patch window start | Time picker | `wpids_patch_window_start` |
-| Patch window end | Time picker | `wpids_patch_window_end` |
-| Telemetry | Toggle | `wpids_telemetry_enabled` |
+| Auto-apply enabled | Toggle | `cmss_auto_apply_enabled` |
+| Min severity | Select (Low/Medium/High/Critical) | `cmss_severity_threshold` |
+| Max failure rate | Number input (%) | `cmss_stability_threshold` |
+| Soak hours | Number input | `cmss_soak_hours` |
+| Canary % | Range slider (0-100) | `cmss_canary_percent` |
+| Patch window start | Time picker | `cmss_patch_window_start` |
+| Patch window end | Time picker | `cmss_patch_window_end` |
+| Telemetry | Toggle | `cmss_telemetry_enabled` |
 
 #### Updated Premium Dependency Graph
 

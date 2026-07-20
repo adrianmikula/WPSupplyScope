@@ -19,46 +19,46 @@ class FileHashTest extends PHPUnit\Framework\TestCase
 
     public function test_content_sha256_returns_expected_hash()
     {
-        $result = wpids_content_sha256('hello');
+        $result = cmss_content_sha256('hello');
         $this->assertSame(hash('sha256', 'hello'), $result);
     }
 
     public function test_content_sha256_is_deterministic()
     {
         $this->assertSame(
-            wpids_content_sha256('same content'),
-            wpids_content_sha256('same content')
+            cmss_content_sha256('same content'),
+            cmss_content_sha256('same content')
         );
     }
 
     public function test_content_sha256_differs_for_different_inputs()
     {
         $this->assertNotEquals(
-            wpids_content_sha256('content a'),
-            wpids_content_sha256('content b')
+            cmss_content_sha256('content a'),
+            cmss_content_sha256('content b')
         );
     }
 
     public function test_content_sha256_handles_empty_string()
     {
-        $result = wpids_content_sha256('');
+        $result = cmss_content_sha256('');
         $this->assertSame(hash('sha256', ''), $result);
     }
 
     public function test_file_sha256_returns_false_for_nonexistent_path()
     {
-        $this->assertFalse(wpids_file_sha256('/nonexistent/path/file.txt'));
+        $this->assertFalse(cmss_file_sha256('/nonexistent/path/file.txt'));
     }
 
     public function test_file_sha256_returns_hash_for_existing_file()
     {
         $path = WP_PLUGIN_DIR . '/test-plugin/f.txt';
         $expected = hash_file('sha256', $path);
-        $this->assertSame($expected, wpids_file_sha256($path));
+        $this->assertSame($expected, cmss_file_sha256($path));
     }
 
     public function test_file_sha256_returns_false_for_directory()
     {
-        $this->assertFalse(wpids_file_sha256(WP_PLUGIN_DIR));
+        $this->assertFalse(cmss_file_sha256(WP_PLUGIN_DIR));
     }
 }

@@ -9,7 +9,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         parent::setUp();
         Monkey\setUp();
-        require_once WPIDS_SHARED_DIR . 'wp-compat.php';
+        require_once CMSS_SHARED_DIR . 'wp-compat.php';
     }
 
     protected function tearDown(): void
@@ -46,7 +46,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -76,7 +76,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -102,7 +102,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -115,7 +115,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -130,9 +130,9 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $tmpdir = sys_get_temp_dir() . '/wpids-empty-' . uniqid();
+        $tmpdir = sys_get_temp_dir() . '/cmss-empty-' . uniqid();
         @mkdir($tmpdir);
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $findings = $scanner->scan_plugin($tmpdir, 'empty');
         @rmdir($tmpdir);
 
@@ -177,7 +177,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $findings = $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
 
         $this->assertGreaterThanOrEqual(1, count($findings));
@@ -217,7 +217,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $findings = $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
 
         $this->assertIsArray($findings);
@@ -228,7 +228,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -249,14 +249,14 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
 
     public function test_add_library_sanitizes_name()
     {
-        $reflection = new ReflectionClass('WPIDS_JS_Scanner');
+        $reflection = new ReflectionClass('CMSS_JS_Scanner');
         $method = $reflection->getMethod('add_library');
         $method->setAccessible(true);
 
         $prop = $reflection->getProperty('current_plugin');
         $prop->setAccessible(true);
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $prop->setValue($scanner, 'test-plugin');
 
         $method->invokeArgs($scanner, ['test<>lib', '1.0.0', 'bundled', 'test.js', 'version_header']);
@@ -279,7 +279,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($this->getFixtureDir(), 'js-test-plugin');
         $libraries = $scanner->get_libraries();
 
@@ -300,7 +300,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $findings = $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -321,7 +321,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -342,7 +342,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -363,7 +363,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -384,7 +384,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -405,7 +405,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
         $this->mockDefaultWpFunctions();
 
         $fixture_dir = __DIR__ . '/_fixtures/plugins/js-enqueue-test';
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($fixture_dir, 'js-enqueue-test');
         $libraries = $scanner->get_libraries();
 
@@ -425,7 +425,7 @@ class JsScannerTest extends PHPUnit\Framework\TestCase
     {
         $this->mockDefaultWpFunctions();
 
-        $tmpPluginDir = sys_get_temp_dir() . '/wpids-false-version-' . uniqid();
+        $tmpPluginDir = sys_get_temp_dir() . '/cmss-false-version-' . uniqid();
         @mkdir($tmpPluginDir);
         @mkdir($tmpPluginDir . '/assets');
 
@@ -441,7 +441,7 @@ PHP;
         // Create a JS file without version header
         file_put_contents($tmpPluginDir . '/assets/test.js', 'console.log("test");');
 
-        $scanner = new WPIDS_JS_Scanner();
+        $scanner = new CMSS_JS_Scanner();
         $scanner->scan_plugin($tmpPluginDir, 'test-plugin');
         $libraries = $scanner->get_libraries();
 

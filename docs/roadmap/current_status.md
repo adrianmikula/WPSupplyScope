@@ -24,7 +24,7 @@ stability-gate, soak-timer, canary, schedule, and telemetry. See
 
 **Status: Not Started**
 
-Adds AST-level taint analysis to replace the current grep-based `WPIDS_Source_Scanner`.
+Adds AST-level taint analysis to replace the current grep-based `CMSS_Source_Scanner`.
 Detects XSS, SQLi, CSRF, privilege escalation, auth bypass, IDOR, and RCE by tracing
 untrusted user input (`$_GET`, `$_POST`) through plugin source code to dangerous sinks
 (`echo`, `$wpdb->query()`, `eval`) without sanitization.
@@ -43,7 +43,7 @@ See `00_phase_0b_ast_scanning.md` for full details.
 
 Using Supabase (PostgreSQL + Edge Functions + RLS) as the initial cloud backend and API. No separate API server needed at this stage. The plugin client (consumption side) is complete and ready to connect to Supabase.
 
-- **Plugin client: Complete.** `WPIDS_CVE_Client`, `WPIDS_Patcher`, `WPIDS_Rollback`, `WPIDS_Health_Check`, and `WPIDS_ZipBackup` are implemented. API contract defined.
+- **Plugin client: Complete.** `CMSS_CVE_Client`, `CMSS_Patcher`, `CMSS_Rollback`, `CMSS_Health_Check`, and `CMSS_ZipBackup` are implemented. API contract defined.
 - **Supabase project setup: In progress.** Schema migration to bring live table in line with roadmap design is needed.
 - **`get-patches` Edge Function: Not started.** Maps plugin requests to Supabase DB queries, signs response with Ed25519.
 - **Ed25519 key management: Not started.** Generate keypair, store in Edge Function secrets, update `signature-verification.php`.
@@ -180,14 +180,14 @@ Requires headless browser fleet, Go/Rust orchestration for browser-parallel pars
 
 No implementation has started. The current per-install velocity calculator is mathematically sound but data-starved: no existing public API supplies both `cve_published` and `fixed_version` for WordPress plugins without requiring an API key or rate-limited token.
 
-This phase proposes building and publishing the **WPIDS Patch Velocity API** (`api.wpids.org`) — a no-auth, rate-limited public API that answers the WordPress-domain question: **"How quickly does the author of this plugin respond to published vulnerabilities?"**
+This phase proposes building and publishing the **CMSS Patch Velocity API** (`api.cmss.org`) — a no-auth, rate-limited public API that answers the WordPress-domain question: **"How quickly does the author of this plugin respond to published vulnerabilities?"**
 
 **Scope:**
 - Nightly ingestion of plugin CVEs from WPScan / WPVulnerability / NVD
 - WordPress.org `downloads.wordpress.org` Last-Modified headers as patch-release timestamps
 - Postgres `patch_velocity` table with per-CVE history
 - Cloudflare Worker or Supabase Edge Function serving `GET /v1/velocity/{slug}`
-- WPIDS plugin client calls API first, falls back to existing live-calculation path
+- CMSS plugin client calls API first, falls back to existing live-calculation path
 
 **Marketing positioning** (references `docs/marketing/zero_day_collapse_and_predictive_simulation.md` and `docs/marketing/three_layer_detection_stack.md`):
 > "We don't just detect vulnerabilities — we measure how fast the WordPress ecosystem fixes them."

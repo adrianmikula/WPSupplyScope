@@ -36,7 +36,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
 
     public function test_http_check_passes_on_200()
     {
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertTrue($result['http']);
@@ -49,7 +49,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         ]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(500);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertFalse($result['http']);
@@ -62,7 +62,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertFalse($result['http']);
@@ -75,7 +75,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         ]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(302);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertTrue($result['http']);
@@ -83,7 +83,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
 
     public function test_php_log_check_passes_when_no_log_file_configured()
     {
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertTrue($result['php_log']);
@@ -97,7 +97,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         ]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(500);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertFalse($result['passed']);
@@ -106,7 +106,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
     public function test_probes_are_skipped_when_no_probes_configured()
     {
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_health_probes') return [];
+            if ($key === 'cmss_health_probes') return [];
             return $default;
         });
         Functions\when('wp_remote_get')->justReturn([
@@ -114,7 +114,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         ]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertTrue($result['probes']);
@@ -123,7 +123,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
     public function test_probes_fail_when_expected_content_missing()
     {
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_health_probes') {
+            if ($key === 'cmss_health_probes') {
                 return [
                     ['url' => 'https://example.com/cart/', 'expect_contains' => 'woocomcart'],
                 ];
@@ -136,7 +136,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn('missing expected content');
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertFalse($result['probes']);
@@ -146,7 +146,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
     public function test_probes_skip_empty_urls()
     {
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_health_probes') {
+            if ($key === 'cmss_health_probes') {
                 return [
                     ['url' => '', 'expect_contains' => 'foo'],
                 ];
@@ -154,7 +154,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
             return $default;
         });
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertTrue($result['probes']);
@@ -167,11 +167,11 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
             ['url' => 'https://example.com/cart/', 'expect_contains' => 'cart'],
         ];
         Functions\when('get_option')->alias(function ($key, $default = false) use ($probes) {
-            if ($key === 'wpids_health_probes') return $probes;
+            if ($key === 'cmss_health_probes') return $probes;
             return $default;
         });
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->get_probes();
 
         $this->assertCount(1, $result);
@@ -181,7 +181,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
     public function test_refresh_probes_sets_empty_when_no_pages()
     {
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_health_probes') return [];
+            if ($key === 'cmss_health_probes') return [];
             return $default;
         });
         Functions\when('update_option')->justReturn(true);
@@ -190,7 +190,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
             public function have_posts() { return false; }
         });
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $probes = $check->refresh_probes();
 
         $this->assertIsArray($probes);
@@ -200,7 +200,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
     public function test_overall_passed_is_false_when_probes_fail()
     {
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_health_probes') {
+            if ($key === 'cmss_health_probes') {
                 return [
                     ['url' => 'https://example.com/cart/', 'expect_contains' => 'not_found'],
                 ];
@@ -213,7 +213,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn('nope');
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run();
 
         $this->assertFalse($result['probes']);
@@ -229,7 +229,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn('contains expected marker');
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run(['probe' => [
             'path' => '/checkout/',
             'expect_response_contains' => 'expected marker',
@@ -246,7 +246,7 @@ class HealthCheckTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        $check = new WPIDS_Health_Check();
+        $check = new CMSS_Health_Check();
         $result = $check->run(['probe' => [
             'path' => '/checkout/',
         ]]);

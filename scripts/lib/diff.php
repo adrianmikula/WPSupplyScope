@@ -1,6 +1,6 @@
 <?php
 
-function wpids_generate_unified_diff(array $originalLines, array $patchedLines, string $sourcePath): string
+function cmss_generate_unified_diff(array $originalLines, array $patchedLines, string $sourcePath): string
 {
     $diffLines = [];
     $diffLines[] = '--- ' . $sourcePath . ' (vulnerable)';
@@ -95,9 +95,9 @@ function wpids_generate_unified_diff(array $originalLines, array $patchedLines, 
     return implode("\n", $diffLines);
 }
 
-function wpids_apply_unified_diff(string $originalContent, string $diffString, string $targetPath): string
+function cmss_apply_unified_diff(string $originalContent, string $diffString, string $targetPath): string
 {
-    $tmpDir = sys_get_temp_dir() . '/wpids_diff_' . uniqid();
+    $tmpDir = sys_get_temp_dir() . '/cmss_diff_' . uniqid();
     if (!mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
         throw new RuntimeException('Failed to create temp dir: ' . $tmpDir);
     }
@@ -117,7 +117,7 @@ function wpids_apply_unified_diff(string $originalContent, string $diffString, s
     exec($cmd, $outputLines, $exitCode);
 
     $stderrOutput = file_get_contents($outputFile);
-    wpids_cleanup_dir($tmpDir);
+    cmss_cleanup_dir($tmpDir);
 
     if ($exitCode !== 0) {
         throw new RuntimeException(
@@ -138,7 +138,7 @@ function wpids_apply_unified_diff(string $originalContent, string $diffString, s
     return $patchedContent;
 }
 
-function wpids_cleanup_dir(string $dir): void
+function cmss_cleanup_dir(string $dir): void
 {
     if (!is_dir($dir)) {
         return;
@@ -153,7 +153,7 @@ function wpids_cleanup_dir(string $dir): void
         }
         $path = $dir . '/' . $item;
         if (is_dir($path)) {
-            wpids_cleanup_dir($path);
+            cmss_cleanup_dir($path);
         } else {
             @unlink($path);
         }
@@ -161,7 +161,7 @@ function wpids_cleanup_dir(string $dir): void
     @rmdir($dir);
 }
 
-function wpids_diff_line_ratio(string $diffString, int $sourceLineCount): float
+function cmss_diff_line_ratio(string $diffString, int $sourceLineCount): float
 {
     $added   = 0;
     $removed = 0;
@@ -184,7 +184,7 @@ function wpids_diff_line_ratio(string $diffString, int $sourceLineCount): float
     return $changed / $sourceLineCount;
 }
 
-function wpids_lint_php_file(string $filePath): array
+function cmss_lint_php_file(string $filePath): array
 {
     $phpBinary = PHP_BINARY;
     $cmd       = escapeshellcmd($phpBinary) . ' -l ' . escapeshellarg($filePath) . ' 2>&1';
@@ -200,9 +200,9 @@ function wpids_lint_php_file(string $filePath): array
     ];
 }
 
-function wpids_diff_from_strings(string $original, string $patched, string $sourcePath): string
+function cmss_diff_from_strings(string $original, string $patched, string $sourcePath): string
 {
     $origLines = explode("\n", $original);
     $patchLines = explode("\n", $patched);
-    return wpids_generate_unified_diff($origLines, $patchLines, $sourcePath);
+    return cmss_generate_unified_diff($origLines, $patchLines, $sourcePath);
 }

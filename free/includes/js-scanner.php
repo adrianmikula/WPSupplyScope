@@ -2,11 +2,11 @@
 if ( ! defined( 'ABSPATH' ) ) exit;
 
 /**
- * WPIDS_JS_Scanner class.
+ * CMSS_JS_Scanner class.
  *
  * @since 1.0.0
  */
-class WPIDS_JS_Scanner {
+class CMSS_JS_Scanner {
 
     private $findings = array();
     private $libraries = array();
@@ -547,14 +547,14 @@ class WPIDS_JS_Scanner {
     }
 
     private function find_js_files( string $dir, int $max_depth = 5 ): array {
-        return wpids_find_files( $dir, $max_depth, array( 'js' ), true );
+        return cmss_find_files( $dir, $max_depth, array( 'js' ), true );
     }
 
     private function find_php_files( string $dir, int $max_depth = 3 ): array {
-        return wpids_find_files( $dir, $max_depth, array( 'php' ), true );
+        return cmss_find_files( $dir, $max_depth, array( 'php' ), true );
     }
 
     private function find_files_by_ext( string $dir, array $exts, int $max_depth ): array {
-        return wpids_find_files( $dir, $max_depth, $exts, true );
+        return cmss_find_files( $dir, $max_depth, $exts, true );
     }
 }

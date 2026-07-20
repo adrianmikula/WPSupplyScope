@@ -1,7 +1,7 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-define( 'WPIDS_SIGNATURE_PUBLIC_KEY', '9wcdRoZGbyaJMbjwhLNBObQt+I0+R2Xavla380rstEo=' );
+define( 'CMSS_SIGNATURE_PUBLIC_KEY', '9wcdRoZGbyaJMbjwhLNBObQt+I0+R2Xavla380rstEo=' );
 
 /**
  * Verify an Ed25519-detached signature against a message body.
@@ -12,8 +12,8 @@ define( 'WPIDS_SIGNATURE_PUBLIC_KEY', '9wcdRoZGbyaJMbjwhLNBObQt+I0+R2Xavla380rst
  *
  * Returns true on success, WP_Error on failure.
  */
-if ( ! function_exists( 'wpids_verify_response' ) ) {
-function wpids_verify_response( $body, $signature_b64 ) {
+if ( ! function_exists( 'cmss_verify_response' ) ) {
+function cmss_verify_response( $body, $signature_b64 ) {
     if ( ! function_exists( 'sodium_crypto_sign_verify_detached' ) ) {
         return new WP_Error(
             'sodium_missing',
@@ -21,7 +21,7 @@ function wpids_verify_response( $body, $signature_b64 ) {
         );
     }
 
-    $pub_key = base64_decode( WPIDS_SIGNATURE_PUBLIC_KEY );
+    $pub_key = base64_decode( CMSS_SIGNATURE_PUBLIC_KEY );
     if ( strlen( $pub_key ) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES ) {
         return new WP_Error(
             'bad_key',

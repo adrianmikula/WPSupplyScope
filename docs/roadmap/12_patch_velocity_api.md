@@ -41,7 +41,7 @@ A curated, no-auth Patch Velocity API is that structural knowledge — compiled 
 
 ## Proposed Solution
 
-Build and publish a standalone **WPIDS Patch Velocity API** (`api.wpids.org`) that:
+Build and publish a standalone **CMSS Patch Velocity API** (`api.cmss.org`) that:
 
 1. Harvests CVE disclosures for WordPress plugins from multiple sources
 2. Matches each CVE to the WordPress.org plugin slug and fixed version
@@ -49,9 +49,9 @@ Build and publish a standalone **WPIDS Patch Velocity API** (`api.wpids.org`) th
 4. Publishes a clean, rate-limited, no-auth REST endpoint:
 
 ```
-GET https://api.wpids.org/v1/velocity/{slug}
-GET https://api.wpids.org/v1/velocity/{slug}/history
-GET https://api.wpids.org/v1/leaderboard?metric=fastest|slowest
+GET https://api.cmss.org/v1/velocity/{slug}
+GET https://api.cmss.org/v1/velocity/{slug}/history
+GET https://api.cmss.org/v1/leaderboard?metric=fastest|slowest
 ```
 
 **Sample response:**
@@ -111,11 +111,11 @@ Cloudflare Workers or Supabase Edge Function:
 - Rate-limit: 100 req/min per IP (generous for plugin scan usage)
 - No auth required for read-only endpoints
 
-### WPIDS Plugin Integration
+### CMSS Plugin Integration
 
 ```php
-// In free/wp-insecure-dependency-scanner.php patch-velocity section:
-$api_url = "https://api.wpids.org/v1/velocity/{$slug}";
+// In free/codemedic-supplyscope.php patch-velocity section:
+$api_url = "https://api.cmss.org/v1/velocity/{$slug}";
 $response = wp_remote_get( $api_url, [ 'timeout' => 3 ] );
 
 if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response ) === 200 ) {
@@ -129,7 +129,7 @@ if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response )
 ## Why Build This
 
 1. **No existing source provides this exact dataset** in a clean, consumable form
-2. **WPIDS already scans every WordPress site** — anonymous aggregate telemetry can validate and enrich the dataset
+2. **CMSS already scans every WordPress site** — anonymous aggregate telemetry can validate and enrich the dataset
 3. **First-mover advantage**: "WordPress Patch Velocity" is not yet a defined category
 4. **No-auth, no-key for end users**: the plugin just works; the API service absorbs the ingestion complexity
 5. **Marketing positioning** (from `zero_day_collapse_and_predictive_simulation.md`):
@@ -145,9 +145,9 @@ if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response )
 2. **API layer** (1 week)
    - Cloudflare Worker or Supabase Edge Function
    - Cache + rate-limit headers
-   - Deploy to `api.wpids.org`
+   - Deploy to `api.cmss.org`
 
-3. **WPIDS client integration** (1 week)
+3. **CMSS client integration** (1 week)
    - Replace/ supplement current live-calculation path
    - Graceful fallback if API unreachable
 
@@ -164,7 +164,7 @@ if ( ! is_wp_error( $response ) && wp_remote_retrieve_response_code( $response )
 
 ## Marketing Angles
 
-> **"Powered by the WPIDS Patch Velocity API — the industry standard for WordPress maintainer responsiveness."**
+> **"Powered by the CMSS Patch Velocity API — the industry standard for WordPress maintainer responsiveness."**
 
 From `three_layer_detection_stack.md`:
 > Layer 1 moves from primary value to compliance checkbox. "We also check known CVEs because auditors expect it" — not "this is how we keep you safe."
@@ -175,11 +175,11 @@ Patch velocity is the Layer 1.5 that turns "compliance checkbox" into **competit
 
 - API returns velocity data for ≥ 80% of queried plugin slugs
 - 99th-percentile API latency < 200ms (Cloudflare edge)
-- WPIDS plugin scan shows colored badge for ≥ 50% of plugins (up from 0% today)
+- CMSS plugin scan shows colored badge for ≥ 50% of plugins (up from 0% today)
 - No API auth required by end users
 - No bundled API keys in the plugin distribution
 
-## Extension: WPIDS Browser Badge (wordpress.org overlay)
+## Extension: CMSS Browser Badge (wordpress.org overlay)
 
 A lightweight browser extension or userscript that calls the same Phase 12 API
 and overlays security scores directly on **wordpress.org plugin pages** as users
@@ -193,7 +193,7 @@ plugin name and in the sidebar:
 
 ```
 ┌─────────────────────────────┐
-│ WPIDS Security Score         │
+│ CMSS Security Score         │
 │ Patch Velocity: 🟡 2.3 days │
 │ CVE Coverage:   🟢 Known     │
 │ AST Risk:       🔴 3 findings│
@@ -214,7 +214,7 @@ with the scanner's AST taint-analysis findings (Phase 0b) and known CVE list.
   on your plugin page is a direct revenue signal. This is the same mechanic that
   made SSL Labs/SSLLabs a driver for HTTPS adoption.
 - **Zero friction for users:** No WordPress install required. The extension works
-  for anyone browsing wordpress.org, including people who have never heard of WPIDS.
+  for anyone browsing wordpress.org, including people who have never heard of CMSS.
 
 ### Implementation
 
@@ -222,12 +222,12 @@ with the scanner's AST taint-analysis findings (Phase 0b) and known CVE list.
   Chrome Web Store / Firefox Add-ons approval process. Distribute via GitHub Releases.
 - **Browser extension later** (Chrome/Firefox) for auto-updates and broader reach.
 - **CORS:** wordpress.org does not restrict cross-origin API calls, so the
-  userscript can call `api.wpids.org` directly from any context.
+  userscript can call `api.cmss.org` directly from any context.
 
 ```javascript
 // ==UserScript==
-// @name         WPIDS Plugin Security Badge
-// @namespace    https://wpids.org
+// @name         CMSS Plugin Security Badge
+// @namespace    https://cmss.org
 // @match        https://wordpress.org/plugins/*
 // @grant        GM_xmlhttpRequest
 // @version      0.1.0
@@ -236,7 +236,7 @@ with the scanner's AST taint-analysis findings (Phase 0b) and known CVE list.
 (function() {
     'use strict';
     const slug = window.location.pathname.split('/')[2];
-    const api = `https://api.wpids.org/v1/velocity/${slug}`;
+    const api = `https://api.cmss.org/v1/velocity/${slug}`;
 
     const xhr = new XMLHttpRequest();
     xhr.open('GET', api, true);
@@ -252,7 +252,7 @@ with the scanner's AST taint-analysis findings (Phase 0b) and known CVE list.
 
 ### Marketing angle
 
-> **"See the WPIDS badge before you install."**
+> **"See the CMSS badge before you install."**
 
 The badge on wordpress.org is the top-of-funnel acquisition channel. It turns
 the Phase 12 API from a back-end service into a **visible brand presence** on the

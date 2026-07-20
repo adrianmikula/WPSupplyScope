@@ -96,7 +96,7 @@ A row can carry both paths simultaneously — upgrade is always attempted first,
 User clicks "Apply"
     │
     ▼
-WPIDS_Patcher::apply_single_patch(patch_id)
+CMSS_Patcher::apply_single_patch(patch_id)
     │
     ├── patched_version exists?
     │       │
@@ -115,10 +115,10 @@ WPIDS_Patcher::apply_single_patch(patch_id)
     │       └── NO (or incompatible) → apply_file_patches(files) if files exist
     │
     ▼
-Outcome reported via wpids_patch_applied action
+Outcome reported via cmss_patch_applied action
     │
     ▼
-Premium: WPIDS_Telemetry::report_outcome() → POST to cloud
+Premium: CMSS_Telemetry::report_outcome() → POST to cloud
 ```
 
 ### Premium tier: auto-apply with same upgrade-then-fallback sequence
@@ -136,7 +136,7 @@ A `composer update` can fail or produce a broken site even when the package itse
 | Plugin API break | The patched library changed a method signature the WordPress plugin depends on |
 
 When the health check fails after an upgrade, the runtime should:
-1. Roll back to the pre-upgrade state using the existing `WPIDS_Rollback` system
+1. Roll back to the pre-upgrade state using the existing `CMSS_Rollback` system
 2. Record `outcome = 'failed'` with a `failure_reason` distinguishing `upgrade_conflict` from `health_check_fail`
 3. If `files` are available, attempt the file-patch fallback; if not, mark the patch as `upgrade_only` with `incompatible_upgrade = true`
 

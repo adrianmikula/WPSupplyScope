@@ -29,7 +29,7 @@ run_php() {
 show_menu() {
     clear
     echo "========================================"
-    echo "  WP Insecure Dependency Scanner"
+    echo "  CodeMedic SupplyScope"
     echo "  Patch Management Console"
     echo "========================================"
     echo ""

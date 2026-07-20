@@ -1,16 +1,16 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Package_Patcher {
+class CMSS_Package_Patcher {
 
     private $rollback;
     private $manifest;
-    const BACKUP_DIR = 'wpids-package-backups/';
+    const BACKUP_DIR = 'cmss-package-backups/';
     const MAX_BACKUP_BYTES = 5242880;
 
     public function __construct() {
-        $this->rollback = new WPIDS_Rollback();
-        $this->manifest = new WPIDS_Manifest();
+        $this->rollback = new CMSS_Rollback();
+        $this->manifest = new CMSS_Manifest();
     }
 
     public function apply_vendor_replace_archive( array $patch, string $plugin_slug ): array {
@@ -102,7 +102,7 @@ class WPIDS_Package_Patcher {
 
         $copied = $this->copy_extracted_subtree( $extract_dir, $target_dir );
         @unlink( $archive_path );
-        wpids_cleanup_dir( $extract_dir );
+        cmss_cleanup_dir( $extract_dir );
 
         if ( ! $copied ) {
             $this->restore_package_archive( $plugin_slug, $package_name, $target_dir );
@@ -118,12 +118,12 @@ class WPIDS_Package_Patcher {
             $this->refresh_autoload_files( $plugin_dir, $package_path );
         }
 
-        $root_hash = wpids_file_sha256( $target_dir );
+        $root_hash = cmss_file_sha256( $target_dir );
         $applied_files = array(
             array(
                 'path'           => $package_path,
                 'remediation_type' => 'vendor_replace_archive',
-                'pre_patch_hash' => wpids_file_sha256( $backup_zip ),
+                'pre_patch_hash' => cmss_file_sha256( $backup_zip ),
                 'post_patch_hash'=> $root_hash ?: '',
             ),
         );
@@ -202,8 +202,8 @@ class WPIDS_Package_Patcher {
             array(
                 'path'             => 'vendor/',
                 'remediation_type' => 'composer_update',
-                'pre_patch_hash'   => wpids_file_sha256( $vendor_snapshot ),
-                'post_patch_hash'  => wpids_file_sha256( $plugin_dir . '/vendor' ),
+                'pre_patch_hash'   => cmss_file_sha256( $vendor_snapshot ),
+                'post_patch_hash'  => cmss_file_sha256( $plugin_dir . '/vendor' ),
             ),
         );
 
@@ -228,14 +228,14 @@ class WPIDS_Package_Patcher {
             'http' => array(
                 'method'  => 'GET',
                 'timeout' => 60,
-                'header'  => "User-Agent: WPIDS-Patcher/1.0\r\n",
+                'header'  => "User-Agent: CMSS-Patcher/1.0\r\n",
             ),
         ) );
         $response = @file_get_contents( $dist_url, false, $context );
         if ( $response === false ) {
             return new WP_Error( 'download_failed', 'Failed to download archive from ' . $dist_url );
         }
-        $backup_dir = WP_CONTENT_DIR . '/wpids-downloads/';
+        $backup_dir = WP_CONTENT_DIR . '/cmss-downloads/';
         if ( ! is_dir( $backup_dir ) ) {
             wp_mkdir_p( $backup_dir );
         }
@@ -251,14 +251,14 @@ class WPIDS_Package_Patcher {
     }
 
     private function extract_archive( string $archive_path ): string {
-        $tmpDir = sys_get_temp_dir() . '/wpids_archive_' . uniqid();
+        $tmpDir = sys_get_temp_dir() . '/cmss_archive_' . uniqid();
         if ( ! mkdir( $tmpDir, 0755, true ) && ! is_dir( $tmpDir ) ) {
             return new WP_Error( 'mkdir_failed', 'Failed to create extraction directory' );
         }
         $cmd = 'tar -xzf ' . escapeshellarg( $archive_path ) . ' -C ' . escapeshellarg( $tmpDir ) . ' 2>&1';
         exec( $cmd, $output_lines, $exit_code );
         if ( $exit_code !== 0 ) {
-            wpids_cleanup_dir( $tmpDir );
+            cmss_cleanup_dir( $tmpDir );
             return new WP_Error( 'extract_failed', 'tar extraction failed: ' . implode( "\n", $output_lines ) );
         }
         $top = scandir( $tmpDir );
@@ -378,7 +378,7 @@ class WPIDS_Package_Patcher {
     }
 
     private function create_vendor_backup( string $plugin_dir ): string {
-        $backup_dir = WP_CONTENT_DIR . '/wpids-package-backups/';
+        $backup_dir = WP_CONTENT_DIR . '/cmss-package-backups/';
         if ( ! is_dir( $backup_dir ) ) {
             wp_mkdir_p( $backup_dir );
         }

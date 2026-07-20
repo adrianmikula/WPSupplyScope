@@ -1,6 +1,6 @@
 # Plugin Check Report — Fix Status
 
-**Plugin:** WP Insecure Dependency Scanner
+**Plugin:** CodeMedic SupplyScope
 **Generated at:** 2026-07-03 11:27:34
 **Status:** Most issues resolved. Remaining items are by-design.
 
@@ -22,7 +22,7 @@
 **Fixes applied:**
 - Added `/* translators: ... */` comments and reordered placeholders to `%1$d, %2$d, %3$d` on line 123
 - Wrapped `$risk_map[...]` inline-style outputs with `esc_attr()` on lines 800, 801, 829, 854
-- Nonce warnings are false positives: `check_ajax_referer( 'wpids_set_view', '_wpnonce' )` guards `$_POST['view']` at line 165
+- Nonce warnings are false positives: `check_ajax_referer( 'cmss_set_view', '_wpnonce' )` guards `$_POST['view']` at line 165
 
 ---
 
@@ -47,7 +47,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | 0 | ERROR | outdated_tested_upto_header | Tested up to: 6.7 < 7.0. The "Tested up to" value in your plugin is not set to the current version of WordPress. This means your plugin will not show up in searches, as we require plugins to be compatible and documented as tested up to the most recent version of WordPress. | [Docs](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/#readme-header-information) | ✅ Fixed |
 | 0 | 0 | WARNING | readme_parser_warnings_too_many_tags | One or more tags were ignored. Please limit your plugin to 5 tags. |  | ✅ Fixed |
-| 0 | 0 | WARNING | trademarked_term | The plugin name includes a restricted term. Your chosen plugin name - "WP Insecure Dependency Scanner" - contains the restricted term "wp" which cannot be used at all in your plugin name. |  | ⏭️ By design |
+| 0 | 0 | WARNING | trademarked_term | The plugin name includes a restricted term. Your chosen plugin name - "CodeMedic SupplyScope" - contains the restricted term "wp" which cannot be used at all in your plugin name. |  | ⏭️ By design |
 
 **Fixes applied:**
 - Updated `Tested up to` from `6.7` to `7.0`
@@ -55,12 +55,12 @@
 
 ---
 
-## `wp-insecure-dependency-scanner.php` — BY DESIGN (not changing)
+## `codemedic-supplyscope.php` — BY DESIGN (not changing)
 
 | Line | Column | Type | Code | Message | Docs | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | WARNING | trademarked_term | The plugin name includes a restricted term. Your chosen plugin name - "WP Insecure Dependency Scanner" - contains the restricted term "wp" which cannot be used at all in your plugin name. |  | ⏭️ By design |
-| 0 | 0 | WARNING | trademarked_term | The plugin slug includes a restricted term. Your plugin slug - "wp-insecure-dependency-scanner" - contains the restricted term "wp" which cannot be used at all in your plugin slug. |  | ⏭️ By design |
+| 0 | 0 | WARNING | trademarked_term | The plugin name includes a restricted term. Your chosen plugin name - "CodeMedic SupplyScope" - contains the restricted term "wp" which cannot be used at all in your plugin name. |  | ⏭️ By design |
+| 0 | 0 | WARNING | trademarked_term | The plugin slug includes a restricted term. Your plugin slug - "codemedic-supplyscope" - contains the restricted term "wp" which cannot be used at all in your plugin slug. |  | ⏭️ By design |
 | 39 | 5 | WARNING | PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound | load_plugin_textdomain() has been discouraged since WordPress version 4.6. When your plugin is hosted on WordPress.org, you no longer need to manually include this function call for translations under your plugin slug. WordPress will automatically load the translations for you as needed. | [Docs](https://make.wordpress.org/core/2016/07/06/i18n-improvements-in-4-6/) | ⏭️ Backward-compat |
 
 **Rationale for not changing:**

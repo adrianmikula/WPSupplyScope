@@ -6,7 +6,7 @@
 
 ### Description
 
-Patch failures are logged to the `wpids_patch_log` option but there is no alerting mechanism. If the site is being actively exploited, the site owner will not know unless they manually check the admin page. There are no:
+Patch failures are logged to the `cmss_patch_log` option but there is no alerting mechanism. If the site is being actively exploited, the site owner will not know unless they manually check the admin page. There are no:
 - Baseline metrics for normal patch success rates
 - Error-rate thresholds to trigger alerts
 - Email, webhook, or dashboard notifications
@@ -47,14 +47,14 @@ The plugin uses `hash('sha256', ...)` and `hash_file('sha256', ...)` directly wi
 
 ### Recommended Fix
 
-1. Create a `wpids_hash()` wrapper function that reads the algorithm from a constant (`WPIDS_HASH_ALGO`, defaulting to `sha256`)
+1. Create a `cmss_hash()` wrapper function that reads the algorithm from a constant (`CMSS_HASH_ALGO`, defaulting to `sha256`)
 2. Add a migration path comment for future SHA-3/SHAKE support
 3. Replace all direct `hash()` and `hash_file()` calls with the wrapper
 4. Use `hash_algos()` to validate the configured algorithm is available at runtime
 
 ```php
-function wpids_hash( $data, $raw = false ) {
-    $algo = defined( 'WPIDS_HASH_ALGO' ) ? WPIDS_HASH_ALGO : 'sha256';
+function cmss_hash( $data, $raw = false ) {
+    $algo = defined( 'CMSS_HASH_ALGO' ) ? CMSS_HASH_ALGO : 'sha256';
     return hash( $algo, $data, $raw );
 }
 ```
@@ -128,12 +128,12 @@ The plugin was developed with AI assistance (evidenced by `SKILL.md` and AI-patt
 
 ### Description
 
-The health check at `health-check.php:20` uses a telltale User-Agent string (`WPInsecureDependencyScanner/1.0.0`) and runs on a predictable hourly schedule. A network observer can fingerprint all sites using this plugin and correlate health check activity with patch events.
+The health check at `health-check.php:20` uses a telltale User-Agent string (`WPSupplyScope/1.0.0`) and runs on a predictable hourly schedule. A network observer can fingerprint all sites using this plugin and correlate health check activity with patch events.
 
 ### Detection Signature
 
 ```
-User-Agent: WPInsecureDependencyScanner/1.0.0
+User-Agent: WPSupplyScope/1.0.0
 ```
 
 ### Exploitation Scenario
@@ -150,4 +150,4 @@ User-Agent: WPInsecureDependencyScanner/1.0.0
 3. Add a configurable jitter to the health check schedule
 4. Consider using a WordPress heartbeat action instead of a fixed cron interval
 
-**Reference:** `free/includes/health-check.php:18-29`, `free/wp-insecure-dependency-scanner.php:57-61`
+**Reference:** `free/includes/health-check.php:18-29`, `free/codemedic-supplyscope.php:57-61`

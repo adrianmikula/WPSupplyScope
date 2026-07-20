@@ -1,9 +1,9 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Health_Check {
+class CMSS_Health_Check {
 
-    const PROBES_OPTION    = 'wpids_health_probes';
+    const PROBES_OPTION    = 'cmss_health_probes';
     const MAX_PROBE_COUNT  = 10;
     const PROBE_TIMEOUT_S  = 5;
 

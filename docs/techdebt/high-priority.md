@@ -6,7 +6,7 @@
 
 ### Description
 
-The build script (`scripts/build.sh:39-48`) sources `.env` and bakes `WPIDS_PREMIUM_API_URL` and `WPIDS_PREMIUM_KEY` into `config.php`. While `.env` is gitignored, the credential lifecycle — stored in a file, passed through shell, embedded in a PHP file — creates multiple exposure surfaces.
+The build script (`scripts/build.sh:39-48`) sources `.env` and bakes `CMSS_PREMIUM_API_URL` and `CMSS_PREMIUM_KEY` into `config.php`. While `.env` is gitignored, the credential lifecycle — stored in a file, passed through shell, embedded in a PHP file — creates multiple exposure surfaces.
 
 ### Exposure Vectors
 
@@ -31,7 +31,7 @@ The build script (`scripts/build.sh:39-48`) sources `.env` and bakes `WPIDS_PREM
 
 ### Description
 
-Multiple source files contain `api.example.com` as fallback API URLs that activate whenever the `WPIDS_PREMIUM_API_URL` constant is not defined. A deployment that ships without this constant sends every API call — patch requests, stability checks, soak-timer lookups, canary group assignments, and telemetry reports — to an attacker-controllable endpoint.
+Multiple source files contain `api.example.com` as fallback API URLs that activate whenever the `CMSS_PREMIUM_API_URL` constant is not defined. A deployment that ships without this constant sends every API call — patch requests, stability checks, soak-timer lookups, canary group assignments, and telemetry reports — to an attacker-controllable endpoint.
 
 The `example.com` domain is reserved by IANA and cannot be registered, but `api.example.com` IS a resolvable subdomain owned by IANA that returns nothing useful. More importantly, this pattern trains attackers to look for:
 - `api.example.com` in open-source code → they know the fallback exists
@@ -104,8 +104,8 @@ The premium endpoints' data sent to the attacker-controlled server still enables
 ### Recommended Fix
 
 1. **Remove all fallback URLs from source code.** Every fallback URL is an implicit trust anchor. Use `WP_Error` as the fallback instead.
-2. **Make API URL a required constant.** The plugin should refuse to operate if `WPIDS_PREMIUM_API_URL` is undefined at the point of first use.
-3. **Add a build-time check in `scripts/build.sh`:** fail if `WPIDS_PREMIUM_API_URL` is not set during premium build.
+2. **Make API URL a required constant.** The plugin should refuse to operate if `CMSS_PREMIUM_API_URL` is undefined at the point of first use.
+3. **Add a build-time check in `scripts/build.sh`:** fail if `CMSS_PREMIUM_API_URL` is not set during premium build.
 4. **Add runtime validation in all API client classes:** reject any URL containing `example.com`, `localhost`, or any non-HTTPS scheme before making a connection.
 5. **Add a unit test** that instantiates each premium API class without the constant and asserts it returns `WP_Error` rather than making a network call.
 
@@ -123,7 +123,7 @@ The premium endpoints' data sent to the attacker-controlled server still enables
 
 ### Exploitation Scenario
 
-1. Attacker exploits another weakness to overwrite the backup ZIP file in `wp-content/wpids-backups/`
+1. Attacker exploits another weakness to overwrite the backup ZIP file in `wp-content/cmss-backups/`
 2. Malicious ZIP contains entries like `../../wp-config.php`
 3. When `restore_backup()` is called, `extractTo` writes over `wp-config.php`
 4. Attacker now has persistent access to the WordPress installation
@@ -231,7 +231,7 @@ Add a `.github/workflows/ci.yml` with three jobs:
 **Build check job:**
 ```yaml
 - run: ./scripts/build.sh
-- run: unzip -l build/wp-insecure-dependency-scanner.zip | grep -q 'wp-insecure-dependency-scanner.php'
+- run: unzip -l build/codemedic-supplyscope.zip | grep -q 'codemedic-supplyscope.php'
 ```
 
 All action refs must be pinned to full SHAs. Enable branch protection on `main` requiring status checks to pass.
@@ -255,7 +255,7 @@ This means the scanner **cannot detect the most common class of WordPress vulner
 | Method | Ecosystem | What It Finds | Covers Plugin Logic Flaws? |
 |--------|-----------|---------------|---------------------------|
 | Composer deps → OSV.dev (`cve-client.php:89`) | `Packagist` | CVEs in Composer packages inside `vendor/` dirs | ❌ Only if plugin ships Composer deps with known vulns |
-| PHP source scan (`impact-classifier.php` — `WPIDS_Source_Scanner`) | — | Dangerous functions (`eval`, `assert`, `exec`, `create_function`) | ❌ Incidental; logic flaws rarely involve dangerous functions |
+| PHP source scan (`impact-classifier.php` — `CMSS_Source_Scanner`) | — | Dangerous functions (`eval`, `assert`, `exec`, `create_function`) | ❌ Incidental; logic flaws rarely involve dangerous functions |
 | JS library scan → OSV.dev (`js-scanner.php:182`) | `npm` | CVEs in versioned JS libraries from headers/source maps | ❌ JS lib CVEs, not WordPress plugin CVEs |
 | Plugin slug + version → CVE database | — | ❌ **Does not exist** | ❌ |
 
@@ -288,7 +288,7 @@ OSV.dev's `QueryBatch` endpoint expects an `ecosystem` field from a fixed set of
 **Implementation sketch:**
 
 ```php
-class WPIDS_WP_Vuln_DB {
+class CMSS_WP_Vuln_DB {
     private $api_url = 'https://wpscan.com/api/v3/plugins/';
     private $api_token;
 
@@ -302,7 +302,7 @@ class WPIDS_WP_Vuln_DB {
 }
 ```
 
-Integration point: call this in `wpids_do_discovery()` (`free/wp-insecure-dependency-scanner.php:65-298`) after enumerating active plugins (line 99-109), alongside the existing Composer and JS scans.
+Integration point: call this in `cmss_do_discovery()` (`free/codemedic-supplyscope.php:65-298`) after enumerating active plugins (line 99-109), alongside the existing Composer and JS scans.
 
 **Long-term:** Build a curated WordPress vulnerability database (as the `security_patches` table in `sql/supabase-schema.sql` already partially supports) and populate it from:
 - WPScan API polling
@@ -318,8 +318,8 @@ Then, the free tier can use WPScan API, and the premium tier can use the curated
 |------|------|-------|
 | `free/includes/cve-client.php` | 89 | Hardcoded `ecosystem => 'Packagist'` — never queries WP plugin vulns |
 | `free/includes/cve-client.php` | 78-136 | `query_osv()` only handles OSV ecosystems |
-| `free/wp-insecure-dependency-scanner.php` | 99-109 | Plugin enumeration produces slugs but they're never sent to a WP vuln DB |
-| `free/wp-insecure-dependency-scanner.php` | 111-148 | Manifest/CVE pipeline only covers Composer packages |
+| `free/codemedic-supplyscope.php` | 99-109 | Plugin enumeration produces slugs but they're never sent to a WP vuln DB |
+| `free/codemedic-supplyscope.php` | 111-148 | Manifest/CVE pipeline only covers Composer packages |
 | `sql/supabase-schema.sql` | 5-26 | `security_patches` table maps by `library_name` — could be extended for WP plugin slugs |
 
 **Reference:** WPScan API docs at `https://wpscan.com/api`, NVD CVE API at `https://services.nvd.nist.gov/rest/json/cves/2.0`

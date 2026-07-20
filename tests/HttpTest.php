@@ -32,7 +32,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $result = wpids_http_post('https://api.test/endpoint', ['key' => 'value']);
+        $result = cmss_http_post('https://api.test/endpoint', ['key' => 'value']);
         $this->assertIsArray($result);
         $this->assertSame('ok', $result['status']);
     }
@@ -51,7 +51,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $result = wpids_http_post('https://api.test/endpoint', []);
+        $result = cmss_http_post('https://api.test/endpoint', []);
         $this->assertInstanceOf(WP_Error::class, $result);
         $this->assertStringContainsString('500', $result->get_error_message());
     }
@@ -66,7 +66,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $result = wpids_http_post('https://api.test/endpoint', []);
+        $result = cmss_http_post('https://api.test/endpoint', []);
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
@@ -83,7 +83,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return json_encode($data);
         });
 
-        $result = wpids_http_post('https://api.test/endpoint', []);
+        $result = cmss_http_post('https://api.test/endpoint', []);
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
@@ -99,7 +99,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return $r['body'];
         });
 
-        $result = wpids_http_get('https://api.test/data');
+        $result = cmss_http_get('https://api.test/data');
         $this->assertIsArray($result);
         $this->assertCount(3, $result['items']);
     }
@@ -111,7 +111,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
 
-        $result = wpids_http_get('https://api.test/data');
+        $result = cmss_http_get('https://api.test/data');
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
@@ -126,7 +126,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_message')->justReturn('Not Found');
         Functions\when('wp_remote_retrieve_body')->justReturn('');
 
-        $result = wpids_http_get('https://api.test/data');
+        $result = cmss_http_get('https://api.test/data');
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 
@@ -140,7 +140,7 @@ class HttpTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn('{broken');
 
-        $result = wpids_http_get('https://api.test/data');
+        $result = cmss_http_get('https://api.test/data');
         $this->assertInstanceOf(WP_Error::class, $result);
     }
 }

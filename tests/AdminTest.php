@@ -25,13 +25,13 @@ class AdminTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('add_submenu_page')->justReturn('');
 
-        new WPIDS_Admin();
+        new CMSS_Admin();
 
         $this->assertCount(5, $hooks);
         $this->assertSame('admin_menu', $hooks[0]['hook']);
         $this->assertSame('admin_enqueue_scripts', $hooks[1]['hook']);
-        $this->assertSame('wp_ajax_wpids_set_view', $hooks[2]['hook']);
-        $this->assertSame('wp_ajax_wpids_scan_plugin', $hooks[3]['hook']);
+        $this->assertSame('wp_ajax_cmss_set_view', $hooks[2]['hook']);
+        $this->assertSame('wp_ajax_cmss_scan_plugin', $hooks[3]['hook']);
         $this->assertSame('admin_notices', $hooks[4]['hook']);
     }
 
@@ -49,7 +49,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
             $captured = compact('parent', 'title', 'menu', 'cap', 'slug');
         });
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $admin->add_menu_page();
 
         $this->assertNotNull($captured);
@@ -57,7 +57,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
         $this->assertSame('Scan Plugin Vulnerabilities', $captured['title']);
         $this->assertSame('Scan Plugin Vulnerabilities', $captured['menu']);
         $this->assertSame('manage_options', $captured['cap']);
-        $this->assertSame('wp-insecure-dependency-scanner', $captured['slug']);
+        $this->assertSame('codemedic-supplyscope', $captured['slug']);
     }
 
     public function test_enqueue_assets_skips_other_pages()
@@ -66,7 +66,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('add_submenu_page')->justReturn('');
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $enqueued = [];
         Functions\when('wp_enqueue_style')->alias(function ($h, $s, $d, $v) use (&$enqueued) {
@@ -87,7 +87,7 @@ class AdminTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('add_submenu_page')->justReturn('');
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $enqueued = [];
         Functions\when('wp_enqueue_style')->alias(function ($h, $s, $d, $v) use (&$enqueued) {
@@ -106,11 +106,11 @@ class AdminTest extends PHPUnit\Framework\TestCase
         Functions\when('get_current_user_id')->justReturn(1);
         Functions\when('wp_create_nonce')->justReturn('test_nonce');
 
-        $admin->enqueue_assets('plugins_page_wp-insecure-dependency-scanner');
+        $admin->enqueue_assets('plugins_page_codemedic-supplyscope');
 
         $this->assertCount(2, $enqueued);
-        $this->assertSame('style:wpids-admin', $enqueued[0]);
-        $this->assertSame('script:wpids-admin', $enqueued[1]);
+        $this->assertSame('style:cmss-admin', $enqueued[0]);
+        $this->assertSame('script:cmss-admin', $enqueued[1]);
     }
 
     public function test_add_plugin_scan_link_only_for_own_plugin()
@@ -119,20 +119,20 @@ class AdminTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('add_submenu_page')->justReturn('');
         Functions\when('plugin_basename')->alias(function ($file) {
-            return 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php';
+            return 'codemedic-supplyscope/codemedic-supplyscope.php';
         });
         Functions\when('admin_url')->justReturn('/wp-admin/');
         Functions\when('esc_html__')->alias(function ($text) {
             return $text;
         });
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $actions = $admin->add_plugin_scan_link( array(), 'some-other-plugin/plugin.php' );
-        $this->assertArrayNotHasKey( 'wpids_scan', $actions );
+        $this->assertArrayNotHasKey( 'cmss_scan', $actions );
 
-        $actions = $admin->add_plugin_scan_link( array(), 'wp-insecure-dependency-scanner/wp-insecure-dependency-scanner.php' );
-        $this->assertArrayHasKey( 'wpids_scan', $actions );
-        $this->assertStringContainsString( 'Scan', $actions['wpids_scan'] );
+        $actions = $admin->add_plugin_scan_link( array(), 'codemedic-supplyscope/codemedic-supplyscope.php' );
+        $this->assertArrayHasKey( 'cmss_scan', $actions );
+        $this->assertStringContainsString( 'Scan', $actions['cmss_scan'] );
     }
 }

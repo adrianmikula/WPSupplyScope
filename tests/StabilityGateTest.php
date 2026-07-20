@@ -21,7 +21,7 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn(2);
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'draft',
@@ -34,7 +34,7 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn(2);
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'unstable',
@@ -47,7 +47,7 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn(2);
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'withdrawn',
@@ -60,7 +60,7 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn(2);
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'stable',
@@ -73,7 +73,7 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
     {
         Functions\when('get_option')->justReturn(2);
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'trial',
@@ -95,11 +95,11 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
         );
         Functions\when('is_wp_error')->justReturn(false);
 
-        if (!defined('WPIDS_PREMIUM_API_URL')) {
-            define('WPIDS_PREMIUM_API_URL', 'https://premium.test');
+        if (!defined('CMSS_PREMIUM_API_URL')) {
+            define('CMSS_PREMIUM_API_URL', 'https://premium.test');
         }
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'stable',
@@ -121,11 +121,11 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
         );
         Functions\when('is_wp_error')->justReturn(false);
 
-        if (!defined('WPIDS_PREMIUM_API_URL')) {
-            define('WPIDS_PREMIUM_API_URL', 'https://premium.test');
+        if (!defined('CMSS_PREMIUM_API_URL')) {
+            define('CMSS_PREMIUM_API_URL', 'https://premium.test');
         }
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'stable',
@@ -147,11 +147,11 @@ class StabilityGateTest extends PHPUnit\Framework\TestCase
         );
         Functions\when('is_wp_error')->justReturn(false);
 
-        if (!defined('WPIDS_PREMIUM_API_URL')) {
-            define('WPIDS_PREMIUM_API_URL', 'https://premium.test');
+        if (!defined('CMSS_PREMIUM_API_URL')) {
+            define('CMSS_PREMIUM_API_URL', 'https://premium.test');
         }
 
-        $gate = new WPIDS_Stability_Gate();
+        $gate = new CMSS_Stability_Gate();
         $result = $gate->should_apply([
             'patch_id' => 'test-patch',
             'status'   => 'stable',

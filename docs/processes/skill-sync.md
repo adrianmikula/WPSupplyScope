@@ -20,11 +20,11 @@ changes from that upstream source of truth into this plugin.
 
 | Upstream Concept | Plugin Counterpart | Sync Trigger |
 |-----------------|-------------------|--------------|
-| Impact categories (Account Access, Data Leak, etc.) | `WPIDS_Impact_Classifier::IMPACT_CATEGORIES` | New category added upstream |
-| Impact rating keys (Critical/High/Medium definitions) | `WPIDS_Impact_Classifier::CVSS_THRESHOLDS` + risk logic in `determine_risk()` | Rating levels change |
-| CVE keyword-to-category mapping rules | `WPIDS_Impact_Classifier::build_keyword_rules()` | New patterns added upstream |
-| Source code scan patterns (secrets, dangerous code) | `WPIDS_Source_Scanner::SCAN_PATTERNS` | Patterns added or updated |
-| Category descriptions for business impact UI | `WPIDS_Impact_Classifier::IMPACT_CATEGORIES[]['description']` | Wording changes upstream |
+| Impact categories (Account Access, Data Leak, etc.) | `CMSS_Impact_Classifier::IMPACT_CATEGORIES` | New category added upstream |
+| Impact rating keys (Critical/High/Medium definitions) | `CMSS_Impact_Classifier::CVSS_THRESHOLDS` + risk logic in `determine_risk()` | Rating levels change |
+| CVE keyword-to-category mapping rules | `CMSS_Impact_Classifier::build_keyword_rules()` | New patterns added upstream |
+| Source code scan patterns (secrets, dangerous code) | `CMSS_Source_Scanner::SCAN_PATTERNS` | Patterns added or updated |
+| Category descriptions for business impact UI | `CMSS_Impact_Classifier::IMPACT_CATEGORIES[]['description']` | Wording changes upstream |
 
 ### What Is NOT Synced (plugin-specific)
 
@@ -52,7 +52,7 @@ These define the canonical set of business impact tags and their meanings.
 
 ### 3. Map to plugin constants
 
-Update `WPIDS_Impact_Classifier::IMPACT_CATEGORIES` in `free/includes/impact-classifier.php`:
+Update `CMSS_Impact_Classifier::IMPACT_CATEGORIES` in `free/includes/impact-classifier.php`:
 
 - `label` — human-readable category name
 - `icon` — WordPress admin dashicon class (use `dashicons-*` that best represents the category)
@@ -73,14 +73,14 @@ a combined string of the CVE description, CVE ID, and library name.
 ### 5. Update source code scan patterns
 
 If the upstream adds new secrets patterns or dangerous code patterns, update
-`WPIDS_Source_Scanner::SCAN_PATTERNS`.
+`CMSS_Source_Scanner::SCAN_PATTERNS`.
 
 ### 6. Update risk escalation thresholds
 
 If the upstream changes its Impact Rating Key definitions, update:
 
-- `WPIDS_Impact_Classifier::CVSS_THRESHOLDS` — CVSS score → risk level mapping
-- `WPIDS_Impact_Classifier::determine_risk()` — severity + category → risk level logic
+- `CMSS_Impact_Classifier::CVSS_THRESHOLDS` — CVSS score → risk level mapping
+- `CMSS_Impact_Classifier::determine_risk()` — severity + category → risk level logic
 
 ### 7. Regenerate tests
 
@@ -94,7 +94,7 @@ Run the existing test suite to confirm nothing is broken.
 
 ```bash
 bash scripts/build.sh
-unzip -l build/wp-insecure-dependency-scanner.zip
+unzip -l build/codemedic-supplyscope.zip
 ```
 
 Verify the free ZIP contains no premium code.

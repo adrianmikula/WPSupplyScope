@@ -87,7 +87,7 @@ function fetch_packagist_dist_tarball(string $vendor, string $package, string $v
     }
 
     $distUrl = $versionEntry['dist']['url'];
-    $tmpFile = sys_get_temp_dir() . '/wpids_tarball_' . uniqid() . '.tar.gz';
+    $tmpFile = sys_get_temp_dir() . '/cmss_tarball_' . uniqid() . '.tar.gz';
 
     $downloaded = @file_put_contents($tmpFile, file_get_contents($distUrl));
     if ($downloaded === false || $downloaded === 0) {

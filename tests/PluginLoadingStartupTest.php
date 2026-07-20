@@ -29,14 +29,14 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/shared/wp-compat.php';
 
-        $this->assertTrue(function_exists('wpids_get_active_plugins'));
+        $this->assertTrue(function_exists('cmss_get_active_plugins'));
     }
 
     public function test_shared_file_hash_functions_are_defined()
     {
         require_once dirname(__DIR__) . '/shared/file-hash.php';
 
-        $this->assertTrue(function_exists('wpids_content_sha256'));
+        $this->assertTrue(function_exists('cmss_content_sha256'));
     }
 
     public function test_shared_helpers_available_without_scanner_classes()
@@ -44,9 +44,9 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         require_once dirname(__DIR__) . '/shared/wp-compat.php';
         require_once dirname(__DIR__) . '/shared/file-hash.php';
 
-        $this->assertTrue(function_exists('wpids_get_active_plugins'));
-        $this->assertTrue(function_exists('wpids_hash'));
-        $this->assertTrue(function_exists('wpids_content_sha256'));
+        $this->assertTrue(function_exists('cmss_get_active_plugins'));
+        $this->assertTrue(function_exists('cmss_hash'));
+        $this->assertTrue(function_exists('cmss_content_sha256'));
     }
 
     /* =====================================================================
@@ -65,7 +65,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         Functions\when('register_activation_hook')->justReturn(null);
         Functions\when('register_deactivation_hook')->justReturn(null);
 
-        $plugin_file = dirname(__DIR__) . '/free/wp-insecure-dependency-scanner.php';
+        $plugin_file = dirname(__DIR__) . '/free/codemedic-supplyscope.php';
 
         set_error_handler(function ($severity, $message) {
             if ($severity === E_WARNING && stripos($message, 'constant') !== false) {
@@ -78,12 +78,12 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
 
         restore_error_handler();
 
-        $this->assertTrue(defined('WPIDS_PLUGIN_FILE'));
-        $this->assertTrue(defined('WPIDS_PLUGIN_DIR'));
-        $this->assertTrue(defined('WPIDS_VERSION'));
-        $this->assertStringEndsWith('wp-insecure-dependency-scanner.php', WPIDS_PLUGIN_FILE);
-        $this->assertStringEndsWith('/free/', WPIDS_PLUGIN_DIR);
-        $this->assertSame('1.0.0', WPIDS_VERSION);
+        $this->assertTrue(defined('CMSS_PLUGIN_FILE'));
+        $this->assertTrue(defined('CMSS_PLUGIN_DIR'));
+        $this->assertTrue(defined('CMSS_VERSION'));
+        $this->assertStringEndsWith('codemedic-supplyscope.php', CMSS_PLUGIN_FILE);
+        $this->assertStringEndsWith('/free/', CMSS_PLUGIN_DIR);
+        $this->assertSame('1.0.0', CMSS_VERSION);
     }
 
     /* =====================================================================
@@ -100,7 +100,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('add_submenu_page')->justReturn('');
 
-        new WPIDS_Admin();
+        new CMSS_Admin();
 
         $this->assertNotEmpty($hooks);
         $this->assertSame('admin_menu', $hooks[0]['hook']);
@@ -111,7 +111,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $reflection = new ReflectionClass('WPIDS_Admin');
+        $reflection = new ReflectionClass('CMSS_Admin');
         $admin = $reflection->newInstanceWithoutConstructor();
 
         $this->assertSame([], $reflection->getProperty('available_patches')->getValue($admin));
@@ -154,7 +154,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $read_count = 0;
         Functions\when('get_option')->alias(function ($key, $default = false) use (&$read_count) {
@@ -181,14 +181,14 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $option_map = [
-            'wpids_available_patches' => 'not-an-array',
-            'wpids_source_findings' => null,
-            'wpids_ast_findings' => false,
-            'wpids_js_findings' => 'string',
-            'wpids_scan_log' => 123,
+            'cmss_available_patches' => 'not-an-array',
+            'cmss_source_findings' => null,
+            'cmss_ast_findings' => false,
+            'cmss_js_findings' => 'string',
+            'cmss_scan_log' => 123,
         ];
 
         Functions\when('get_option')->alias(function ($key, $default = false) use ($option_map) {
@@ -215,7 +215,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $reflection = new ReflectionClass($admin);
         $method = $reflection->getMethod('calculate_highest_risk');
@@ -233,7 +233,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $reflection = new ReflectionClass($admin);
         $method = $reflection->getMethod('calculate_highest_risk');
@@ -257,19 +257,19 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     }
 
     /* =====================================================================
-     * wpids_save_scan_log() — truncation
+     * cmss_save_scan_log() — truncation
      * ===================================================================== */
 
     public function test_save_scan_log_truncates_to_ten_entries()
     {
         $scan_log_store = [];
         Functions\when('get_option')->alias(function ($key, $default = false) use (&$scan_log_store) {
-            return $key === 'wpids_scan_log' ? $scan_log_store : $default;
+            return $key === 'cmss_scan_log' ? $scan_log_store : $default;
         });
 
         $captured = [];
         Functions\when('update_option')->alias(function ($key, $value) use (&$scan_log_store, &$captured) {
-            if ($key === 'wpids_scan_log') {
+            if ($key === 'cmss_scan_log') {
                 $scan_log_store = $value;
                 $captured = $value;
             }
@@ -279,7 +279,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         $this->require_plugin_file();
 
         for ($i = 0; $i < 15; $i++) {
-            wpids_save_scan_log(['timestamp' => time() + $i]);
+            cmss_save_scan_log(['timestamp' => time() + $i]);
         }
 
         $this->assertCount(10, $captured);
@@ -294,17 +294,17 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         Functions\when('get_option')->alias(function ($key, $default = false) {
-            if ($key === 'wpids_scan_log') {
+            if ($key === 'cmss_scan_log') {
                 return null;
             }
             if (in_array($key, [
-                'wpids_available_patches',
-                'wpids_source_findings',
-                'wpids_ast_findings',
-                'wpids_js_findings',
+                'cmss_available_patches',
+                'cmss_source_findings',
+                'cmss_ast_findings',
+                'cmss_js_findings',
             ], true)) {
                 return null;
             }
@@ -330,7 +330,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
 
         Functions\when('file_exists')->justReturn(false);
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $reflection = new ReflectionClass($admin);
         $method = $reflection->getMethod('get_upsell_message');
         $method->setAccessible(true);
@@ -357,7 +357,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('wp_send_json_success')->justReturn(null);
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $_POST['_wpnonce'] = 'valid';
         $_POST['view'] = 'business';
@@ -381,7 +381,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('wp_send_json_success')->justReturn(null);
 
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
 
         $_POST['_wpnonce'] = 'valid';
         $_POST['view'] = 'invalid-view-name';
@@ -399,11 +399,11 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     {
         require_once dirname(__DIR__) . '/free/admin/ui.php';
 
-        Functions\when('get_current_screen')->justReturn((object)['id' => 'plugins_page_wp-insecure-dependency-scanner']);
+        Functions\when('get_current_screen')->justReturn((object)['id' => 'plugins_page_codemedic-supplyscope']);
         Functions\when('get_transient')->justReturn(false);
 
         ob_start();
-        $admin = new WPIDS_Admin();
+        $admin = new CMSS_Admin();
         $admin->render_scan_notice();
         $output = ob_get_clean();
 
@@ -433,7 +433,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             return false;
         });
 
-        require_once dirname(__DIR__) . '/free/wp-insecure-dependency-scanner.php';
+        require_once dirname(__DIR__) . '/free/codemedic-supplyscope.php';
 
         restore_error_handler();
 
@@ -444,10 +444,10 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         });
         Functions\when('__')->justReturn('Hourly');
 
-        wpids_activation();
+        cmss_activation();
 
         $this->assertSame('hourly', $scheduled['freq']);
-        $this->assertSame('wpids_hourly_discovery', $scheduled['hook']);
+        $this->assertSame('cmss_hourly_discovery', $scheduled['hook']);
     }
 
     public function test_deactivation_hook_safely_unschedules_event()
@@ -469,7 +469,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             return false;
         });
 
-        require_once dirname(__DIR__) . '/free/wp-insecure-dependency-scanner.php';
+        require_once dirname(__DIR__) . '/free/codemedic-supplyscope.php';
 
         restore_error_handler();
 
@@ -479,20 +479,20 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             $unscheduled = ['time' => $time, 'hook' => $hook];
         });
 
-        wpids_deactivation();
+        cmss_deactivation();
 
         $this->assertSame(123456789, $unscheduled['time']);
-        $this->assertSame('wpids_hourly_discovery', $unscheduled['hook']);
+        $this->assertSame('cmss_hourly_discovery', $unscheduled['hook']);
     }
 
     /* =====================================================================
-     * wpids_do_discovery() — early return paths
+     * cmss_do_discovery() — early return paths
      * ===================================================================== */
 
     public function test_discovery_returns_early_on_api_error_without_patches()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
         Functions\when('wp_remote_post')->justReturn(new WP_Error('api_error', 'API unavailable'));
@@ -507,7 +507,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
 
         $this->require_plugin_file();
 
-        $result = wpids_do_discovery();
+        $result = cmss_do_discovery();
 
         $this->assertInstanceOf('WP_Error', $result);
         $this->assertSame('api_error', $result->get_error_code());
@@ -516,7 +516,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     public function test_discovery_returns_early_without_composer_packages()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/ast-vuln-test';
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'ast-vuln-test/ast-vuln-test.php', 'dir' => $fixture_dir . '/', 'name' => 'AST Vuln Test'],
         ]);
         Functions\when('get_option')->alias(function ($key, $default = false) {
@@ -527,7 +527,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
 
         $this->require_plugin_file();
 
-        $result = wpids_do_discovery();
+        $result = cmss_do_discovery();
 
         $this->assertInstanceOf('WP_Error', $result);
         $this->assertSame('no_packages', $result->get_error_code());
@@ -540,7 +540,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     public function test_scan_log_caps_per_plugin_findings_to_fifty()
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             ['file' => 'sample-plugin/sample-plugin.php', 'dir' => $fixture_dir . '/', 'name' => 'Sample Plugin'],
         ]);
 
@@ -568,9 +568,9 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         Functions\when('__')->justReturn('');
 
         $this->require_plugin_file();
-        wpids_do_discovery();
+        cmss_do_discovery();
 
-        $log = get_option('wpids_scan_log', []);
+        $log = get_option('cmss_scan_log', []);
 
         // If the scan aborted early for any reason, skip the finding-cap check.
         if (empty($log)) {
@@ -620,7 +620,7 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             return false;
         });
 
-        require_once dirname(__DIR__) . '/free/wp-insecure-dependency-scanner.php';
+        require_once dirname(__DIR__) . '/free/codemedic-supplyscope.php';
 
         restore_error_handler();
         $loaded = true;

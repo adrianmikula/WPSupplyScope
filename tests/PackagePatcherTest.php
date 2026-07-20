@@ -28,14 +28,14 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_resolve_package_path_returns_vendor_path()
     {
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
         $path = $patcher->resolve_package_path( 'sample-plugin', 'guzzlehttp/guzzle' );
 
         $this->assertEquals( 'vendor/guzzlehttp/guzzle', $path );
@@ -43,14 +43,14 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_resolve_package_path_returns_empty_for_invalid_package()
     {
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
         $path = $patcher->resolve_package_path( 'sample-plugin', 'invalidpackage' );
 
         $this->assertEquals( '', $path );
@@ -58,14 +58,14 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_apply_vendor_replace_archive_fails_without_dist_url()
     {
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
 
         $patch = [
             'patch_id'          => 'test-CVE-2024-0101',
@@ -85,14 +85,14 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_apply_vendor_replace_archive_fails_when_subtree_missing()
     {
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
 
         $patch = [
             'patch_id'          => 'test-CVE-2024-0102',
@@ -112,21 +112,21 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_refresh_autoload_files_strips_checksums()
     {
-        $tmp_plugin = sys_get_temp_dir() . '/wpids_pkg_test_' . uniqid();
+        $tmp_plugin = sys_get_temp_dir() . '/cmss_pkg_test_' . uniqid();
         mkdir( $tmp_plugin, 0777, true );
         mkdir( $tmp_plugin . '/vendor/composer', 0777, true );
         $content = "<?php return ['autoload' => ['abc1234567890abcdef1234567890abcdef1234567890abcdef1234567890abc' => []]];";
         file_put_contents( $tmp_plugin . '/vendor/composer/autoload_static.php', $content );
         file_put_contents( $tmp_plugin . '/vendor/composer/autoload_psr4.php', $content );
 
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
 
         $ref = new ReflectionMethod( $patcher, 'refresh_autoload_files' );
         $ref->setAccessible( true );
@@ -140,7 +140,7 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
     {
         $fixture_dir = __DIR__ . '/_fixtures/plugins/sample-plugin';
 
-        Functions\when('wpids_get_active_plugins')->justReturn([
+        Functions\when('cmss_get_active_plugins')->justReturn([
             [
                 'file' => 'sample-plugin/sample-plugin.php',
                 'dir'  => $fixture_dir . '/',
@@ -148,11 +148,11 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
             ],
         ]);
 
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
 
-        $manifest = new WPIDS_Manifest();
+        $manifest = new CMSS_Manifest();
         $packages = $manifest->get_packages();
 
         $this->assertIsArray( $packages );
@@ -175,17 +175,17 @@ class PackagePatcherTest extends PHPUnit\Framework\TestCase
 
     public function test_apply_composer_update_fails_without_composer_json()
     {
-        $no_composer_dir = sys_get_temp_dir() . '/wpids_pkg_test_no_composer_' . uniqid();
+        $no_composer_dir = sys_get_temp_dir() . '/cmss_pkg_test_no_composer_' . uniqid();
         mkdir( $no_composer_dir, 0777, true );
 
-        if ( ! class_exists( 'WPIDS_Manifest' ) ) {
+        if ( ! class_exists( 'CMSS_Manifest' ) ) {
             require_once __DIR__ . '/../free/includes/manifest.php';
         }
-        if ( ! class_exists( 'WPIDS_Package_Patcher' ) ) {
+        if ( ! class_exists( 'CMSS_Package_Patcher' ) ) {
             require_once __DIR__ . '/../premium/includes/package-patcher.php';
         }
 
-        $patcher = new WPIDS_Package_Patcher();
+        $patcher = new CMSS_Package_Patcher();
 
         $patch = [
             'patch_id'         => 'test-CVE-2024-0103',

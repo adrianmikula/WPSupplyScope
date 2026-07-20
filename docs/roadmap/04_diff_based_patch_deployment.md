@@ -376,7 +376,7 @@ The health check must verify that **non-trivial pages** still work after patchin
 ### Implementation
 
 1. **Sitemap discovery**: On plugin install, crawl `wp sitemap` (or fallback to parsing menu items / WooCommerce/WPForm/etc. known page types) to discover non-trivial page IDs
-2. **Probe list**: Store a per-site probe list (up to ~10 pages) in `wpids_health_probes`
+2. **Probe list**: Store a per-site probe list (up to ~10 pages) in `cmss_health_probes`
 3. **Post-patch verification**: After applying a patch, HTTP-GET each probe page and verify:
    - HTTP 2xx/3xx (or cached 304)
    - Response body contains expected markers (form submit button HTML, cart total, gallery shortcode output, payment gateway element)
@@ -463,7 +463,7 @@ site runs hourly cron / manual apply
     │       ▼  query `eligible_free_patches` (stable + trial, cloud-controlled visibility)
     │
     └── premium tier
-            │  read local config: wpids_patch_channel
+            │  read local config: cmss_patch_channel
             │  default: 'stable'
             │
             ├── 'stable' → query `eligible_stable_patches`
@@ -513,7 +513,7 @@ site runs hourly cron / manual apply
                           log failure_reason='health_check_fail'
 ```
 
-Free-tier sites always see both `stable` and `trial` patches via a single view. The cloud controls what free users receive by populating `eligible_free_patches` — no plugin-side bending is needed. Premium sites choose their channel locally (`wpids_patch_channel`), defaulting to `'stable'`. Trial-channel premium sites also receive stable patches (via UNION with their trial result set) so they don't miss promotions from trial → stable.
+Free-tier sites always see both `stable` and `trial` patches via a single view. The cloud controls what free users receive by populating `eligible_free_patches` — no plugin-side bending is needed. Premium sites choose their channel locally (`cmss_patch_channel`), defaulting to `'stable'`. Trial-channel premium sites also receive stable patches (via UNION with their trial result set) so they don't miss promotions from trial → stable.
 
 ---
 
@@ -522,11 +522,11 @@ Free-tier sites always see both `stable` and `trial` patches via a single view. 
 | Tier | Patch Channel Config | What They Receive | Rollback Console | Stability Guarantee |
 |---|---|---|---|---|
 | Free | No config (cloud-controlled) | All patches in `eligible_free_patches` (stable + trial, adjusted by cloud) | Basic (last 30 days) | None |
-| Premium | `wpids_patch_channel` — `'stable'` (default) or `'trial'` | `'stable'`: only `stable` patches. `'trial'`: `stable` + `trial` patches. | Full history | Backstop SLA on stable patches |
+| Premium | `cmss_patch_channel` — `'stable'` (default) or `'trial'` | `'stable'`: only `stable` patches. `'trial'`: `stable` + `trial` patches. | Full history | Backstop SLA on stable patches |
 
 Free users have no `patch_channel` setting in the plugin. The Supabase view `eligible_free_patches` is the single point of control for what free-tier sites receive. A patch can be added or removed from that view at any time from the cloud without shipping a plugin update.
 
-Premium users see a `Patch Channel` setting (stable or trial). Default is `'stable'`. This setting is a premium-only option. It is never exposed to free-tier code paths. The premium cron reads `get_option('wpids_patch_channel', 'stable')` and selects the corresponding Supabase view.
+Premium users see a `Patch Channel` setting (stable or trial). Default is `'stable'`. This setting is a premium-only option. It is never exposed to free-tier code paths. The premium cron reads `get_option('cmss_patch_channel', 'stable')` and selects the corresponding Supabase view.
 
 ---
 
@@ -536,7 +536,7 @@ Documented in `docs/techdebt/vendor_patch_persistence.md`:
 
 - Patches to `vendor/` directories inside plugins are overwritten when the parent plugin updates
 - Current behavior: the hourly cron re-applies patches, but there is a window between the plugin update and the next cron run where the site is unpatched
-- Detection: add a `wpids_patch_staleness_check` hook that runs on `upgrader_process_complete` and immediately re-evaluates patches after any plugin update
+- Detection: add a `cmss_patch_staleness_check` hook that runs on `upgrader_process_complete` and immediately re-evaluates patches after any plugin update
 - Future improvement: instead of patching the vendor file in-place, inject a WordPress MU-plugin that uses Composer's vendor-dir override or autoloader hooks to route the vulnerable class through a patched copy. This survives plugin updates.
 
 ---
@@ -550,7 +550,7 @@ For patches to plugin PHP files (not vendor), the LLM authorship step includes a
   "probe": {
     "type": "wp_remote_get",
     "path": "/wp-admin/admin-ajax.php",
-    "action": "wpids_probe_patched_function",
+    "action": "cmss_probe_patched_function",
     "arguments": { "proof": "expected_value_after_fix" },
     "expect_response_contains": "expected_response_marker"
   }
@@ -598,13 +598,13 @@ Scripts to support the new lifecycle:
 ### Phase 2: Trial / Stable / Unstable Lifecycle
 - Replace `eligible_stable_patches` and `eligible_trial_patches` with three views: `eligible_free_patches` (stable + trial, cloud-controlled), `eligible_stable_patches` (stable only), `eligible_trial_patches` (stable + trial)
 - Free-tier plugin code always queries `eligible_free_patches`; no channel logic, no config
-- Premium plugin code adds `wpids_patch_channel` option (`'stable'` default, or `'trial'`) and selects the appropriate view
+- Premium plugin code adds `cmss_patch_channel` option (`'stable'` default, or `'trial'`) and selects the appropriate view
 - Add `trial` and `unstable` to the `status` enum checks throughout runtime
 - Implement `patch-trial.php` and `patch-promote.php`
 - Modify `stability-gate.php` to consult `patch_stability` view with per-patch thresholds
 
 ### Phase 3: Enhanced Health Check
-- Implement per-site probe list discovery (`wpids_health_probes` option)
+- Implement per-site probe list discovery (`cmss_health_probes` option)
 - Add `php -l` pre/post check in `apply_single_patch()`
 - Add targeted post-patch probes from patch metadata
 
@@ -615,7 +615,7 @@ Scripts to support the new lifecycle:
 
 ### Phase 5: Free-Tier Trial Model + Premium Channel Config
 - Free plugin code has no patch channel setting and always queries `eligible_free_patches`; cloud controls visibility entirely via that view
-- Premium plugin code gains `wpids_patch_channel` option (`'stable'` default, `'trial'` opt-in); selects `eligible_stable_patches` or `eligible_trial_patches`
+- Premium plugin code gains `cmss_patch_channel` option (`'stable'` default, `'trial'` opt-in); selects `eligible_stable_patches` or `eligible_trial_patches`
 - Premium trial users receive both `stable` and `trial` patches (trial view includes stable), preventing missed promotions
 - Telemetry tags each outcome with `was_trial` so the stability view can separate trial metrics from stable
 - Cloud can adjust free-tier visibility by modifying rows in `eligible_free_patches` without a plugin update

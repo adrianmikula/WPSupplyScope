@@ -1,9 +1,9 @@
 <?php
 
-function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 'trunk'): string
+function cmss_fetch_wordpress_org_source(string $pluginSlug, string $version = 'trunk'): string
 {
     $sanitized = preg_replace('/[^a-z0-9_-]/i', '_', $pluginSlug);
-    $tmpDir = sys_get_temp_dir() . '/wpids_source_' . $sanitized . '_' . uniqid();
+    $tmpDir = sys_get_temp_dir() . '/cmss_source_' . $sanitized . '_' . uniqid();
 
     if (!mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
         throw new RuntimeException('Failed to create source directory: ' . $tmpDir);
@@ -12,7 +12,7 @@ function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 
     if ($version === 'trunk') {
         $checkoutDir = $tmpDir . '/' . $sanitized;
         if (!mkdir($checkoutDir, 0755, true) && !is_dir($checkoutDir)) {
-            wpids_cleanup_dir($tmpDir);
+            cmss_cleanup_dir($tmpDir);
             throw new RuntimeException('Failed to create checkout directory');
         }
 
@@ -22,7 +22,7 @@ function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 
 
         exec($cmd, $outputLines, $exitCode);
         if ($exitCode !== 0) {
-            wpids_cleanup_dir($tmpDir);
+            cmss_cleanup_dir($tmpDir);
             throw new RuntimeException('SVN checkout failed: ' . implode("\n", $outputLines));
         }
 
@@ -31,7 +31,7 @@ function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 
 
         exec($cmd, $outputLines, $exitCode);
         if ($exitCode !== 0) {
-            wpids_cleanup_dir($tmpDir);
+            cmss_cleanup_dir($tmpDir);
             throw new RuntimeException('SVN update failed: ' . implode("\n", $outputLines));
         }
 
@@ -45,7 +45,7 @@ function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 
 
         exec($cmd, $outputLines, $exitCode);
         if ($exitCode !== 0) {
-            wpids_cleanup_dir($tmpDir);
+            cmss_cleanup_dir($tmpDir);
             throw new RuntimeException('SVN checkout of tag failed: ' . implode("\n", $outputLines));
         }
 
@@ -53,16 +53,16 @@ function wpids_fetch_wordpress_org_source(string $pluginSlug, string $version = 
     }
 
     if (!is_dir($sourceDir) || !count(scandir($sourceDir)) > 2) {
-        wpids_cleanup_dir($tmpDir);
+        cmss_cleanup_dir($tmpDir);
         throw new RuntimeException('SVN checkout produced empty directory for ' . $pluginSlug . ' @ ' . $version);
     }
 
     return $sourceDir;
 }
 
-function wpids_fetch_packagist_source(string $vendor, string $package, string $version): string
+function cmss_fetch_packagist_source(string $vendor, string $package, string $version): string
 {
-    $tmpDir = sys_get_temp_dir() . '/wpids_packagist_' . $vendor . '_' . $package . '_' . uniqid();
+    $tmpDir = sys_get_temp_dir() . '/cmss_packagist_' . $vendor . '_' . $package . '_' . uniqid();
 
     if (!mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
         throw new RuntimeException('Failed to create temp directory');
@@ -82,28 +82,28 @@ function wpids_fetch_packagist_source(string $vendor, string $package, string $v
     }
 
     if ($innerDir === null) {
-        wpids_cleanup_dir($tmpDir);
+        cmss_cleanup_dir($tmpDir);
         throw new RuntimeException('Unexpected tarball structure: no top-level directory in ' . $extractDir);
     }
 
     return $extractDir . '/' . $innerDir;
 }
 
-function wpids_fetch_plugin_source(string $pluginSlug, string $version = 'trunk', string $type = 'auto'): string
+function cmss_fetch_plugin_source(string $pluginSlug, string $version = 'trunk', string $type = 'auto'): string
 {
     if ($type === 'packagist' || ($type === 'auto' && strpos($pluginSlug, '/') !== false)) {
         [$vendor, $package] = explode('/', $pluginSlug, 2);
-        return wpids_fetch_packagist_source($vendor, $package, $version);
+        return cmss_fetch_packagist_source($vendor, $package, $version);
     }
 
     if ($type === 'wordpress.org' || $type === 'auto') {
-        return wpids_fetch_wordpress_org_source($pluginSlug, $version);
+        return cmss_fetch_wordpress_org_source($pluginSlug, $version);
     }
 
     throw new InvalidArgumentException('Unsupported source type: ' . $type);
 }
 
-function wpids_cleanup_dir(string $dir): void
+function cmss_cleanup_dir(string $dir): void
 {
     if (!is_dir($dir)) {
         return;
@@ -121,7 +121,7 @@ function wpids_cleanup_dir(string $dir): void
 
         $path = $dir . '/' . $item;
         if (is_dir($path)) {
-            wpids_cleanup_dir($path);
+            cmss_cleanup_dir($path);
         } else {
             @unlink($path);
         }

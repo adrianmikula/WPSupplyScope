@@ -24,7 +24,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
     public function test_valid_php_passes_ast_validation()
     {
         $original = file_get_contents(__DIR__ . '/_fixtures/plugins/ast-test-plugin/ast-test-plugin.php');
-        $result = wpids_validate_patch_ast($original, $original, 'ast-test-plugin.php');
+        $result = cmss_validate_patch_ast($original, $original, 'ast-test-plugin.php');
 
         $this->assertTrue($result->passed);
         $this->assertStringContainsString('structurally valid', $result->message);
@@ -35,7 +35,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '<?php class Foo { public function bar() { return 1; ';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('parse error', $result->message);
@@ -46,7 +46,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } } class Bar { public function baz() { return 2; } }';
         $patched  = '<?php class Foo { public function bar() { return 1; } }';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('Class count mismatch', $result->message);
@@ -57,7 +57,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } public function baz() { return 2; } }';
         $patched  = '<?php class Foo { public function bar() { return 1; } }';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('method count mismatch', $result->message);
@@ -68,7 +68,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = $original . str_repeat("\n/* padding */", 100);
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('unreasonably different', $result->message);
@@ -79,7 +79,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '<?php class Foo { public function bar() { return 2; } }';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertTrue($result->passed);
         $this->assertStringContainsString('structurally valid', $result->message);
@@ -100,7 +100,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
 
         $patched = implode("\n", $patchedLines);
 
-        $result = wpids_validate_patch_ast($originalCode, $patched, 'ast-test-plugin.php');
+        $result = cmss_validate_patch_ast($originalCode, $patched, 'ast-test-plugin.php');
 
         $this->assertTrue($result->passed, $result->message);
         $this->assertStringContainsString('structurally valid', $result->message);
@@ -109,10 +109,10 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
     public function test_get_function_node_names_lists_methods()
     {
         $code = '<?php class Foo { public function bar() {} private function baz() {} public $prop; }';
-        $class = wpids_parse_php($code, 'test.php');
+        $class = cmss_parse_php($code, 'test.php');
 
         $this->assertNotNull($class);
-        $names = wpids_get_function_node_names($class);
+        $names = cmss_get_function_node_names($class);
 
         $this->assertContains('$->bar', $names);
         $this->assertContains('$->baz', $names);
@@ -122,10 +122,10 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
     public function test_find_function_by_name_returns_method_node()
     {
         $code = '<?php class Foo { public function bar() { return 1; } public function baz() { return 2; } }';
-        $class = wpids_parse_php($code, 'test.php');
+        $class = cmss_parse_php($code, 'test.php');
 
         $this->assertNotNull($class);
-        $method = wpids_find_function_by_name($class, 'baz');
+        $method = cmss_find_function_by_name($class, 'baz');
 
         $this->assertNotNull($method);
         $this->assertInstanceOf(Node\Stmt\ClassMethod::class, $method);
@@ -137,7 +137,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '<?php class Foo { public function bar() { return 1; ';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('parse error', $result->message);
@@ -148,7 +148,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '#!/bin/bash\necho hello world';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
     }
@@ -158,7 +158,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Alpha {} class Beta {}';
         $patched  = '<?php class Alpha {}';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertArrayHasKey('original_classes', $result->details);
@@ -172,7 +172,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '<?php class Foo { public function bar() { return 2; } }' . str_repeat("\n", 200);
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertArrayHasKey('delta_ratio', $result->details);
@@ -184,7 +184,7 @@ class PatchAstValidationTest extends PHPUnit\Framework\TestCase
         $original = '<?php class Foo { public function bar() { return 1; } }';
         $patched  = '<?php class Foo { public function bar() { return 1; } public function baz() { return 2; } }';
 
-        $result = wpids_validate_patch_ast($original, $patched, 'test.php');
+        $result = cmss_validate_patch_ast($original, $patched, 'test.php');
 
         $this->assertFalse($result->passed);
         $this->assertStringContainsString('method count mismatch', $result->message);

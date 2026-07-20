@@ -1,11 +1,11 @@
 <?php
 if ( ! defined( 'ABSPATH' ) ) exit;
 
-class WPIDS_Schedule {
+class CMSS_Schedule {
 
     public function should_apply( $patch ) {
-        $window_start = get_option( 'wpids_patch_window_start', '08:00' );
-        $window_end   = get_option( 'wpids_patch_window_end', '18:00' );
+        $window_start = get_option( 'cmss_patch_window_start', '08:00' );
+        $window_end   = get_option( 'cmss_patch_window_end', '18:00' );
 
         if ( ! $this->is_within_window( $window_start, $window_end ) ) {
             return false;

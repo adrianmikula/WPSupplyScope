@@ -27,7 +27,7 @@ if (!file_exists($_tests_dir . '/includes/functions.php')) {
 require_once $_tests_dir . '/includes/functions.php';
 
 tests_add_filter('muplugins_loaded', function () {
-    require dirname(__DIR__, 2) . '/free/wp-insecure-dependency-scanner.php';
+    require dirname(__DIR__, 2) . '/free/codemedic-supplyscope.php';
     require dirname(__DIR__, 2) . '/premium/includes/patcher.php';
     require dirname(__DIR__, 2) . '/free/includes/manifest.php';
     require dirname(__DIR__, 2) . '/premium/includes/rollback.php';

@@ -7,7 +7,7 @@ function get_default_branch(string $repoUrl): ?string
     }
 
     $response = fetch_url('https://api.github.com/repos/' . $matches[1], [
-        'User-Agent: wp-insecure-dependency-scanner/1.0'
+        'User-Agent: codemedic-supplyscope/1.0'
     ]);
 
     if ($response === null) {
@@ -68,7 +68,7 @@ function git_get_fix_commit(string $repoUrl, string $versionTag): ?string
     }
 
     $response = fetch_url('https://api.github.com/repos/' . $matches[1] . '/commits?sha=' . urlencode($versionTag) . '&per_page=1', [
-        'User-Agent: wp-insecure-dependency-scanner/1.0'
+        'User-Agent: codemedic-supplyscope/1.0'
     ]);
 
     if ($response === null) {
@@ -87,7 +87,7 @@ function git_diff_files(string $repoUrl, string $commitSha): array
 
     $response = fetch_url(
         'https://api.github.com/repos/' . $matches[1] . '/commits/' . $commitSha,
-        ['User-Agent: wp-insecure-dependency-scanner/1.0']
+        ['User-Agent: codemedic-supplyscope/1.0']
     );
 
     if ($response === null) {
@@ -114,7 +114,7 @@ function git_get_file_content(string $repoUrl, string $commitSha, string $filePa
     $encodedPath = rawurlencode(ltrim($filePath, '/'));
     $response = fetch_url(
         'https://api.github.com/repos/' . $matches[1] . '/contents/' . $encodedPath . '?ref=' . $commitSha,
-        ['User-Agent: wp-insecure-dependency-scanner/1.0']
+        ['User-Agent: codemedic-supplyscope/1.0']
     );
 
     if ($response === null) {

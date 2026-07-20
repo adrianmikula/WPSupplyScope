@@ -24,7 +24,7 @@ The current scanner has three detection methods, each with a blind spot:
 | Method | What It Finds | Misses |
 |--------|---------------|--------|
 | Composer deps → OSV.dev (`Packagist`) | CVEs in Composer packages | Plugin logic flaws (no `vendor/` dir) |
-| PHP source grep (`WPIDS_Source_Scanner`) | Dangerous functions (`eval`, `assert`, `exec`) | Logic flaws without dangerous functions |
+| PHP source grep (`CMSS_Source_Scanner`) | Dangerous functions (`eval`, `assert`, `exec`) | Logic flaws without dangerous functions |
 | JS scanner → OSV.dev (`npm`) | CVEs in bundled JS libraries | WordPress plugin CVEs |
 
 Every plugin tested (Kirki, LatePoint, Ultimate WooCommerce Auction Pro, Download Manager, Everest Forms) contained logic-flaw vulnerabilities — XSS, privilege escalation, auth bypass — that **none** of these methods detect. These are not CVE-database misses; they are zero-day or unlisted vulnerabilities that only source-code analysis can find.
@@ -57,7 +57,7 @@ AST-based taint analysis closes this gap by asking a different question: not *"h
 
 ### Integration into the Existing Pipeline
 
-The current discovery flow in `wpids_do_discovery()` (`free/wp-insecure-dependency-scanner.php:65-298`):
+The current discovery flow in `cmss_do_discovery()` (`free/codemedic-supplyscope.php:65-298`):
 
 ```
 Enumerate plugins → Composer manifest → CVE client → Impact classifier
@@ -67,7 +67,7 @@ Enumerate plugins → Composer manifest → CVE client → Impact classifier
                                                JS scanner → OSV.dev
 ```
 
-Phase 0b replaces the grep-based `WPIDS_Source_Scanner` with an AST-based analyzer:
+Phase 0b replaces the grep-based `CMSS_Source_Scanner` with an AST-based analyzer:
 
 ```
 Enumerate plugins ──→ Composer manifest → CVE client → Impact classifier
@@ -111,13 +111,13 @@ Key design decisions:
 
 #### Step 2: Integrate analyzer as a subprocess (5-7 days)
 
-- Create `free/includes/ast-scanner.php` with class `WPIDS_AST_Scanner`
+- Create `free/includes/ast-scanner.php` with class `CMSS_AST_Scanner`
 - Accept a plugin directory path; invoke the external tool; parse its JSON/SARIF output
 - Map findings to the internal finding format (same structure as CVE findings)
 - Handle timeouts, missing tool errors, and malformed output gracefully
 
 ```php
-class WPIDS_AST_Scanner {
+class CMSS_AST_Scanner {
     private $tool_path;      // Path to semgrep / wp-taint-scan binary
     private $rules_path;     // Path to WordPress-specific rules
 
@@ -134,7 +134,7 @@ class WPIDS_AST_Scanner {
 }
 ```
 
-#### Step 3: Wire into `wpids_do_discovery()` (1 day)
+#### Step 3: Wire into `cmss_do_discovery()` (1 day)
 
 - Call `AST_Scanner::scan_plugin()` for each active plugin (alongside existing Composer + JS scans)
 - Merge findings with CVE data in the admin UI
@@ -251,7 +251,7 @@ Patchstack is the dominant CVE-database competitor but does not do source-code a
 
 **Multi-layer report: security + performance + quality in one view.** Sajjetti detects security, performance, and code-quality issues in a single scan, then groups them into tabs. This gives users more value per scan. Phase 0b already has the "Technical" and "Business Impact" tab split; extending to a third "Performance & Quality" tab for lightweight checks (PHP version compatibility, deprecated function usage, etc.) would match this pattern.
 
-**File-by-file drill-down with actionable recommendations.** Sajjetti's report shows exact file + line for each finding, with a suggestion for how to fix it. Phase 0b already has file/line info from `WPIDS_Source_Scanner`; adding a fix suggestion (even a generic one like "wrap this variable with `esc_html()` before output") dramatically increases utility.
+**File-by-file drill-down with actionable recommendations.** Sajjetti's report shows exact file + line for each finding, with a suggestion for how to fix it. Phase 0b already has file/line info from `CMSS_Source_Scanner`; adding a fix suggestion (even a generic one like "wrap this variable with `esc_html()` before output") dramatically increases utility.
 
 **Optional AI triage as an upgrade.** Sajjetti keeps the core scan local and free, and offers AI-powered deep analysis as a paid add-on (via API call to their cloud). This preserves privacy for the default path while offering an upgrade path for users who want deeper analysis. Phase 0b could offer the same: local AST scan is free; sending findings to an LLM for context-aware prioritization and fix generation is a premium feature.
 
@@ -311,7 +311,7 @@ This is distinct from CVE detection and AST scanning — it answers a different 
 | 🔴 Red | > 7 days | Vendor takes weeks+ to patch | High concern; seek replacement plugin |
 | ⚫ Gray | No data | First CVE for this vendor; no history yet | Not enough data |
 
-Thresholds are configurable via a WordPress filter (`wpids_patch_velocity_thresholds`) so enterprises can tighten to e.g. 1 hour / 24 hours.
+Thresholds are configurable via a WordPress filter (`cmss_patch_velocity_thresholds`) so enterprises can tighten to e.g. 1 hour / 24 hours.
 
 #### Data Sources
 
@@ -320,7 +320,7 @@ Thresholds are configurable via a WordPress filter (`wpids_patch_velocity_thresh
 | CVE disclosure date | WPScan / Patchstack / NVD API | `publishedDate` field in CVE JSON |
 | Fixed-in version | WPScan / Patchstack CVE entry | `fixed_in` field |
 | Fixed version release date | WordPress.org Plugin API | `GET /plugins/info/1.0/{slug}.json` → `versions` object → `last_updated` per version |
-| Plugin slug | Active plugin enumeration | `wpids_get_active_plugins()` in `shared/wp-compat.php` |
+| Plugin slug | Active plugin enumeration | `cmss_get_active_plugins()` in `shared/wp-compat.php` |
 
 #### Calculation
 
@@ -334,7 +334,7 @@ For each plugin with ≥ 1 resolved CVE:
 
   vendor_score = median(patch_time across all CVEs for this plugin's author)
 
-  Store in wp_options: wpids_patch_velocity
+  Store in wp_options: cmss_patch_velocity
   Keyed by plugin_slug → { vendor, cves_analyzed, median_hours, max_hours, last_updated }
 ```
 
@@ -344,11 +344,11 @@ The vendor score aggregates across *all* CVEs for the same plugin author (using 
 
 ##### Step 1: Data collection on discovery cron
 
-Add to `wpids_do_discovery()` — after existing CVE fetch, for each CVE finding:
+Add to `cmss_do_discovery()` — after existing CVE fetch, for each CVE finding:
 
 ```php
 // Pseudocode for the velocity tracker
-$velocity = new WPIDS_Patch_Velocity();
+$velocity = new CMSS_Patch_Velocity();
 
 foreach ( $patches as $patch ) {
     if ( $patch['fixed_version'] && $patch['cve_published'] ) {
@@ -362,10 +362,10 @@ foreach ( $patches as $patch ) {
 }
 
 $velocity->calculate_scores();
-update_option( 'wpids_patch_velocity', $velocity->get_scores() );
+update_option( 'cmss_patch_velocity', $velocity->get_scores() );
 ```
 
-The `fixed_version` release date requires a WordPress.org API call. Cache responses with a 24-hour TTL (`set_transient('wpids_wpapi_plugin_versions_' . $slug, ...)`) to avoid rate limiting.
+The `fixed_version` release date requires a WordPress.org API call. Cache responses with a 24-hour TTL (`set_transient('cmss_wpapi_plugin_versions_' . $slug, ...)`) to avoid rate limiting.
 
 ##### Step 2: Admin UI — Plugin inventory with velocity column
 
@@ -385,7 +385,7 @@ The trend column tracks whether the vendor's patch time is improving, stable, or
 In the existing admin table (`render_technical_table()`), add a colored pill badge next to each plugin name:
 
 ```html
-<span class="wpids-velocity-badge wpids-velocity-<?php echo esc_attr( $color ); ?>"
+<span class="cmss-velocity-badge cmss-velocity-<?php echo esc_attr( $color ); ?>"
       title="Median patch time: <?php echo esc_attr( $median_label ); ?>">
   <?php echo esc_html( $median_label ); ?>
 </span>
@@ -394,10 +394,10 @@ In the existing admin table (`render_technical_table()`), add a colored pill bad
 CSS classes:
 
 ```css
-.wpids-velocity-green  { background: #4CAF50; color: #fff; }
-.wpids-velocity-yellow { background: #FFC107; color: #000; }
-.wpids-velocity-red    { background: #F44336; color: #fff; }
-.wpids-velocity-gray   { background: #9E9E9E; color: #fff; }
+.cmss-velocity-green  { background: #4CAF50; color: #fff; }
+.cmss-velocity-yellow { background: #FFC107; color: #000; }
+.cmss-velocity-red    { background: #F44336; color: #fff; }
+.cmss-velocity-gray   { background: #9E9E9E; color: #fff; }
 ```
 
 ##### Step 4: Admin UI — Velocity trends chart
