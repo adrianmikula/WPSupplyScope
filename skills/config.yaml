@@ -1,0 +1,87 @@
+# Config for api-data-verifier skill
+# skill_version: 1.0.0
+
+# ── API Base URLs ──────────────────────────────────────────────
+apis:
+  osv_batch:
+    url: "https://api.osv.dev/v1/querybatch"
+    method: POST
+    content_type: "application/json"
+    timeout_seconds: 30
+    notes: "Returns abbreviated vulns: {id, only. Does NOT return published, affected, summary."
+
+  osv_individual:
+    url_template: "https://api.osv.dev/v1/vulns/{id}"
+    method: GET
+    timeout_seconds: 10
+    notes: "Returns full vuln object with published, affected, summary, aliases, database_specific."
+
+  nvd:
+    url: "https://services.nvd.nist.gov/rest/json/cves/2.0"
+    method: GET
+    timeout_seconds: 20
+    notes: "Keyword search by plugin display name. No fixed_version — extracted from description via regex."
+
+  wpvulnerability:
+    url_template: "https://www.wpvulnerability.net/api/v1/vulnerability/plugin/{slug}/"
+    method: GET
+    headers:
+      Accept: "application/json"
+      User-Agent: "codemedic-supplyscope"
+    timeout_seconds: 20
+    notes: "Returns error:1 when plugin not found or no vulns known."
+
+  wp_plugin_info:
+    url_template: "https://api.wordpress.org/plugins/info/1.0/{slug}.json"
+    method: GET
+    timeout_seconds: 10
+    notes: "Returns version timestamps. Version values can be strings or objects with last_updated."
+
+  wp_download:
+    url_template: "https://downloads.wordpress.org/plugin/{slug}.{version}.zip"
+    method: HEAD
+    timeout_seconds: 10
+    notes: "Use Last-Modified header for release timestamp. Returns 404 if version not found."
+
+# ── OSV Field Extraction ──────────────────────────────────────
+osv_field_map:
+  batch_response:
+    available_fields: ["id", "modified"]
+    missing_fields: ["published", "affected", "summary", "aliases", "database_specific"]
+  individual_response:
+    published: ".published"
+    fixed_version: ".affected[].ranges[].events[] | select(.fixed) | .fixed"
+    cve_id_from_alias: ".aliases[] | select(startswith(\"CVE-\"))"
+    cve_id_fallback: ".id"
+    summary: ".summary"
+    details_fallback: ".details[:500]"
+    severity: ".database_specific.severity"
+
+# ── NVD Field Extraction ──────────────────────────────────────
+nvd_field_map:
+  cve_id: ".vulnerabilities[0].cve.id"
+  published: ".vulnerabilities[0].cve.published"
+  english_description: ".vulnerabilities[0].cve.descriptions[] | select(.lang==\"en\") | .value"
+  total_results: ".totalResults"
+
+# ── WPVulnerability Field Extraction ──────────────────────────
+wpv_field_map:
+  fixed_version: ".data[0].fixed_in"
+  cve_id_from_source: ".data[0].source[].link"
+  cve_id_from_title: ".data[0].title"
+  version_affected: ".data[0].version_affected"
+
+# ── WordPress.org Field Extraction ─────────────────────────────
+wporg_field_map:
+  version_timestamp: ".versions[\"{version}\"]"
+  download_last_modified: "Last-Modified header (RFC 2822 format)"
+
+# ── Cache Settings ────────────────────────────────────────────
+cache:
+  osv_vuln_ttl: "DAY_IN_SECONDS"
+  wp_plugin_versions_ttl: "DAY_IN_SECONDS"
+  nvd_results_ttl: "DAY_IN_SECONDS"
+  wpv_results_ttl: "DAY_IN_SECONDS"
+
+# ── Version ───────────────────────────────────────────────────
+skill_version: "1.0.0"

@@ -5,7 +5,6 @@
  * Description: Scans WordPress plugins for vulnerable Composer dependencies and reports CVEs before they become breaches.
  * Version:     1.0.0
  * Author:      Adrian M
- * Author URI:  https://wordpress.org/plugins/codemedic-supplyscope/
  * License:     GPL v2 or later
  * Text Domain: codemedic-supplyscope
  * Domain Path: /languages

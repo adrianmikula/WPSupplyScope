@@ -1,0 +1,207 @@
+# Skill-to-code mapping for api-data-verifier
+# Generated: 2026-07-21
+
+skill_version = "1.0.0"
+codebase_version = "8e67c58"
+
+# ── API: OSV Batch ────────────────────────────────────────────
+[[capabilities]]
+name = "OSV Batch Query"
+description = "Query OSV batch API to discover vulnerability IDs for Composer packages"
+
+  [[capabilities.sections]]
+  skill_section = "Step 2 — Query OSV Batch API"
+  config_path = "apis.osv_batch.url"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/cve-client.php", type = "entrypoint", function = "query_osv" },
+  ]
+  test_files = ["tests/CveClientTest.php"]
+
+  [[capabilities.sections]]
+  skill_section = "Step 2 — Batch response shape (id, modified only)"
+  config_path = "osv_field_map.batch_response"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/cve-client.php", type = "logic", function = "query_osv" },
+  ]
+  test_files = ["tests/CveClientTest.php"]
+
+# ── API: OSV Individual ───────────────────────────────────────
+[[capabilities]]
+name = "OSV Individual Fetch"
+description = "Fetch full vulnerability details from OSV individual endpoint after batch discovery"
+
+  [[capabilities.sections]]
+  skill_section = "Step 3 — Query OSV Individual API"
+  config_path = "apis.osv_individual.url_template"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/cve-client.php", type = "entrypoint", function = "fetch_osv_vulns" },
+  ]
+  test_files = ["tests/CveClientTest.php", "tests/CveClientIntegrationTest.php"]
+
+  [[capabilities.sections]]
+  skill_section = "Step 3 — Field extraction checklist"
+  config_path = "osv_field_map.individual_response"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/cve-client.php", type = "logic", function = "osv_vuln_to_patch" },
+    { file = "free/includes/cve-client.php", type = "logic", function = "extract_cve_id" },
+    { file = "free/includes/cve-client.php", type = "logic", function = "extract_osv_severity" },
+  ]
+  test_files = ["tests/CveClientTest.php"]
+
+# ── API: NVD ──────────────────────────────────────────────────
+[[capabilities]]
+name = "NVD CVE Query"
+description = "Query NVD API for CVE published dates and descriptions by plugin display name"
+
+  [[capabilities.sections]]
+  skill_section = "Step 4 — Query NVD API"
+  config_path = "apis.nvd.url"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "entrypoint", function = "query_nvd_for_plugin" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+  [[capabilities.sections]]
+  skill_section = "Step 4 — Field extraction checklist"
+  config_path = "nvd_field_map"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "query_nvd_for_plugin" },
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "cve_matches_plugin" },
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "cpe_matches_plugin" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+  [[capabilities.sections]]
+  skill_section = "Step 4 — fixed_version regex extraction"
+  config_path = null
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "extract_fixed_version" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+# ── API: WPVulnerability ──────────────────────────────────────
+[[capabilities]]
+name = "WPVulnerability Query"
+description = "Query WPVulnerability API for WordPress plugin CVE data with version info"
+
+  [[capabilities.sections]]
+  skill_section = "Step 5 — Query WPVulnerability API"
+  config_path = "apis.wpvulnerability.url_template"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "entrypoint", function = "query_wpvulnerability_for_plugin" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+  [[capabilities.sections]]
+  skill_section = "Step 5 — Field extraction checklist"
+  config_path = "wpv_field_map"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "query_wpvulnerability_for_plugin" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+# ── API: WordPress.org Plugin Info ─────────────────────────────
+[[capabilities]]
+name = "WordPress.org Plugin Info"
+description = "Query WordPress.org API for plugin version release timestamps"
+
+  [[capabilities.sections]]
+  skill_section = "Step 6 — Query WordPress.org Plugin Info API"
+  config_path = "apis.wp_plugin_info.url_template"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "entrypoint", function = "fetch_plugin_versions" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+# ── API: WordPress.org Download Headers ────────────────────────
+[[capabilities]]
+name = "WordPress.org Download Headers"
+description = "Fetch download Last-Modified header for plugin version release timestamp"
+
+  [[capabilities.sections]]
+  skill_section = "Step 7 — Query WordPress.org Download Headers"
+  config_path = "apis.wp_download.url_template"
+  config_file = "config.yaml"
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "entrypoint", function = "try_download_header_timestamp" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+# ── Cross-API: Merge Logic ────────────────────────────────────
+[[capabilities]]
+name = "NVD + WPVulnerability Merge"
+description = "Merge CVE data from NVD and WPVulnerability sources for a single plugin"
+
+  [[capabilities.sections]]
+  skill_section = "Cross-API Verification — Check 2"
+  config_path = null
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "merge_cve_sources" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php"]
+
+# ── Cross-API: Eligibility Filtering ──────────────────────────
+[[capabilities]]
+name = "Patch Velocity Eligibility"
+description = "Filter classified patches by fixed_version, cve_published, and plugin slug"
+
+  [[capabilities.sections]]
+  skill_section = "Cross-API Verification — field presence"
+  config_path = null
+  impl_files = [
+    { file = "free/codemedic-supplyscope.php", type = "logic", function = "cmss_do_discovery" },
+  ]
+  test_files = ["tests/MainPluginTest.php"]
+
+# ── Cross-API: Velocity Scoring ───────────────────────────────
+[[capabilities]]
+name = "Patch Velocity Scoring"
+description = "Calculate median/max patch time from CVE published dates and release timestamps"
+
+  [[capabilities.sections]]
+  skill_section = "Cross-API Verification — Check 3"
+  config_path = null
+  impl_files = [
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "calculate_scores" },
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "calculate_patch_time" },
+    { file = "free/includes/patch-velocity.php", type = "logic", function = "get_version_release_timestamp" },
+  ]
+  test_files = ["tests/PatchVelocityTest.php", "tests/PatchVelocityIntegrationTest.php"]
+
+# ── External Services ─────────────────────────────────────────
+[external_services]
+  name = "OSV.dev"
+  purpose = "Open Source Vulnerability database for Composer/Packagist packages"
+  api_version = "v1"
+  config_path = "apis.osv_batch.url"
+  skill_impact = "Batch API only returns {id, modified}; individual fetch required for full data"
+
+  [[external_services.fields]]
+  name = "NVD (NIST)"
+  purpose = "National Vulnerability Database for CVE published dates and descriptions"
+  api_version = "2.0"
+  config_path = "apis.nvd.url"
+  skill_impact = "Rate limited; keyword search may match unrelated products"
+
+  [[external_services.fields]]
+  name = "WPVulnerability"
+  purpose = "WordPress-specific vulnerability database"
+  api_version = "v1"
+  config_path = "apis.wpvulnerability.url_template"
+  skill_impact = "API may return error:1 for plugins with no known vulns"
+
+  [[external_services.fields]]
+  name = "WordPress.org Plugin API"
+  purpose = "Plugin version metadata and download timestamps"
+  api_version = "1.0"
+  config_path = "apis.wp_plugin_info.url_template"
+  skill_impact = "Only covers plugins hosted on wordpress.org"

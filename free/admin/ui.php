@@ -405,6 +405,7 @@ class CMSS_Admin {
 
                     $name = isset( $plugin_info['name'] ) ? $plugin_info['name'] : $plugin_file;
                     $slug = self::normalize_slug( $plugin_file );
+                    $plugin_cats = array();
 
                     $base_status = isset( $plugin_info['status'] ) ? $plugin_info['status'] : 'green';
                     $vulns = isset( $plugin_info['vulnerabilities'] ) ? $plugin_info['vulnerabilities'] : 0;
