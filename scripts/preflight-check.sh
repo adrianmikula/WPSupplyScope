@@ -2,7 +2,7 @@
 set -e
 
 PLUGIN_SLUG="codemedic-supplyscope"
-DIR="build/$PLUGIN_SLUG"
+DIR="${DIR:-build/$PLUGIN_SLUG}"
 HAS_ERROR=0
 
 check() {
