@@ -80,6 +80,33 @@ else
 fi
 
 echo ""
+echo "=== PHP syntax ==="
+LINT_ERRORS=""
+while IFS= read -r -d '' file; do
+    if ! php -l "$file" >/dev/null 2>&1; then
+        LINT_ERRORS+="Syntax error in $file"$'\n'
+    fi
+done < <(find "$DIR" -name '*.php' -print0)
+check "PHP syntax" "$LINT_ERRORS"
+
+echo ""
+echo "=== Plugin assets ==="
+check "in-plugin logo" "$(if [ ! -f "$DIR/assets/logo.png" ]; then echo "assets/logo.png missing"; fi)"
+
+echo ""
+echo "=== Version / readme consistency ==="
+README="$DIR/readme.txt"
+if [ ! -f "$README" ]; then
+    check "readme.txt exists" "readme.txt not found in $DIR"
+else
+    HEADER_VERSION=$(grep -oP "Version:\s+\K\S+" "$MAIN_FILE" 2>/dev/null || true)
+    STABLE_TAG=$(grep -oP "Stable tag:\s+\K\S+" "$README" 2>/dev/null || true)
+    check "readme stable tag matches plugin version" "$(if [ "$STABLE_TAG" != "$HEADER_VERSION" ]; then echo "readme.txt Stable tag: ${STABLE_TAG:-not set}; plugin header: ${HEADER_VERSION:-not set}"; fi)"
+    check "readme.txt tested-up-to" "$(if ! grep -q "Tested up to:" "$README"; then echo "missing 'Tested up to:'"; fi)"
+    check "readme.txt requires-at-least" "$(if ! grep -q "Requires at least:" "$README"; then echo "missing 'Requires at least:'"; fi)"
+fi
+
+echo ""
 echo "=== Done ==="
 if [ "$HAS_ERROR" -eq 0 ]; then
     echo "All checks passed. Ready to submit."

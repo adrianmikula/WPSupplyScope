@@ -113,11 +113,16 @@ TESTING_EOF
     echo "  -> Testing version: done"
 fi
 
-# Cleanup
+# Extract a local copy for preflight / inspection
+rm -rf "$BUILD_DIR/$PLUGIN_SLUG"
+unzip -qo "$BUILD_DIR/$PLUGIN_SLUG.zip" -d "$BUILD_DIR/"
+
+# Cleanup temp dirs
 rm -rf "$BUILD_DIR/_free" "$BUILD_DIR/_premium" "$BUILD_DIR/_testing"
 
 echo ""
 echo "Build complete:"
+echo "  $BUILD_DIR/$PLUGIN_SLUG/    (extracted for preflight)"
 echo "  $BUILD_DIR/$PLUGIN_SLUG.zip"
 echo "  $BUILD_DIR/$PLUGIN_SLUG-premium.zip"
 echo "  $BUILD_DIR/$PLUGIN_SLUG-testing.zip"

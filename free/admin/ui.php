@@ -589,7 +589,10 @@ class CMSS_Admin {
         $highest_risk = $this->calculate_highest_risk();
         ?>
         <div class="wrap cmss-wrap">
-            <h1><?php esc_html_e( 'CodeMedic SupplyScope', 'codemedic-supplyscope' ); ?></h1>
+            <h1>
+                <img src="<?php echo esc_url( plugins_url( 'assets/logo.png', CMSS_PLUGIN_FILE ) ); ?>" alt="<?php echo esc_attr( __( 'CodeMedic SupplyScope', 'codemedic-supplyscope' ) ); ?>" class="cmss-logo">
+                <?php esc_html_e( 'CodeMedic SupplyScope', 'codemedic-supplyscope' ); ?>
+            </h1>
             <p>
                 <?php esc_html_e( 'Last scan:', 'codemedic-supplyscope' ); ?>
                 <?php
