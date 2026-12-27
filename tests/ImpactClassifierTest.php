@@ -353,6 +353,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         $tmp_dir = sys_get_temp_dir() . '/cmss-test-sri-' . uniqid();
         mkdir( $tmp_dir, 0755, true );
         file_put_contents( $tmp_dir . '/inline-no-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\"></script>';\n" );
+        file_put_contents( $tmp_dir . '/inline-empty-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\"\"></script>';\n" );
+        file_put_contents( $tmp_dir . '/inline-data-integrity.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" data-integrity=\"sha384-abc\"></script>';\n" );
         file_put_contents( $tmp_dir . '/inline-with-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\"sha384-abc\" crossorigin=\"anonymous\"></script>';\n" );
         file_put_contents( $tmp_dir . '/enqueue-no-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\n" );
         file_put_contents( $tmp_dir . '/enqueue-with-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\nadd_filter( 'script_loader_tag', 'add_sri', 10, 2 );\n" );
@@ -366,6 +368,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         }
 
         $this->assertContains( '/inline-no-sri.php', $cdn_files );
+        $this->assertContains( '/inline-empty-sri.php', $cdn_files );
+        $this->assertContains( '/inline-data-integrity.php', $cdn_files );
         $this->assertContains( '/enqueue-no-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-with-sri.php', $cdn_files );
         $this->assertNotContains( '/enqueue-with-sri.php', $cdn_files );
