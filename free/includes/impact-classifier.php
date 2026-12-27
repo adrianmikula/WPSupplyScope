@@ -249,7 +249,7 @@ class CMSS_Source_Scanner {
             'risk'       => 'critical',
             'categories' => array( 'ransomware', 'financial_theft', 'data_leak', 'defacement' ),
             'patterns'   => array(
-                '/<script\\b(?=[^>]*\\s+src\\s*=\\s*["\\\']https?:\\/\\/)(?![^>]*\\s+integrity\\s*=\\s*(?:["\\\']\\s*(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+(?:\\s+(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+)*\\s*["\\\']|(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+))[^>]*>/i',
+                '/<script\\b(?=[^>]*\\s+src\\s*=\\s*["\\\']https?:\\/\\/)(?![^>]*\\s+integrity\\s*=\\s*(?:["\\\']\\s*(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+(?:\\s+(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+)*\\s*["\\\']|(?:sha256|sha384|sha512)-[A-Za-z0-9+\\/=]+(?=\\s|>|\\/)))[^>]*>/i',
             ),
         ),
         'ai_agent_surface' => array(
