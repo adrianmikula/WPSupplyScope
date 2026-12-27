@@ -358,6 +358,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         file_put_contents( $tmp_dir . '/inline-with-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\"sha384-abc\" crossorigin=\"anonymous\"></script>';\n" );
         file_put_contents( $tmp_dir . '/enqueue-no-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\n" );
         file_put_contents( $tmp_dir . '/enqueue-with-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\nadd_filter( 'script_loader_tag', 'add_sri', 10, 2 );\n" );
+        file_put_contents( $tmp_dir . '/mixed-inline-and-enqueue.php', "<?php\necho '<script src=\"https://cdn.example.com/a.js\" integrity=\"sha384-abc\"></script>';\nwp_enqueue_script( 'ext-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\n" );
+        file_put_contents( $tmp_dir . '/partial-filter-sri.php', "<?php\nwp_enqueue_script( 'lib-a', 'https://cdn.example.com/a.js', array(), '1.0.0' );\nwp_enqueue_script( 'lib-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\nadd_filter( 'script_loader_tag', function( \$tag, \$handle ) { if ( 'lib-a' === \$handle ) { return str_replace( ' src', ' integrity=\"sha384-abc\" src', \$tag ); } return \$tag; }, 10, 2 );\n" );
 
         $findings  = $scanner->scan_directory( $tmp_dir );
         $cdn_files = array();
@@ -371,6 +373,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         $this->assertContains( '/inline-empty-sri.php', $cdn_files );
         $this->assertContains( '/inline-data-integrity.php', $cdn_files );
         $this->assertContains( '/enqueue-no-sri.php', $cdn_files );
+        $this->assertContains( '/mixed-inline-and-enqueue.php', $cdn_files );
+        $this->assertContains( '/partial-filter-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-with-sri.php', $cdn_files );
         $this->assertNotContains( '/enqueue-with-sri.php', $cdn_files );
 

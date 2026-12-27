@@ -321,26 +321,49 @@ class CMSS_Source_Scanner {
 
         if (
             ! $this->has_finding_type( $findings, 'cdn_no_sri' )
-            && preg_match( '/\\bwp_(?:enqueue|register)_script\\s*\\(\\s*[\'"][^\'"]+[\'"]\\s*,\\s*[\'"]https?:\\/\\/[^\'"]+[\'"]/i', $content, $matches )
-            && ! preg_match( '/\\b(?:script_loader_tag|integrity\\s*=)/i', $content )
+            && preg_match_all( '/\\bwp_(?:enqueue|register)_script\\s*\\(\\s*[\'"]([^\'"]+)[\'"]\\s*,\\s*[\'"]https?:\\/\\/[^\'"]+[\'"]/i', $content, $enqueue_matches, PREG_SET_ORDER )
         ) {
-            $match     = $matches[0];
-            $truncated = strlen( $match ) > 40 ? substr( $match, 0, 37 ) . '...' : $match;
-            $config    = self::SCAN_PATTERNS['cdn_no_sri'];
-            $findings[] = array(
-                'type'        => 'cdn_no_sri',
-                'label'       => $config['label'],
-                'risk'        => $config['risk'],
-                'categories'  => $config['categories'],
-                'description' => sprintf(
-                    '%s detected in %s (matched: %s)',
-                    $config['label'],
-                    $relative_path,
-                    $truncated
-                ),
-                'file'        => $relative_path,
-                'match'       => $truncated,
-            );
+            $has_sri_filter = (bool) preg_match( '/\\b(?:script_loader_tag|wp_script_attributes)\\b/i', $content );
+            $unprotected_match = null;
+
+            if ( ! $has_sri_filter ) {
+                $unprotected_match = $enqueue_matches[0][0];
+            } elseif ( count( $enqueue_matches ) > 1 ) {
+                $referenced = array();
+                foreach ( $enqueue_matches as $em ) {
+                    $handle = $em[1];
+                    $count  = preg_match_all( '/[\'"]' . preg_quote( $handle, '/' ) . '[\'"]/', $content );
+                    $referenced[ $handle ] = $count > 1;
+                }
+                if ( in_array( true, $referenced, true ) ) {
+                    foreach ( $enqueue_matches as $em ) {
+                        if ( ! $referenced[ $em[1] ] ) {
+                            $unprotected_match = $em[0];
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if ( $unprotected_match !== null ) {
+                $match     = $unprotected_match;
+                $truncated = strlen( $match ) > 40 ? substr( $match, 0, 37 ) . '...' : $match;
+                $config    = self::SCAN_PATTERNS['cdn_no_sri'];
+                $findings[] = array(
+                    'type'        => 'cdn_no_sri',
+                    'label'       => $config['label'],
+                    'risk'        => $config['risk'],
+                    'categories'  => $config['categories'],
+                    'description' => sprintf(
+                        '%s detected in %s (matched: %s)',
+                        $config['label'],
+                        $relative_path,
+                        $truncated
+                    ),
+                    'file'        => $relative_path,
+                    'match'       => $truncated,
+                );
+            }
         }
 
         return $findings;
