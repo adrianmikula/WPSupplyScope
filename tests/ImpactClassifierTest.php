@@ -356,6 +356,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         file_put_contents( $tmp_dir . '/inline-empty-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\"\"></script>';\n" );
         file_put_contents( $tmp_dir . '/inline-data-integrity.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" data-integrity=\"sha384-abc\"></script>';\n" );
         file_put_contents( $tmp_dir . '/inline-with-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\"sha384-abc\" crossorigin=\"anonymous\"></script>';\n" );
+        file_put_contents( $tmp_dir . '/inline-multi-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=\" sha384-abc sha512-def \"></script>';\n" );
+        file_put_contents( $tmp_dir . '/inline-unquoted-sri.php', "<?php\necho '<script src=\"https://cdn.example.com/lib.js\" integrity=sha384-abc></script>';\n" );
         file_put_contents( $tmp_dir . '/enqueue-no-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\n" );
         file_put_contents( $tmp_dir . '/enqueue-with-sri.php', "<?php\nwp_enqueue_script( 'ext-lib', 'https://cdn.jsdelivr.net/npm/foo@1.0.0/foo.min.js', array(), '1.0.0' );\nadd_filter( 'script_loader_tag', 'add_sri', 10, 2 );\n" );
         file_put_contents( $tmp_dir . '/mixed-inline-and-enqueue.php', "<?php\necho '<script src=\"https://cdn.example.com/a.js\" integrity=\"sha384-abc\"></script>';\nwp_enqueue_script( 'ext-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\n" );
@@ -376,6 +378,8 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         $this->assertContains( '/mixed-inline-and-enqueue.php', $cdn_files );
         $this->assertContains( '/partial-filter-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-with-sri.php', $cdn_files );
+        $this->assertNotContains( '/inline-multi-sri.php', $cdn_files );
+        $this->assertNotContains( '/inline-unquoted-sri.php', $cdn_files );
         $this->assertNotContains( '/enqueue-with-sri.php', $cdn_files );
 
         $this->cleanup_temp_dir( $tmp_dir );
