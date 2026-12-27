@@ -364,6 +364,7 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         file_put_contents( $tmp_dir . '/mixed-inline-and-enqueue.php', "<?php\necho '<script src=\"https://cdn.example.com/a.js\" integrity=\"sha384-abc\"></script>';\nwp_enqueue_script( 'ext-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\n" );
         file_put_contents( $tmp_dir . '/partial-filter-sri.php', "<?php\nwp_enqueue_script( 'lib-a', 'https://cdn.example.com/a.js', array(), '1.0.0' );\nwp_enqueue_script( 'lib-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\nadd_filter( 'script_loader_tag', function( \$tag, \$handle ) { if ( 'lib-a' === \$handle ) { return str_replace( ' src', ' integrity=\"sha384-abc\" src', \$tag ); } return \$tag; }, 10, 2 );\n" );
         file_put_contents( $tmp_dir . '/dep-array-with-url-filter.php', "<?php\nwp_enqueue_script( 'lib-a', 'https://cdn.example.com/a.js', array(), '1.0.0' );\nwp_enqueue_script( 'lib-b', 'https://cdn.example.com/b.js', array( 'lib-a' ), '1.0.0' );\nadd_filter( 'script_loader_tag', 'add_sri_by_url', 10, 3 );\n" );
+        file_put_contents( $tmp_dir . '/conditional-register-partial-sri.php', "<?php\nif ( wp_register_script( 'lib-a', 'https://cdn.example.com/a.js', array(), '1.0.0' ) ) {\n    add_filter( 'script_loader_tag', function( \$tag, \$handle ) { if ( 'lib-a' === \$handle ) { return str_replace( ' src', ' integrity=\"sha384-abc\" src', \$tag ); } return \$tag; }, 10, 2 );\n}\nwp_enqueue_script( 'lib-b', 'https://cdn.example.com/b.js', array(), '1.0.0' );\n" );
 
         $findings  = $scanner->scan_directory( $tmp_dir );
         $cdn_files = array();
@@ -380,6 +381,7 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         $this->assertContains( '/enqueue-no-sri.php', $cdn_files );
         $this->assertContains( '/mixed-inline-and-enqueue.php', $cdn_files );
         $this->assertContains( '/partial-filter-sri.php', $cdn_files );
+        $this->assertContains( '/conditional-register-partial-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-with-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-multi-sri.php', $cdn_files );
         $this->assertNotContains( '/inline-unquoted-sri.php', $cdn_files );

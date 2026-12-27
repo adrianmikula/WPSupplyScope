@@ -329,7 +329,7 @@ class CMSS_Source_Scanner {
             if ( ! $has_sri_filter ) {
                 $unprotected_match = $enqueue_matches[0][0];
             } elseif ( count( $enqueue_matches ) > 1 ) {
-                $outside_enqueues = preg_replace( '/\\bwp_(?:enqueue|register)_script\\s*\\([^;]*\\)/i', '', $content );
+                $outside_enqueues = preg_replace( '/\\bwp_(?:enqueue|register)_script\\s*\\((?:\\([^()]*\\)|[^();{])*\\)/i', '', $content );
                 $referenced       = array();
                 foreach ( $enqueue_matches as $em ) {
                     $handle = $em[1];
