@@ -25,7 +25,7 @@ class CMSS_Impact_Classifier {
             'label'       => 'Financial Theft',
             'icon'        => 'dashicons-money-alt',
             'risk_label'  => 'Direct Monetary Loss',
-            'description' => 'Attackers could divert payments, steal WooCommerce transaction data, commit invoice fraud, or drain financial accounts.',
+            'description' => 'Attackers could skim or divert payments, steal WooCommerce transaction data, commit invoice fraud, or drain financial accounts.',
         ),
         'ransomware' => array(
             'label'       => 'Ransomware / Destruction',
@@ -157,32 +157,39 @@ class CMSS_Impact_Classifier {
         return array(
             'account_access' => array(
                 '/\\b(password|credential|session|auth|bypass|login|oauth|token|jwt|csrf|saml)\\b/i',
-                '/\\b(privilege escalation|authentication bypass|account takeover|session fixation)\\b/i',
+                '/\\b(privilege escalation|authentication bypass|account takeover|ato|session fixation)\\b/i',
+                '/\\b(redirect_uri|dynamic client registration|issuer binding|bola|idor|broken object level)\\b/i',
+                '/\\b(master key|virtual key|permission_callback|abilities api|wp-abilities)\\b/i',
             ),
             'data_leak' => array(
                 '/\\b(information disclosure|information exposure|path traversal|directory traversal|ssrf|file inclusion)\\b/i',
                 '/\\b(sensitive data|data leak|data exposure|pii|personally identifiable)\\b/i',
                 '/\\b(serialization|deserialization|xxe|xml external entity)\\b/i',
                 '/\\b(memory leak|buffer overread|out of bounds)\\b/i',
+                '/\\b(prompt injection|indirect injection|source map|error oracle|stack trace|exfiltration|secrets sprawl|api key|mcp|llm|ai gateway)\\b/i',
             ),
             'financial_theft' => array(
                 '/\\b(payment|invoice|financial|transaction|woocommerce|stripe|paypal|ecommerce|shopping cart)\\b/i',
                 '/\\b(price manipulation|order manipulation|refund|payment bypass)\\b/i',
+                '/\\b(payment skimming|skimmer|skimming|magecart|credit card|crypto theft|wallet)\\b/i',
             ),
             'ransomware' => array(
                 '/\\b(remote code execution|rce|code execution|arbitrary code)\\b/i',
                 '/\\b(arbitrary file|file write|file upload|unrestricted upload|zip slip|archive extraction)\\b/i',
                 '/\\b(command injection|os command|shell injection|deserialization rce)\\b/i',
                 '/\\b(sql injection|sqli|database|query injection)\\b/i',
+                '/\\b(supply chain|typosquat|lifecycle script|preinstall|postinstall|cdn hijack|script tampering|schema injection|tool poisoning|worm|subresource integrity)\\b/i',
             ),
             'outage' => array(
                 '/\\b(denial of service|dos|ddos|resource exhaustion|crash|hang|infinite loop)\\b/i',
                 '/\\b(memory corruption|segfault|null pointer|assertion)\\b/i',
+                '/\\b(rate limit|bot flood|crawler|traffic spike)\\b/i',
             ),
             'defacement' => array(
                 '/\\b(cross.site scripting|xss|injection|html injection|javascript injection)\\b/i',
-                '/\\b(open redirect|url redirect|phishing|clickjacking)\\b/i',
+                '/\\b(open redirect|url redirect|malicious redirect|phishing|clickjacking)\\b/i',
                 '/\\b(cross.site request forgery|csrf|xsrf)\\b/i',
+                '/\\b(content injection|dom clobbering|payload injection)\\b/i',
             ),
         );
     }
@@ -203,12 +210,17 @@ class CMSS_Source_Scanner {
             'categories' => array( 'account_access', 'data_leak' ),
             'patterns'   => array(
                 '/AIza[0-9A-Za-z\\-_]{35}/',
+                '/sk-proj-[a-zA-Z0-9\\-_]{20,}/',
+                '/sk-ant-[a-zA-Z0-9\\-_]{20,}/',
+                '/sk_live_[a-zA-Z0-9]{20,}/',
                 '/sk-[a-zA-Z0-9]{20,}/',
                 '/ghp_[a-zA-Z0-9]{36}/',
                 '/gho_[a-zA-Z0-9]{36}/',
                 '/ghu_[a-zA-Z0-9]{36}/',
+                '/github_pat_[a-zA-Z0-9_]{22,}/',
                 '/xox[baprs]-[0-9a-zA-Z\\-]{10,}/',
                 '/AKIA[0-9A-Z]{16}/',
+                '/LITELLM_MASTER_KEY\\s*[\'"]?\\s*(?:=>|=)\\s*[\'"]?[a-zA-Z0-9_\\-]{8,}/',
             ),
         ),
         'dangerous_code' => array(
@@ -230,6 +242,33 @@ class CMSS_Source_Scanner {
             'patterns'   => array(
                 '/\\bwp_remote_(?:get|post|request)\\s*\\(\\s*["\\\']http:\\/\\//i',
                 '/\\bfile_get_contents\\s*\\(\\s*["\\\']http:\\/\\//i',
+            ),
+        ),
+        'cdn_no_sri' => array(
+            'label'      => 'External Script Missing SRI',
+            'risk'       => 'critical',
+            'categories' => array( 'ransomware', 'financial_theft', 'data_leak', 'defacement' ),
+            'patterns'   => array(
+                '/<script\\b(?=[^>]*\\bsrc\\s*=\\s*["\\\']https?:\\/\\/)(?![^>]*\\bintegrity\\s*=)[^>]*>/i',
+            ),
+        ),
+        'ai_agent_surface' => array(
+            'label'      => 'AI / Agentic Execution Surface Risk',
+            'risk'       => 'critical',
+            'categories' => array( 'account_access', 'data_leak', 'ransomware' ),
+            'patterns'   => array(
+                '/\\bwp_register_ability\\s*\\([\\s\\S]{0,600}?[\'"]permission_callback[\'"]\\s*=>\\s*[\'"]__return_true[\'"]/i',
+                '/\\b(?:curl|wget)\\s+[^\\n;]{5,}\\|\\s*(?:sh|bash)\\b/i',
+                '/[\'"](?:system_prompt|prompt|messages)[\'"]\\s*=>[\\s\\S]{0,120}?\\$(?:_GET|_POST|_REQUEST)\\b/',
+            ),
+        ),
+        'admin_conditioned_payload' => array(
+            'label'      => 'Admin-Conditioned / Sandbox-Evasion Payload',
+            'risk'       => 'high',
+            'categories' => array( 'ransomware', 'data_leak', 'defacement' ),
+            'patterns'   => array(
+                '/navigator\\.webdriver\\b/',
+                '/wordpress_logged_in_[\\s\\S]{0,200}?(?:createElement|eval\\s*\\(|atob\\s*\\()/i',
             ),
         ),
     );
@@ -279,7 +318,41 @@ class CMSS_Source_Scanner {
                 }
             }
         }
+
+        if (
+            ! $this->has_finding_type( $findings, 'cdn_no_sri' )
+            && preg_match( '/\\bwp_(?:enqueue|register)_script\\s*\\(\\s*[\'"][^\'"]+[\'"]\\s*,\\s*[\'"]https?:\\/\\/[^\'"]+[\'"]/i', $content, $matches )
+            && ! preg_match( '/\\b(?:script_loader_tag|integrity\\s*=)/i', $content )
+        ) {
+            $match     = $matches[0];
+            $truncated = strlen( $match ) > 40 ? substr( $match, 0, 37 ) . '...' : $match;
+            $config    = self::SCAN_PATTERNS['cdn_no_sri'];
+            $findings[] = array(
+                'type'        => 'cdn_no_sri',
+                'label'       => $config['label'],
+                'risk'        => $config['risk'],
+                'categories'  => $config['categories'],
+                'description' => sprintf(
+                    '%s detected in %s (matched: %s)',
+                    $config['label'],
+                    $relative_path,
+                    $truncated
+                ),
+                'file'        => $relative_path,
+                'match'       => $truncated,
+            );
+        }
+
         return $findings;
+    }
+
+    private function has_finding_type( array $findings, string $type ): bool {
+        foreach ( $findings as $finding ) {
+            if ( isset( $finding['type'] ) && $finding['type'] === $type ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function find_php_files( string $dir, int $max_depth ): array {
