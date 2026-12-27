@@ -329,11 +329,11 @@ class CMSS_Source_Scanner {
             if ( ! $has_sri_filter ) {
                 $unprotected_match = $enqueue_matches[0][0];
             } elseif ( count( $enqueue_matches ) > 1 ) {
-                $referenced = array();
+                $outside_enqueues = preg_replace( '/\\bwp_(?:enqueue|register)_script\\s*\\([^;]*\\)/i', '', $content );
+                $referenced       = array();
                 foreach ( $enqueue_matches as $em ) {
                     $handle = $em[1];
-                    $count  = preg_match_all( '/[\'"]' . preg_quote( $handle, '/' ) . '[\'"]/', $content );
-                    $referenced[ $handle ] = $count > 1;
+                    $referenced[ $handle ] = (bool) preg_match( '/[\'"]' . preg_quote( $handle, '/' ) . '[\'"]/', $outside_enqueues );
                 }
                 if ( in_array( true, $referenced, true ) ) {
                     foreach ( $enqueue_matches as $em ) {
