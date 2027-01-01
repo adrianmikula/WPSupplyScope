@@ -26,11 +26,14 @@ if ( ! function_exists( 'cmss_get_active_plugins' ) ) {
             }
 
             $result[] = array(
-                'file' => $plugin_file,
-                'dir'  => trailingslashit( $plugin_dir ),
-                'name' => isset( $all_plugins[ $plugin_file ] )
+                'file'    => $plugin_file,
+                'dir'     => trailingslashit( $plugin_dir ),
+                'name'    => isset( $all_plugins[ $plugin_file ] )
                     ? $all_plugins[ $plugin_file ]['Name']
                     : $plugin_file,
+                'version' => isset( $all_plugins[ $plugin_file ]['Version'] )
+                    ? $all_plugins[ $plugin_file ]['Version']
+                    : '',
             );
         }
 
