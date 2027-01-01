@@ -11,6 +11,7 @@
     var activeTrigger = null;
     var activePopup = null;
     var hideTimer = null;
+    var suppressFocusTrigger = null;
 
     function getPopupForTrigger(trigger) {
         if (!trigger) {
@@ -120,6 +121,10 @@
     document.addEventListener('focusin', function (e) {
         var trigger = findBadgeTrigger(e.target);
         if (trigger) {
+            if (suppressFocusTrigger === trigger) {
+                suppressFocusTrigger = null;
+                return;
+            }
             showPopup(trigger);
         }
     });
@@ -150,8 +155,10 @@
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && activePopup) {
             var prev = activeTrigger;
+            var wasInside = activePopup.contains(document.activeElement);
             hidePopupImmediate();
-            if (prev && typeof prev.focus === 'function') {
+            if (wasInside && prev && typeof prev.focus === 'function') {
+                suppressFocusTrigger = prev;
                 prev.focus();
             }
         }

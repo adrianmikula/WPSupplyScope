@@ -245,5 +245,22 @@ class PluginInstallRatingsTest extends PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('<script>', $xss_html);
         $this->assertStringNotContainsString('<img src=x>', $xss_html);
         $this->assertStringNotContainsString('<b>2027</b>', $xss_html);
+
+        // Unavailable state (API outage) distinguishes from unscanned
+        $unavail_html = $ui->render_badge_html('outage-plugin', '1.0.0', array(
+            'match_type'            => 'unavailable',
+            'requested_version'     => '1.0.0',
+            'scanned_version'       => null,
+            'risk_level'            => 'unknown',
+            'avg_security_score'    => null,
+            'counts'                => array(),
+            'top_impact_categories' => array(),
+            'scan_count'            => 0,
+            'unique_sites'          => 0,
+            'last_scanned_at'       => null,
+        ));
+        $this->assertStringContainsString('cmss-rating-badge--unknown', $unavail_html);
+        $this->assertStringContainsString('Security rating service is temporarily unavailable', $unavail_html);
+        $this->assertStringNotContainsString('No automated scan data exists', $unavail_html);
     }
 }

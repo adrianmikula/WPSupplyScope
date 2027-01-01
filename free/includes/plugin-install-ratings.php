@@ -159,6 +159,21 @@ class CMSS_Plugin_Install_Ratings {
 
         $fetched = $this->client->fetch_ratings( array_values( $misses ) );
         if ( empty( $fetched ) ) {
+            foreach ( $misses as $slug => $meta ) {
+                $mem_key = $slug . '|' . $meta['version'];
+                $this->request_cache[ $mem_key ] = array(
+                    'match_type'            => 'unavailable',
+                    'requested_version'     => $meta['version'],
+                    'scanned_version'       => null,
+                    'risk_level'            => 'unknown',
+                    'avg_security_score'    => null,
+                    'counts'                => array(),
+                    'top_impact_categories' => array(),
+                    'scan_count'            => 0,
+                    'unique_sites'          => 0,
+                    'last_scanned_at'       => null,
+                );
+            }
             return $res;
         }
 
@@ -268,8 +283,9 @@ class CMSS_Plugin_Install_Ratings {
             $risk_level = 'unknown';
         }
 
-        $is_stale     = ( $match_type === 'stale_version' );
-        $is_unscanned = ( $match_type === 'unscanned' || $risk_level === 'unknown' );
+        $is_stale       = ( $match_type === 'stale_version' );
+        $is_unavailable = ( $match_type === 'unavailable' );
+        $is_unscanned   = ( $match_type === 'unscanned' || $is_unavailable || $risk_level === 'unknown' );
 
         $scanned_version   = isset( $rating['scanned_version'] ) && is_string( $rating['scanned_version'] ) ? $rating['scanned_version'] : '';
         $requested_version = $version !== '' ? $version : ( isset( $rating['requested_version'] ) ? (string) $rating['requested_version'] : '' );
@@ -310,13 +326,15 @@ class CMSS_Plugin_Install_Ratings {
             }
         }
 
-        $aria_label = $is_unscanned
-            ? __( 'Security scan summary: Not yet scanned', 'codemedic-supplyscope' )
-            : sprintf(
-                /* translators: %s: risk level label */
-                __( 'Automated security scan summary: %s', 'codemedic-supplyscope' ),
-                $badge_label . ( $stale_notice !== '' ? ' (' . $stale_notice . ')' : '' )
-            );
+        $aria_label = $is_unavailable
+            ? __( 'Security scan summary: Rating service temporarily unavailable', 'codemedic-supplyscope' )
+            : ( $is_unscanned
+                ? __( 'Security scan summary: Not yet scanned', 'codemedic-supplyscope' )
+                : sprintf(
+                    /* translators: %s: risk level label */
+                    __( 'Automated security scan summary: %s', 'codemedic-supplyscope' ),
+                    $badge_label . ( $stale_notice !== '' ? ' (' . $stale_notice . ')' : '' )
+                ) );
 
         $html  = '<span class="cmss-rating-wrap" data-cmss-slug="' . esc_attr( $slug ) . '">';
         $html .= '<button type="button" class="' . esc_attr( implode( ' ', $badge_classes ) ) . '"';
@@ -357,9 +375,10 @@ class CMSS_Plugin_Install_Ratings {
         array $risk_labels,
         string $stale_notice
     ): string {
-        $match_type = isset( $rating['match_type'] ) ? (string) $rating['match_type'] : 'unscanned';
-        $risk_level = isset( $rating['risk_level'] ) ? (string) $rating['risk_level'] : 'unknown';
-        $is_unscanned = ( $match_type === 'unscanned' || $risk_level === 'unknown' );
+        $match_type     = isset( $rating['match_type'] ) ? (string) $rating['match_type'] : 'unscanned';
+        $risk_level     = isset( $rating['risk_level'] ) ? (string) $rating['risk_level'] : 'unknown';
+        $is_unavailable = ( $match_type === 'unavailable' );
+        $is_unscanned   = ( $match_type === 'unscanned' || $is_unavailable || $risk_level === 'unknown' );
 
         $html  = '<div id="' . esc_attr( $tooltip_id ) . '" class="cmss-rating-popup" role="tooltip" hidden>';
         $html .= '<div class="cmss-rating-popup__header">';
@@ -378,7 +397,11 @@ class CMSS_Plugin_Install_Ratings {
 
         if ( $is_unscanned ) {
             $html .= '<p class="cmss-rating-popup__empty">';
-            $html .= esc_html__( 'No automated scan data exists for this plugin yet. Ratings reflect community static analysis and CVE checks rather than a security guarantee.', 'codemedic-supplyscope' );
+            if ( $is_unavailable ) {
+                $html .= esc_html__( 'Security rating service is temporarily unavailable. Plugin search is unaffected; try again shortly.', 'codemedic-supplyscope' );
+            } else {
+                $html .= esc_html__( 'No automated scan data exists for this plugin yet. Ratings reflect community static analysis and CVE checks rather than a security guarantee.', 'codemedic-supplyscope' );
+            }
             $html .= '</p>';
             $html .= '</div>';
             return $html;
