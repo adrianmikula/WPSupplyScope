@@ -263,4 +263,20 @@ class PluginInstallRatingsTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('Security rating service is temporarily unavailable', $unavail_html);
         $this->assertStringNotContainsString('No automated scan data exists', $unavail_html);
     }
+
+    public function test_prefetch_skips_block_directory_searches()
+    {
+        Functions\when('get_option')->justReturn(true);
+        Functions\expect('wp_remote_post')->never();
+
+        $ui  = new CMSS_Plugin_Install_Ratings(new CMSS_Ratings_Client('https://example.supabase.co/functions/v1'));
+        $res = (object) array(
+            'plugins' => array(
+                array('slug' => 'some-block', 'version' => '1.0.0'),
+            ),
+        );
+
+        $this->assertSame($res, $ui->prefetch_ratings($res, 'query_plugins', (object) array('block' => 'slider')));
+        $this->assertSame($res, $ui->prefetch_ratings($res, 'query_plugins', array('block' => 'slider')));
+    }
 }

@@ -111,6 +111,13 @@ class CMSS_Plugin_Install_Ratings {
             return $res;
         }
 
+        // Skip Block Directory searches and REST API calls that do not render plugin-install cards.
+        if ( ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+            || ( is_object( $args ) && ! empty( $args->block ) )
+            || ( is_array( $args ) && ! empty( $args['block'] ) ) ) {
+            return $res;
+        }
+
         if ( ! $this->client->is_ratings_enabled() ) {
             return $res;
         }
