@@ -85,10 +85,12 @@ WITH base_agg AS (
         CASE
             WHEN AVG(r.critical_count) >= 0.5
               OR AVG(r.high_count) >= 0.5
-              OR AVG(r.security_score) < 50 THEN 'red'
+              OR AVG(r.security_score) < 50
+              OR (COUNT(*) FILTER (WHERE r.risk_level = 'red'))::NUMERIC / COUNT(*) >= 0.5 THEN 'red'
             WHEN AVG(r.medium_count) >= 0.5
               OR AVG(r.low_count) >= 0.5
-              OR AVG(r.security_score) < 85 THEN 'yellow'
+              OR AVG(r.security_score) < 85
+              OR (COUNT(*) FILTER (WHERE r.risk_level IN ('red', 'yellow')))::NUMERIC / COUNT(*) >= 0.5 THEN 'yellow'
             ELSE 'green'
         END                                               AS consensus_risk_level,
         (ARRAY_AGG(r.scanner_version ORDER BY r.scanned_at DESC))[1]
