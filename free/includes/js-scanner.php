@@ -30,6 +30,19 @@ class CMSS_JS_Scanner {
                 '/wordpress_logged_in_[\\s\\S]{0,200}?(?:createElement|eval\\s*\\(|atob\\s*\\(|fetch\\s*\\()/i',
             ),
         ),
+        'js_exposed_vector_memory_surface' => array(
+            'label'      => 'Exposed Vector DB / Model Artifact / Agent Memory Surface',
+            'risk'       => 'future',
+            'severity'   => 'future',
+            'categories' => array( 'data_leak', 'account_access', 'ransomware' ),
+            'patterns'   => array(
+                '/\\b(?:pinecone|qdrant|weaviate|chroma|milvus|pgvector|mem0|zep)[a-z0-9.-]*\\.(?:com|ai|dev|io|net|cloud)\\b/i',
+                '/["\'`][^"\'`\\\\]*(?:qdrant|chroma|weaviate|milvus|pgvector|pinecone|ollama|mem0|zep)[^"\'`\\\\]*["\'`]/i',
+                '/["\'`][^"\'`\\\\]*\\/(?:collections|v1\\/schema|api\\/tags|api\\/generate|qdrant|chroma|ollama)[^"\'`\\\\]*["\'`]/i',
+                '/\\b(?:PINECONE|QDRANT|WEAVIATE|CHROMA|MILVUS|MEM0|ZEP)[A-Z0-9_]*_?(?:API_?)?KEY\\b/',
+                '/["\'`][^"\'`\\\\]*\\.(?:gguf|safetensors?|pth?|pkl|pickle)["\'`]/i',
+            ),
+        ),
     );
 
     private $findings = array();

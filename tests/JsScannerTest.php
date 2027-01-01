@@ -490,4 +490,43 @@ PHP;
         @rmdir($tmpPluginDir . '/assets');
         @rmdir($tmpPluginDir);
     }
+
+    public function test_detects_exposed_vector_memory_surfaces()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $tmpPluginDir = sys_get_temp_dir() . '/cmss-js-p7c-' . uniqid();
+        @mkdir($tmpPluginDir . '/assets', 0755, true);
+
+        file_put_contents(
+            $tmpPluginDir . '/assets/rag.js',
+            "const pinecone = 'https://idx-123.svc.pinecone.io/query';\n"
+            . "const qdrant = \"https://db.example.com/qdrant/collections\";\n"
+            . "const model = 'models/llama.gguf';\n"
+        );
+        file_put_contents(
+            $tmpPluginDir . '/assets/clean.js',
+            "const api = 'https://api.example.com/v1/data';\nconsole.log(api);\n"
+        );
+
+        $scanner = new CMSS_JS_Scanner();
+        $findings = $scanner->scan_plugin($tmpPluginDir, 'js-p7c-plugin');
+
+        $p7c = array();
+        foreach ($findings as $f) {
+            if ($f['type'] === 'js_exposed_vector_memory_surface') {
+                $p7c[] = $f;
+            }
+        }
+
+        $this->assertCount(1, $p7c);
+        $this->assertSame('future', $p7c[0]['risk']);
+        $this->assertSame('future', $p7c[0]['severity']);
+        $this->assertSame('assets/rag.js', $p7c[0]['file']);
+
+        @unlink($tmpPluginDir . '/assets/rag.js');
+        @unlink($tmpPluginDir . '/assets/clean.js');
+        @rmdir($tmpPluginDir . '/assets');
+        @rmdir($tmpPluginDir);
+    }
 }
