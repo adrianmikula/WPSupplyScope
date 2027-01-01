@@ -250,7 +250,10 @@ function cmss_do_discovery() {
     foreach ( $plugins as $idx => $plugin ) {
         cmss_set_scan_status( 'running', 'Scanning source code', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
-        $plugin_slug = CMSS_Ratings_Client::normalize_slug( $plugin['file'] );
+        $plugin_slug = dirname( $plugin['file'] );
+        if ( $plugin_slug === '.' || $plugin_slug === '' ) {
+            $plugin_slug = basename( $plugin['file'], '.php' );
+        }
         $findings = $classifier->classify_source_findings( $plugin_dir, $plugin_slug );
         $source_findings = array_merge( $source_findings, $findings );
         $log_entry['source_scan_detail'][ $plugin['file'] ] = array(
@@ -273,7 +276,10 @@ function cmss_do_discovery() {
     foreach ( $plugins as $idx => $plugin ) {
         cmss_set_scan_status( 'running', 'Scanning AST patterns', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
-        $plugin_slug = CMSS_Ratings_Client::normalize_slug( $plugin['file'] );
+        $plugin_slug = dirname( $plugin['file'] );
+        if ( $plugin_slug === '.' || $plugin_slug === '' ) {
+            $plugin_slug = basename( $plugin['file'], '.php' );
+        }
         $ast_results = $ast_scanner->scan_plugin( $plugin_dir, $plugin_slug );
         $ast_findings = array_merge( $ast_findings, $ast_results );
         $log_entry['ast_scan_detail'][ $plugin['file'] ] = array(
@@ -358,7 +364,10 @@ function cmss_do_discovery() {
     foreach ( $plugins as $idx => $plugin ) {
         cmss_set_scan_status( 'running', 'Scanning JS libraries', $idx + 1, $total_plugins );
         $plugin_dir = $plugin['dir'];
-        $plugin_slug = CMSS_Ratings_Client::normalize_slug( $plugin['file'] );
+        $plugin_slug = dirname( $plugin['file'] );
+        if ( $plugin_slug === '.' || $plugin_slug === '' ) {
+            $plugin_slug = basename( $plugin['file'], '.php' );
+        }
         $js_findings = array_merge( $js_findings, $js_scanner->scan_plugin( $plugin_dir, $plugin_slug ) );
         $log_entry['js_scan_detail'][ $plugin['file'] ] = array(
             'name'     => $plugin['name'],
