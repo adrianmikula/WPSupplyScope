@@ -101,6 +101,9 @@ class RatingsClientTest extends PHPUnit\Framework\TestCase
         $this->assertTrue($sent);
         $this->assertSame('https://example.supabase.co/functions/v1/ingest-plugin-scan', $captured_url);
         $this->assertFalse($captured_args['blocking']);
+        $this->assertArrayHasKey('user-agent', $captured_args);
+        $this->assertStringStartsWith('CodeMedic-SupplyScope/', $captured_args['user-agent']);
+        $this->assertStringNotContainsString('secret-client-site.internal', $captured_args['user-agent']);
 
         $raw_json = $captured_args['body'];
         // Verify zero leakage of site URL, file paths, secret tokens, or code snippets.

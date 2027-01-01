@@ -301,12 +301,13 @@ class CMSS_Ratings_Client {
             );
 
             wp_remote_post( $url, array(
-                'headers'  => array(
+                'user-agent' => 'CodeMedic-SupplyScope/' . ( defined( 'CMSS_VERSION' ) ? CMSS_VERSION : '1.0.0' ),
+                'headers'    => array(
                     'Content-Type' => 'application/json',
                 ),
-                'body'     => wp_json_encode( $batch ),
-                'timeout'  => self::INGEST_TIMEOUT,
-                'blocking' => false,
+                'body'       => wp_json_encode( $batch ),
+                'timeout'    => self::INGEST_TIMEOUT,
+                'blocking'   => false,
             ) );
         }
 
@@ -352,11 +353,12 @@ class CMSS_Ratings_Client {
 
         foreach ( $chunks as $chunk ) {
             $response = wp_remote_post( $url, array(
-                'headers' => array(
+                'user-agent' => 'CodeMedic-SupplyScope/' . ( defined( 'CMSS_VERSION' ) ? CMSS_VERSION : '1.0.0' ),
+                'headers'    => array(
                     'Content-Type' => 'application/json',
                 ),
-                'body'    => wp_json_encode( array( 'plugins' => $chunk ) ),
-                'timeout' => self::LOOKUP_TIMEOUT,
+                'body'       => wp_json_encode( array( 'plugins' => $chunk ) ),
+                'timeout'    => self::LOOKUP_TIMEOUT,
             ) );
 
             if ( is_wp_error( $response ) ) {
