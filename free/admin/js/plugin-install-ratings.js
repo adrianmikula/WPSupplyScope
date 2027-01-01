@@ -12,6 +12,7 @@
     var activePopup = null;
     var hideTimer = null;
     var suppressFocusTrigger = null;
+    var openedAt = 0;
 
     function getPopupForTrigger(trigger) {
         if (!trigger) {
@@ -65,6 +66,7 @@
 
         activeTrigger = trigger;
         activePopup = popup;
+        openedAt = Date.now();
         trigger.setAttribute('aria-expanded', 'true');
         positionPopup(trigger, popup);
     }
@@ -141,7 +143,9 @@
         if (trigger) {
             e.preventDefault();
             if (activeTrigger === trigger && activePopup && !activePopup.hidden) {
-                hidePopupImmediate();
+                if (Date.now() - openedAt > 300) {
+                    hidePopupImmediate();
+                }
             } else {
                 showPopup(trigger);
             }
