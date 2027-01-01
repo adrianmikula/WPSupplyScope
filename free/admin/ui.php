@@ -650,6 +650,12 @@ class CMSS_Admin {
                 </summary>
                 <?php $this->render_scan_log(); ?>
             </details>
+
+            <?php
+            if ( class_exists( 'CMSS_Plugin_Install_Ratings' ) ) {
+                CMSS_Plugin_Install_Ratings::render_settings_card();
+            }
+            ?>
         </div>
         <?php
     }

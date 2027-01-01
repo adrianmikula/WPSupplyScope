@@ -22,6 +22,8 @@ require_once CMSS_SHARED_DIR . 'wp-compat.php';
 require_once CMSS_SHARED_DIR . 'http.php';
 require_once CMSS_SHARED_DIR . 'signature-verification.php';
 
+require_once CMSS_PLUGIN_DIR . 'includes/ratings-client.php';
+require_once CMSS_PLUGIN_DIR . 'includes/plugin-install-ratings.php';
 require_once CMSS_PLUGIN_DIR . 'admin/ui.php';
 
 /**
@@ -29,6 +31,8 @@ require_once CMSS_PLUGIN_DIR . 'admin/ui.php';
  */
 function cmss_init() {
     new CMSS_Admin();
+    $install_ratings = new CMSS_Plugin_Install_Ratings();
+    $install_ratings->register_hooks();
 }
 add_action( 'init', 'cmss_init' );
 
