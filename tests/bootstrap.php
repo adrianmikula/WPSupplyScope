@@ -1,7 +1,7 @@
 <?php
+define( 'ABSPATH', true );
 require_once __DIR__ . '/../vendor/autoload.php';
 
-define( 'ABSPATH', true );
 define( 'WP_PLUGIN_DIR', __DIR__ . '/_fixtures/plugins' );
 define( 'WP_CONTENT_DIR', __DIR__ . '/_fixtures' );
 define( 'DAY_IN_SECONDS', 86400 );

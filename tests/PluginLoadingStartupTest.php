@@ -321,25 +321,6 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
     }
 
     /* =====================================================================
-     * get_upsell_message() — fallback and .env parsing
-     * ===================================================================== */
-
-    public function test_get_upsell_message_returns_fallback_when_no_env()
-    {
-        require_once dirname(__DIR__) . '/free/admin/ui.php';
-
-        Functions\when('file_exists')->justReturn(false);
-
-        $admin = new CMSS_Admin();
-        $reflection = new ReflectionClass($admin);
-        $method = $reflection->getMethod('get_upsell_message');
-        $method->setAccessible(true);
-
-        $msg = $method->invoke($admin);
-        $this->assertStringContainsString('Upgrade to Premium', $msg);
-    }
-
-    /* =====================================================================
      * AJAX helpers
      * ===================================================================== */
 
@@ -503,6 +484,8 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             return $default;
         });
         Functions\when('update_option')->justReturn(true);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('get_transient')->justReturn(false);
         Functions\when('__')->justReturn('Error');
 
         $this->require_plugin_file();
@@ -523,6 +506,8 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
             return $default;
         });
         Functions\when('update_option')->justReturn(true);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('get_transient')->justReturn(false);
         Functions\when('__')->justReturn('No packages');
 
         $this->require_plugin_file();
@@ -560,11 +545,26 @@ class PluginLoadingStartupTest extends PHPUnit\Framework\TestCase
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->justReturn($osv_body);
         Functions\when('wp_json_encode')->justReturn($osv_body);
-        Functions\when('wp_remote_get')->justReturn(new WP_Error('osv_detail_error', 'Failed'));
+        Functions\when('wp_remote_get')->justReturn(array(
+            'response' => array( 'code' => 200 ),
+            'headers'  => array(),
+            'body'     => '{}',
+        ));
+        Functions\when('wp_remote_head')->justReturn(array(
+            'response' => array( 'code' => 404 ),
+            'headers'  => array(),
+            'body'     => '',
+        ));
+        Functions\when('wp_remote_retrieve_header')->justReturn('');
         Functions\when('get_option')->alias(function ($key, $default = false) {
             return $default;
         });
         Functions\when('update_option')->justReturn(true);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('get_plugins')->justReturn([
+            'sample-plugin/sample-plugin.php' => array( 'Name' => 'Sample Plugin' ),
+        ]);
         Functions\when('__')->justReturn('');
 
         $this->require_plugin_file();

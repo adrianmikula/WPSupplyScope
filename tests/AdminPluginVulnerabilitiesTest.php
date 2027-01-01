@@ -58,6 +58,12 @@ class AdminPluginVulnerabilitiesTest extends PHPUnit\Framework\TestCase
         Functions\when( 'size_format' )->alias( function ( $bytes ) {
             return $bytes . ' bytes';
         } );
+        Functions\when( 'esc_url' )->alias( function ( $url ) {
+            return $url;
+        } );
+        Functions\when( 'plugins_url' )->alias( function ( $path = '', $plugin = '' ) {
+            return 'https://example.com/wp-content/plugins/' . $path;
+        } );
     }
 
     protected function tearDown(): void
