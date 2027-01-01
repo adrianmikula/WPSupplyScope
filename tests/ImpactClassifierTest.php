@@ -417,6 +417,32 @@ class ImpactClassifierTest extends PHPUnit\Framework\TestCase
         $this->cleanup_temp_dir( $tmp_dir );
     }
 
+    public function test_classifies_future_horizon_keywords(): void
+    {
+        $cases = array(
+            'ransomware'      => 'Unsafe torch.load deserialization in llama.cpp GGUF model supply chain.',
+            'data_leak'       => 'RAG document poisoning via vector store embedding inversion.',
+            'account_access'  => 'Persistent agent memory poisoning enables account takeover.',
+            'financial_theft' => 'Agent memory entries steering payment tool calls without confirmation.',
+            'defacement'      => 'Unsanitized document ingestion into shared vector store.',
+        );
+
+        foreach ( $cases as $expected_category => $description ) {
+            $result = $this->classifier->classify_single( array(
+                'cve_id'      => 'CVE-2027-0001',
+                'library'     => 'vendor/ml-pkg',
+                'severity'    => 'medium',
+                'description' => $description,
+            ) );
+
+            $this->assertContains(
+                $expected_category,
+                $result['business_impact']['categories'],
+                "Expected {$expected_category} for: {$description}"
+            );
+        }
+    }
+
     private function cleanup_temp_dir( string $dir ): void
     {
         $it = new RecursiveIteratorIterator(
@@ -674,6 +700,49 @@ class SourceScannerTest extends PHPUnit\Framework\TestCase
         $this->assertContains( 'ai_agent_surface', $by_file['/prompt.php'] ?? array() );
         $this->assertContains( 'admin_conditioned_payload', $by_file['/evasion.php'] ?? array() );
         $this->assertContains( 'admin_conditioned_payload', $by_file['/cookie.php'] ?? array() );
+
+        $this->cleanup_temp_dir( $tmp_dir );
+    }
+
+    public function test_detects_future_horizon_source_patterns(): void
+    {
+        $tmp_dir = $this->create_scan_fixture( array(
+            'trust-remote.php'   => "<?php\nfrom_pretrained( 'org/model', trust_remote_code=True );\n",
+            'torch-load.php'     => "<?php\ntorch.load( 'model.pt' );\n",
+            'torch-safe.php'     => "<?php\n\$m = torch.load( \$weights, weights_only=True );\n",
+            'pickle.php'         => "<?php\n\$m = pickle.load( 'weights.pkl' );\n",
+            'unpinned-hf.php'    => "<?php\nfrom_pretrained( 'org/model' );\n",
+            'pinned-hf.php'      => "<?php\nfrom_pretrained( 'org/model', revision='abc123' );\n",
+            'model-file.php'     => "<?php\n\$f = 'models/llama.gguf';\n",
+            'rag.php'            => "<?php\n\$client = new QdrantClient();\n\$r = \$store->similarity_search( \$q );\n",
+            'vector-host.php'    => "<?php\nwp_remote_get( 'https://x-123.svc.pinecone.io/query' );\n",
+            'memory.php'         => "<?php\n\$mem0->add( \$text );\n\$this->store_memory( \$entry );\n",
+            'clean-ml.php'       => "<?php\n\$x = 'safely pinned weights_only loader';\n",
+        ) );
+
+        $findings = $this->scanner->scan_directory( $tmp_dir );
+
+        $by_file = array();
+        foreach ( $findings as $finding ) {
+            $by_file[ $finding['file'] ][] = $finding['type'];
+        }
+
+        $this->assertContains( 'model_artifact_supply_chain', $by_file['/trust-remote.php'] ?? array() );
+        $this->assertContains( 'model_artifact_supply_chain', $by_file['/torch-load.php'] ?? array() );
+        $this->assertContains( 'model_artifact_supply_chain', $by_file['/pickle.php'] ?? array() );
+        $this->assertContains( 'model_artifact_supply_chain', $by_file['/unpinned-hf.php'] ?? array() );
+        $this->assertContains( 'model_artifact_supply_chain', $by_file['/model-file.php'] ?? array() );
+        $this->assertContains( 'rag_vector_store', $by_file['/rag.php'] ?? array() );
+        $this->assertContains( 'rag_vector_store', $by_file['/vector-host.php'] ?? array() );
+        $this->assertContains( 'agent_memory_isolation', $by_file['/memory.php'] ?? array() );
+
+        $this->assertArrayNotHasKey( '/torch-safe.php', $by_file );
+        $this->assertArrayNotHasKey( '/pinned-hf.php', $by_file );
+        $this->assertArrayNotHasKey( '/clean-ml.php', $by_file );
+
+        foreach ( $findings as $finding ) {
+            $this->assertSame( 'future', $finding['risk'] );
+        }
 
         $this->cleanup_temp_dir( $tmp_dir );
     }

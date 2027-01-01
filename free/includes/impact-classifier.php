@@ -160,6 +160,7 @@ class CMSS_Impact_Classifier {
                 '/\\b(privilege escalation|authentication bypass|account takeover|ato|session fixation)\\b/i',
                 '/\\b(redirect_uri|dynamic client registration|issuer binding|bola|idor|broken object level)\\b/i',
                 '/\\b(master key|virtual key|permission_callback|abilities api|wp-abilities)\\b/i',
+                '/\\b(agent memory|memory poisoning|origin laundering|vector db|vector store|model weight|persistent memory)\\b/i',
             ),
             'data_leak' => array(
                 '/\\b(information disclosure|information exposure|path traversal|directory traversal|ssrf|file inclusion)\\b/i',
@@ -167,11 +168,13 @@ class CMSS_Impact_Classifier {
                 '/\\b(serialization|deserialization|xxe|xml external entity)\\b/i',
                 '/\\b(memory leak|buffer overread|out of bounds)\\b/i',
                 '/\\b(prompt injection|indirect injection|source map|error oracle|stack trace|exfiltration|secrets sprawl|api key|mcp|llm|ai gateway)\\b/i',
+                '/\\b(rag|vector (?:db|store|database|embedding)|embedding inversion|document (?:supply[ -]chain )?poison|agent memory|episodic memory|model (?:artifact|weight|supply[ -]chain))\\b/i',
             ),
             'financial_theft' => array(
                 '/\\b(payment|invoice|financial|transaction|woocommerce|stripe|paypal|ecommerce|shopping cart)\\b/i',
                 '/\\b(price manipulation|order manipulation|refund|payment bypass)\\b/i',
                 '/\\b(payment skimming|skimmer|skimming|magecart|credit card|crypto theft|wallet)\\b/i',
+                '/\\b(agent memory poisoning|memory entries? steering|persistent agent memory)\\b/i',
             ),
             'ransomware' => array(
                 '/\\b(remote code execution|rce|code execution|arbitrary code)\\b/i',
@@ -179,6 +182,7 @@ class CMSS_Impact_Classifier {
                 '/\\b(command injection|os command|shell injection|deserialization rce)\\b/i',
                 '/\\b(sql injection|sqli|database|query injection)\\b/i',
                 '/\\b(supply chain|typosquat|lifecycle script|preinstall|postinstall|cdn hijack|script tampering|schema injection|tool poisoning|worm|subresource integrity)\\b/i',
+                '/\\b(trust_remote_code|torch\\.load|model supply[ -]chain|llama\\.cpp|gguf|lora adapter|inference runtime)\\b/i',
             ),
             'outage' => array(
                 '/\\b(denial of service|dos|ddos|resource exhaustion|crash|hang|infinite loop)\\b/i',
@@ -190,6 +194,7 @@ class CMSS_Impact_Classifier {
                 '/\\b(open redirect|url redirect|malicious redirect|phishing|clickjacking)\\b/i',
                 '/\\b(cross.site request forgery|csrf|xsrf)\\b/i',
                 '/\\b(content injection|dom clobbering|payload injection)\\b/i',
+                '/\\b(rag poisoning|document ingestion|vector store|unicode normalization)\\b/i',
             ),
         );
     }
@@ -269,6 +274,38 @@ class CMSS_Source_Scanner {
             'patterns'   => array(
                 '/navigator\\.webdriver\\b/',
                 '/wordpress_logged_in_[\\s\\S]{0,200}?(?:createElement|eval\\s*\\(|atob\\s*\\()/i',
+            ),
+        ),
+        'model_artifact_supply_chain' => array(
+            'label'      => 'Model Artifact / Inference Runtime Supply Chain Risk',
+            'risk'       => 'future',
+            'categories' => array( 'ransomware', 'data_leak', 'account_access' ),
+            'patterns'   => array(
+                '/trust_remote_code\\s*=\\s*True/i',
+                '/\\bweights_only\\s*=\\s*False\\b/i',
+                '/\\btorch\\.load\\s*\\((?:(?!weights_only\\s*=\\s*True)[^()])*\\)/i',
+                '/\\b(?:pickle|joblib|dill)\\.loads?\\s*\\(/i',
+                '/\\b(?:from_pretrained|hf_hub_download|snapshot_download)\\s*\\((?:(?!revision|commit_hash|pinned)[^()])*\\)/i',
+                '/["\'][^"\']+\\.(?:gguf|pkl|pickle|pth?|bin)["\']/i',
+            ),
+        ),
+        'rag_vector_store' => array(
+            'label'      => 'RAG / Vector Store Protection Gap',
+            'risk'       => 'future',
+            'categories' => array( 'data_leak', 'account_access', 'defacement' ),
+            'patterns'   => array(
+                '/\\b(?:qdrant|weaviate|chromadb?|milvus|pgvector|pinecone|marqo|lancedb)\\w*\\b/i',
+                '/\\b(?:similarity_search|similarity_search_with_score|vectorstore|vector_store)\\w*\\s*\\(/i',
+                '/["\'](?:https?:)?\\/\\/[^"\']*(?:qdrant|chroma|weaviate|milvus|pgvector|pinecone|ollama)[^"\']*["\']/i',
+            ),
+        ),
+        'agent_memory_isolation' => array(
+            'label'      => 'Persistent Agent Memory Isolation Risk',
+            'risk'       => 'future',
+            'categories' => array( 'account_access', 'financial_theft', 'data_leak' ),
+            'patterns'   => array(
+                '/\\b(?:mem0|zep[_-](?:cloud|python|ai)|MemorySaver|PostgresSaver|SqliteSaver|ConversationSummaryMemory|VectorStoreRetrieverMemory|agent_memory|episodic_memory)\\b/i',
+                '/\\b(?:memory\\.add|save_context|upsert_memory|put_checkpoint|store_memory)\\s*\\(/i',
             ),
         ),
     );

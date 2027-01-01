@@ -27,12 +27,13 @@ class AdminTest extends PHPUnit\Framework\TestCase
 
         new CMSS_Admin();
 
-        $this->assertCount(5, $hooks);
+        $this->assertCount(6, $hooks);
         $this->assertSame('admin_menu', $hooks[0]['hook']);
         $this->assertSame('admin_enqueue_scripts', $hooks[1]['hook']);
         $this->assertSame('wp_ajax_cmss_set_view', $hooks[2]['hook']);
         $this->assertSame('wp_ajax_cmss_scan_plugin', $hooks[3]['hook']);
-        $this->assertSame('admin_notices', $hooks[4]['hook']);
+        $this->assertSame('wp_ajax_cmss_scan_status', $hooks[4]['hook']);
+        $this->assertSame('admin_notices', $hooks[5]['hook']);
     }
 
     public function test_add_menu_page_registers_plugins_submenu()

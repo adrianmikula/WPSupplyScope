@@ -23,6 +23,8 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             return true;
         });
         Functions\when('get_bloginfo')->justReturn('6.7');
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('get_transient')->justReturn(false);
 
         if (!self::$loaded) {
             Functions\when('add_action')->justReturn(null);
@@ -152,9 +154,50 @@ class MainPluginTest extends PHPUnit\Framework\TestCase
             return $v instanceof WP_Error;
         });
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
-        Functions\when('wp_remote_retrieve_body')->justReturn($osv_body);
         Functions\when('wp_json_encode')->justReturn($osv_body);
-        Functions\when('wp_remote_get')->justReturn(new WP_Error( 'osv_detail_error', 'Failed to fetch vuln detail' ));
+
+        $vuln_detail = json_encode(array(
+            'id'      => 'GHSA-test-test-test',
+            'aliases' => array( 'CVE-2024-TEST' ),
+            'summary' => 'Test vulnerability in test/lib',
+            'published' => '2024-01-01T00:00:00Z',
+            'database_specific' => array( 'severity' => 'HIGH' ),
+            'affected' => array(
+                array(
+                    'ranges' => array(
+                        array(
+                            'events' => array(
+                                array( 'introduced' => '0' ),
+                                array( 'fixed' => '1.2.3' ),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        ));
+        Functions\when('wp_remote_get')->alias(function ( $url ) use ( $vuln_detail ) {
+            $body = ( strpos( $url, 'api.osv.dev/v1/vulns/' ) !== false ) ? $vuln_detail : '{}';
+            return array(
+                'response' => array( 'code' => 200 ),
+                'headers'  => array(),
+                'body'     => $body,
+            );
+        });
+        Functions\when('wp_remote_retrieve_body')->alias(function ( $response ) use ( $osv_body ) {
+            return isset( $response['body'] ) ? $response['body'] : $osv_body;
+        });
+        Functions\when('wp_remote_head')->justReturn(array(
+            'response' => array( 'code' => 404 ),
+            'headers'  => array(),
+            'body'     => '',
+        ));
+        Functions\when('wp_remote_retrieve_header')->justReturn('');
+        Functions\when('get_plugins')->justReturn(array(
+            'sample-plugin/sample-plugin.php' => array( 'Name' => 'Sample Plugin' ),
+        ));
+        Functions\when('__')->alias(function ( $text ) {
+            return $text;
+        });
 
         cmss_do_discovery();
 
