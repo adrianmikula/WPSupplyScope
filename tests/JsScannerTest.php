@@ -461,4 +461,33 @@ PHP;
         @unlink($tmpPluginDir . '/plugin.php');
         @rmdir($tmpPluginDir);
     }
+
+    public function test_detects_exposed_llm_keys_and_admin_conditioned_js_payloads()
+    {
+        $this->mockDefaultWpFunctions();
+
+        $tmpPluginDir = sys_get_temp_dir() . '/cmss-js-security-' . uniqid();
+        @mkdir($tmpPluginDir . '/assets', 0755, true);
+
+        file_put_contents(
+            $tmpPluginDir . '/assets/client.js',
+            "//# sourceMappingURL=client.map\nconst key = 'sk-proj-abcdefghijklmnopqrstuvwxyz1234';\n"
+        );
+        file_put_contents(
+            $tmpPluginDir . '/assets/evasion.js',
+            "if (!navigator.webdriver && document.cookie.indexOf('wordpress_logged_in_') === -1) { eval('1'); }\n"
+        );
+
+        $scanner = new CMSS_JS_Scanner();
+        $findings = $scanner->scan_plugin($tmpPluginDir, 'js-security-plugin');
+
+        $types = array_column($findings, 'type');
+        $this->assertContains('js_exposed_llm_key', $types);
+        $this->assertContains('js_admin_conditioned_payload', $types);
+
+        @unlink($tmpPluginDir . '/assets/client.js');
+        @unlink($tmpPluginDir . '/assets/evasion.js');
+        @rmdir($tmpPluginDir . '/assets');
+        @rmdir($tmpPluginDir);
+    }
 }

@@ -13,6 +13,8 @@ changes from that upstream source of truth into this plugin.
 |----------|-----|
 | Skill definition | `https://github.com/adrianmikula/AgentSkills/blob/main/ai-era-vulnerability-scanner/Skill.md` |
 | Resource files | `https://github.com/adrianmikula/AgentSkills/tree/main/ai-era-vulnerability-scanner/resources/` |
+| Local sync config | `skills/ai-era-vulnerability-scanner/config.yaml` |
+| Local code mapping | `skills/ai-era-vulnerability-scanner/mapping.toml` |
 
 ---
 
@@ -23,7 +25,8 @@ changes from that upstream source of truth into this plugin.
 | Impact categories (Account Access, Data Leak, etc.) | `CMSS_Impact_Classifier::IMPACT_CATEGORIES` | New category added upstream |
 | Impact rating keys (Critical/High/Medium definitions) | `CMSS_Impact_Classifier::CVSS_THRESHOLDS` + risk logic in `determine_risk()` | Rating levels change |
 | CVE keyword-to-category mapping rules | `CMSS_Impact_Classifier::build_keyword_rules()` | New patterns added upstream |
-| Source code scan patterns (secrets, dangerous code) | `CMSS_Source_Scanner::SCAN_PATTERNS` | Patterns added or updated |
+| Source code scan patterns (secrets, dangerous code, CDN/SRI, AI/agentic surfaces, Cat 27) | `CMSS_Source_Scanner::SCAN_PATTERNS` + `scan_content()` | Patterns added or updated |
+| Client JS security patterns (exposed LLM keys, Cat 27 admin-conditioned payloads) | `CMSS_JS_Scanner::JS_SECURITY_PATTERNS` + `scan_js_security_patterns()` | Client JS checks added or updated |
 | Category descriptions for business impact UI | `CMSS_Impact_Classifier::IMPACT_CATEGORIES[]['description']` | Wording changes upstream |
 
 ### What Is NOT Synced (plugin-specific)
@@ -32,8 +35,7 @@ changes from that upstream source of truth into this plugin.
 - Zero-trust inner perimeter checks (Cat 11-13) — deployment-context dependent
 - Runtime defense checks (Cat 18-22) — require server-level integration
 - Auth perimeter checks (Cat 23-24) — require route-level access
-- Prod Mode website scans (P1-P7) — passive HTTP observation, out of scope
-- CDN/vendor script integrity checks (Cat 25-27) — require DOM-level inspection
+- Prod Mode website scans (P1-P7b) — passive external HTTP observation, out of scope (except static WP Abilities API & client JS key checks synced into source/JS scanners)
 
 ---
 
@@ -105,4 +107,5 @@ Verify the free ZIP contains no premium code.
 
 | Date | Upstream Version | Changes |
 |------|-----------------|---------|
-| 2026-07-02 | Initial sync | 6 categories (Account Access, Data Leak, Financial Theft, Ransomware, Outage, Defacement), 3 source scan patterns, CVSS-based risk mapping |
+| 2026-07-02 | Initial sync (`82d761a`) | 6 categories (Account Access, Data Leak, Financial Theft, Ransomware, Outage, Defacement), 3 source scan patterns, CVSS-based risk mapping |
+| 2026-12-27 | v2.0.0 (`04b5ace`) | Added payment skimming wording to Financial Theft; expanded CVE keyword rules for Cat 17, 25–31, and WP Abilities API; added `sk-proj-`, `sk-ant-`, `github_pat_`, `sk_live_`, and `LITELLM_MASTER_KEY` secret patterns; added `cdn_no_sri` (Cat 25 inline `<script>` & external `wp_enqueue_script`), `ai_agent_surface` (WP `wp_register_ability` unauthenticated callback, curl/wget pipe-to-shell, unsanitized LLM prompts), and `admin_conditioned_payload` (Cat 27) to `CMSS_Source_Scanner`; added client JS LLM key (P7) and Cat 27 payload detection to `CMSS_JS_Scanner`; added `skills/ai-era-vulnerability-scanner/config.yaml` and `mapping.toml` |

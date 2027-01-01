@@ -8,6 +8,30 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 class CMSS_JS_Scanner {
 
+    const JS_SECURITY_PATTERNS = array(
+        'js_exposed_llm_key' => array(
+            'label'      => 'Exposed LLM / API Key in Client JS',
+            'risk'       => 'critical',
+            'severity'   => 'critical',
+            'categories' => array( 'account_access', 'data_leak', 'financial_theft' ),
+            'patterns'   => array(
+                '/sk-proj-[a-zA-Z0-9\\-_]{20,}/',
+                '/sk-ant-[a-zA-Z0-9\\-_]{20,}/',
+                '/AIzaSy[0-9A-Za-z\\-_]{33}/',
+            ),
+        ),
+        'js_admin_conditioned_payload' => array(
+            'label'      => 'Admin-Conditioned / Sandbox-Evasion JS Payload',
+            'risk'       => 'high',
+            'severity'   => 'high',
+            'categories' => array( 'ransomware', 'data_leak', 'defacement' ),
+            'patterns'   => array(
+                '/navigator\\.webdriver\\b/',
+                '/wordpress_logged_in_[\\s\\S]{0,200}?(?:createElement|eval\\s*\\(|atob\\s*\\(|fetch\\s*\\()/i',
+            ),
+        ),
+    );
+
     private $findings = array();
     private $libraries = array();
 
@@ -51,6 +75,8 @@ class CMSS_JS_Scanner {
                 $this->add_library( $name, $version, 'bundled', $relative, 'version_header' );
             }
 
+            $this->scan_js_security_patterns( $content, $relative );
+
             if ( preg_match( '/\/\/#\s+sourceMappingURL=(.+\.map)\s*$/', $content, $m ) ) {
                 $map_file = trim( $m[1] );
                 $map_name = basename( $map_file );
@@ -69,6 +95,42 @@ class CMSS_JS_Scanner {
                 }
 
                 $this->add_library( $name, $version, 'bundled', $relative, 'source_map' );
+            }
+        }
+    }
+
+    private function scan_js_security_patterns( string $content, string $relative ): void {
+        foreach ( self::JS_SECURITY_PATTERNS as $type => $config ) {
+            foreach ( $config['patterns'] as $pattern ) {
+                if ( preg_match( $pattern, $content, $matches ) ) {
+                    $match     = $matches[0];
+                    $truncated = strlen( $match ) > 40 ? substr( $match, 0, 37 ) . '...' : $match;
+                    $dup_key   = $type . '|' . $relative;
+                    if ( ! isset( $this->findings[ $dup_key ] ) ) {
+                        $this->findings[ $dup_key ] = array(
+                            'type'        => $type,
+                            'label'       => $config['label'],
+                            'risk'        => $config['risk'],
+                            'categories'  => $config['categories'],
+                            'description' => sprintf(
+                                '%s detected in %s (matched: %s)',
+                                $config['label'],
+                                $relative,
+                                $truncated
+                            ),
+                            'file'        => $relative,
+                            'library'     => basename( $relative ),
+                            'version'     => '',
+                            'cve_id'      => '',
+                            'severity'    => $config['severity'],
+                            'source'      => 'bundled',
+                            'detected'    => 'js_security_pattern',
+                            'plugin'      => $this->current_plugin,
+                            'match'       => $truncated,
+                        );
+                    }
+                    break;
+                }
             }
         }
     }
