@@ -51,5 +51,6 @@ require_once CMSS_PLUGIN_DIR . 'includes/impact-classifier.php';
 require_once CMSS_PLUGIN_DIR . 'includes/js-scanner.php';
 require_once CMSS_PLUGIN_DIR . 'includes/ast-scanner.php';
 require_once CMSS_PLUGIN_DIR . 'includes/patch-velocity.php';
+require_once CMSS_PLUGIN_DIR . 'includes/ratings-client.php';
 require_once dirname( __DIR__ ) . '/premium/stability-gate.php';
 require_once __DIR__ . '/../scripts/lib/diff.php';

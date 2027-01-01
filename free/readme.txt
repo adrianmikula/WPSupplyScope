@@ -77,6 +77,20 @@ When: On every scheduled scan and when a manual scan is triggered from the admin
 Terms of Service: https://wordpress.org/about/privacy/
 Privacy Policy:   https://wordpress.org/about/privacy/
 
+=== CodeMedic SupplyScope Community Security Ratings (Optional, Opt-In) ===
+
+What it is: An optional community security ratings API operated by CodeMedic (`https://api.codemedic.dev/functions/v1`) that aggregates anonymized plugin scan summaries (`ingest-plugin-scan`) and serves batched plugin security ratings (`get-plugin-ratings`) for the WordPress Add Plugins screen. Both features are disabled by default until you explicitly enable them in plugin settings.
+
+Data sent to `ingest-plugin-scan` (only when "Share anonymized scan summaries" is enabled): Plugin slugs and versions, scanner version, WordPress and PHP version strings, an anonymized SHA-256 hash of the site URL for deduplication, numeric finding counts by severity and scanner type, normalized security score, risk level, and high-level impact category slugs. Site URLs, user data, file paths, and matched code or secret snippets are never transmitted.
+
+Data sent to `get-plugin-ratings` (only when "Show community security rating badges" is enabled): The plugin slugs and version numbers displayed on the current WordPress Add Plugins search page (up to 50 per request). No site URL or personal data is transmitted.
+
+When: `ingest-plugin-scan` is called asynchronously after a scheduled or manual scan completes (only if opted in). `get-plugin-ratings` is called when browsing or searching Plugins > Add New for uncached plugins (only if opted in).
+
+Service URL:      https://codemedic.dev/
+Terms of Service: https://codemedic.dev/terms
+Privacy Policy:   https://codemedic.dev/privacy
+
 == Installation ==
 
 1. Upload the `codemedic-supplyscope` folder to the `/wp-content/plugins/` directory.

@@ -97,6 +97,7 @@ function cmss_do_discovery() {
     require_once CMSS_PLUGIN_DIR . 'includes/js-scanner.php';
     require_once CMSS_PLUGIN_DIR . 'includes/ast-scanner.php';
     require_once CMSS_PLUGIN_DIR . 'includes/patch-velocity.php';
+    require_once CMSS_PLUGIN_DIR . 'includes/ratings-client.php';
 
     $start       = microtime( true );
     $start_mem   = memory_get_usage( true );
@@ -401,6 +402,15 @@ function cmss_do_discovery() {
     $log_entry['duration']             = microtime( true ) - $start;
     $log_entry['memory_peak']          = memory_get_peak_usage( true );
     cmss_save_scan_log( $log_entry );
+
+    $ratings_client = new CMSS_Ratings_Client();
+    $ratings_client->submit_scan_summaries(
+        $plugins,
+        $classified,
+        $source_findings,
+        $ast_findings,
+        $js_findings
+    );
 
     if ( $count === 0 ) {
         cmss_set_scan_status( 'complete', 'Scan complete. No vulnerabilities found.' );
