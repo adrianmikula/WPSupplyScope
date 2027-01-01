@@ -247,4 +247,29 @@ class RatingsClientTest extends PHPUnit\Framework\TestCase
             array('slug' => 'akismet', 'version' => '5.3.2'),
         )));
     }
+
+    public function test_build_scan_payload_counts_single_file_plugin_findings()
+    {
+        Functions\when('home_url')->justReturn('https://example.test');
+        Functions\when('get_bloginfo')->justReturn('6.7.1');
+
+        $client  = new CMSS_Ratings_Client('https://example.supabase.co/functions/v1');
+        $payload = $client->build_scan_payload(
+            array(
+                array('file' => 'hello.php', 'version' => '1.7.2', 'name' => 'Hello Dolly'),
+            ),
+            array(),
+            array(
+                array('plugin' => 'hello', 'risk' => 'high', 'categories' => array('account_access')),
+            ),
+            array(),
+            array()
+        );
+
+        $this->assertCount(1, $payload['plugins']);
+        $this->assertSame('hello', $payload['plugins'][0]['plugin_slug']);
+        $this->assertSame('red', $payload['plugins'][0]['risk_level']);
+        $this->assertSame(1, $payload['plugins'][0]['high_count']);
+        $this->assertSame(1, $payload['plugins'][0]['source_count']);
+    }
 }
